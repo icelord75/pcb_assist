@@ -75,7 +75,7 @@ w.go.click()
 wait()
 assert w.result and w.result.is_file(),w.log.toPlainText()
 assert w.result.parent==w.root/'optimized/report'
-assert w.opt_stages==['baseline','straight','bends','terminals','smooth','final']
+assert w.opt_stages==['baseline','straight','vias','bends','terminals','smooth','final']
 assert not w.active['drc']['opens'] and not w.active['drc']['errors']
 w.close()
 """,str(tmp_path)],cwd=Path(__file__).parent,check=True,

@@ -154,6 +154,11 @@ function show(){
  (angles?'<small>Лучшее место для каждого допустимого угла, мм<br>'+entries(angles).map(([a,v])=>a+'° · '+number(v)).join('　')+'</small>':'')+
  '<details><summary>Площадки</summary>'+f.pads.map(q=>safe(q[0]+'　'+q[1])).join('<br>')+'</details>':'';
  let html='<h2>Разъёмы и фиксированные детали</h2><div class="row">'+Object.keys({...data.fixed,...data.active.cables}).map(n=>'<button data-id="'+safe(n)+'">'+safe(n)+'</button>').join('')+'</div>';
+ if(prev && prev.vias.length>data.active.vias.length){
+  const delta=entries(prev.nets).map(([n,v])=>[n,v[1],data.active.nets[n]?.[1]??0]).filter(([,x,y])=>x!==y);
+  html+='<h2>Переходы · Vias · '+prev.vias.length+' → '+data.active.vias.length+'</h2>'+
+   table(['Net','Before','After','Δ'],delta.map(([n,x,y])=>'<tr data-net="'+safe(n)+'" class="'+(net===n?'on':'')+'"><td>'+safe(n)+'</td><td>'+x+'</td><td>'+y+'</td><td>'+(y-x)+'</td></tr>'));
+ }
  if(Object.keys(b.power||{}).length){
   html+='<h2>Питание · Power · mm</h2><p>Длина уже цели · Length below target</p>';
   html+=table(['Net','Min','Target','Before','Now','🔒'],entries(b.power).map(([name,r])=>

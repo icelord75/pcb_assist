@@ -517,7 +517,7 @@ def execute(root):
             args+=['--width-only']
             event('optimize',stages=['baseline','width','necks','final'])
         elif layers==2:
-            event('optimize',stages=['baseline','straight','bends','terminals','smooth','final'])
+            event('optimize',stages=['baseline','straight','vias','bends','terminals','smooth','final'])
         else:
             event('optimize')
         data=command('optimize.py',args,report)

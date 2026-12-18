@@ -211,13 +211,13 @@ During optimization the window displays the current stage out of 11 and the last
 ## Оптимизация меди на двух слоях
 
 - Чтобы сгладить готовую разводку, откройте файл из route/ и включите только «Оптимизация меди». Для новой трассировки включите также «Трассировка». На уже разведённой плате для замены дорожек нужна галочка «Переразвести копию».
-- Шесть этапов включают входной DRC, выпрямление, перенос поворотов, упрощение выходов с площадок, устранение зубцов и итоговый DRC. Ширины и переходные отверстия сохраняются. Параметры зазоров берутся из grid2.json и правил платы. Отчёт с переключателем «До / После» находится в optimized/report/index.html.
+- Семь этапов включают входной DRC, выпрямление, сокращение числа переходных отверстий, перенос поворотов, упрощение выходов с площадок, устранение зубцов и итоговый DRC. Ширины дорожек и позиции оставшихся переходов сохраняются. Параметры зазоров берутся из grid2.json и правил платы. Отчёт с переключателем «До / После» находится в optimized/report/index.html.
 - При обрывах или нарушениях профиля оптимизация не запускается. Исходные замечания DRC и расхождения со схемой видны в отчёте. Новые нарушения отклоняются. Для полигонов маски посадочных мест с solder_mask_bridge KiCad может менять пары объектов между проверками. Помощник защищает медь в прямоугольнике полигона с запасом 0,35 мм, сверяет геометрию заливки внутри прямоугольника и общее число таких замечаний. У остальных замечаний сверяются конкретные объекты и позиции.
 - 100% показывает связность. Статус «Есть замечания» требует проверки до производства. На iCESIO отдельно проверьте F.Mask у U$1 и соответствие схемы. Для запуска через командную строку передайте optimize.py параметр --grid2 с путём к grid2.json, а также --profile и --frozen. Промежуточные варианты могут содержать нарушения. Используйте только проверенный результат из optimized/report/.
 
 ## Two-layer copper optimization
 
-Select **Optimize copper** alone to smooth an already routed board, or combine it with **Routing** and optionally **Reroute copy**. Six stages preserve track widths and via positions. Review optimized/report/index.html and the DRC results. Open connections and profile violations block optimization. Existing findings remain visible. New violations cause rollback. For footprint mask polygons with unstable DRC pair selection, the optimizer protects nearby copper and checks local fill geometry and the grouped violation count. A 100% connectivity score does not certify a clean DRC.
+Select **Optimize copper** alone to smooth an already routed board, or combine it with **Routing** and optionally **Reroute copy**. Seven stages include via reduction. Track widths and remaining via positions are preserved. Review optimized/report/index.html and the DRC results. Open connections and profile violations block optimization. Existing findings remain visible. New violations cause rollback. For footprint mask polygons with unstable DRC pair selection, the optimizer protects nearby copper and checks local fill geometry and the grouped violation count. A 100% connectivity score does not certify a clean DRC.
 
 <a id="contact-windows"></a>
 ## Контактные окна и автообход · Grid 2
@@ -367,3 +367,13 @@ Keepouts here constrain component placement. Copper rules are separate. The 2D c
 2. Check nets and edit **Target** in mm. Filtering preserves hidden selections. The initial suggestion uses the Power class width or 0.25 mm otherwise. Select engineering targets based on current, copper thickness and allowable temperature rise.
 3. **Audit** saves a report without widening. **Widen on copy** tries whole tracks first, then available portions. Checks cover refilled zones, DRC, connectivity and schematic parity when a schematic is available. Review existing violations separately.
 4. Click a ↔ or lock entry to locate the segment. In HTML, select a net under **Power**. Red segments fall below target. Click a segment row to zoom in. The 🔒 column sums locked length below target. Length includes all layers and branches.
+
+## Сокращение числа переходов / Via reduction
+
+1. Откройте разведённую плату, проверьте профиль, сетку и файл защищённой меди. Включите **Оптимизация меди** и отключите **Трассировка**. Нажмите **Запустить**. Этап «Переходы» выполняется также после новой трассировки и у каждого участника соревнования с оптимизацией.
+2. В `optimized/report/index.html` выберите цепь в таблице «Переходы» и переключайте «До» и «После». Таблица появляется при снижении общего числа переходов. В `optimized/summary.json` поле `vias.removed` содержит количество убранных переходов по цепям.
+3. Сверьте обрывы, DRC, схему и путь возвратного тока на изменённых слоях. Полный цикл также сглаживает дорожки, а на четырёх слоях может менять ширину питания. Для отдельной проверки переходов используйте [CLI](REFERENCE.md#vias-only).
+
+1. Open a routed board and check its profile, grid and frozen copper file. Enable **Optimize copper**, leave **Routing** off, and click **Run**. Via reduction also runs after routing and for each optimized seed in a race.
+2. In `optimized/report/index.html`, select a changed net in **Vias** and switch between the two views. The table appears when the total drops. See `vias.removed` in `optimized/summary.json` for counts per net.
+3. Review opens, DRC, schematic parity and return paths on changed layers. Full optimization also smooths tracks and can widen four-layer power tracks. Use the [CLI](REFERENCE.md#vias-only) to isolate via reduction.

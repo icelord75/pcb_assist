@@ -463,3 +463,22 @@ python3 optimize.py board.kicad_pcb widened --profile profile.json --frozen crit
 Файл `power.json` хранит замеры до и после, если есть исходник для сравнения. Для каждой цепи указаны цель, минимум, суммарная длина, длина ниже цели, закреплённая часть этой длины и координаты участков в мм. Расширение поддерживает прямые сегменты и сквозные переходы. Ширина уменьшается от цели с шагом 0,05 мм при поиске допустимого варианта. Существующая медь не сужается. Защищённые участки и тесные места могут остаться уже цели. Отчёт не оценивает ток, распределение по полигонам или нагрев.
 
 The `power.json` report contains before and after values when a comparison source exists. Per-net fields include target, minimum, total length, length below target, its locked portion and segment coordinates in mm. Widening supports boards with straight tracks and through vias. Candidates start at the target and step down by 0.05 mm without narrowing existing tracks. Protected or constrained sections can remain below target. Current, plane sharing and temperature rise are outside the geometric audit.
+
+<a id="vias-only"></a>
+## --vias-only · Только переходы / Via reduction only
+
+```sh
+python3 optimize.py board.kicad_pcb via-run --profile profile.json --frozen critical.json --vias-only --grid2 grid2.json
+```
+
+Для четырёх слоёв уберите `--grid2 grid2.json`. Нужна новая выходная папка. Используйте `via-run/report/` после итоговой проверки. Для двухслойного проекта с исходными нарушениями код 2 означает замечания в отчёте. Режим несовместим с `--width-only`.
+
+Поиск проверяет пары переходов, смену между тремя слоями и доступ через металлизированный вывод. На одну цепь за проход принимается максимум одна замена без увеличения длины и изменения ширины. Цепи зон, замороженные цепи, класс Power, распознанные цепи питания и цепи из `power_widths` пропускаются. Специальные сигналы закрепите в KiCad. Сохранение импеданса и задержки не проверяется.
+
+Дополнительный поиск на одном слое использует g++ и Grid 2 с шагом 0,05 мм для обеих плат. Пределы — 128 попыток на проход и 30 мм по каждой оси. Без g++ остаются прямые и одноугловые варианты. На контактных окнах сохраняется защита дорожек и заливки. Удаление перехода вне окна возможно за пределами зазора сетки, минимум 0,05 мм, если проверка окон включена и нет исходных мостиков маски. Невыполнимый лимит переходов остаётся видимым.
+
+For four layers omit `--grid2 grid2.json`. Use a fresh output folder and inspect `via-run/report/` after final checks. Exit 2 on two-layer projects with existing findings calls for review. Mutually exclusive with `--width-only`.
+
+The search considers pairs, three-layer excursions and access via plated through pads. It accepts at most one replacement per net per pass with unchanged width and no length increase. Zone nets, frozen nets, Power class, recognized supplies and `power_widths` nets are skipped. Lock special signals in KiCad. Impedance and delay matching are outside these checks.
+
+Both stackups use g++ and a 0.05 mm Grid 2 planar search, bounded to 128 attempts and 30 mm per axis. Straight and single-bend options remain available without g++. Contact tracks and fills stay protected. With audited windows and no baseline mask bridges, vias outside the grid clearance from a window (minimum 0.05 mm) can be removed. Unmet via limits remain visible.

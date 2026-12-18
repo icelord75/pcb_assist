@@ -314,7 +314,29 @@ class Space:
         return True
 
 
-def chains(board,skip):
+def interior_nodes(board):
+    # Include off-grid junctions (especially those left by previous smoothing).
+    nodes=defaultdict(set)
+    tracks=[]
+    for t in board.GetTracks():
+        n=t.GetNetname()
+        if t.GetClass()=='PCB_TRACK':
+            tracks.append((n,t.GetLayer(),*ends(t)))
+            nodes[n,t.GetLayer()].update(ends(t))
+        elif t.GetClass()=='PCB_VIA':
+            nodes[n,None].add(ends(t)[0])
+    for p in board.GetPads():
+        nodes[p.GetNetname(),None].add(point(p.GetPosition()))
+    for n,l,a,b in tracks:
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        for x,y in nodes[n,l]|nodes[n,None]:
+            if (x-a[0])*dy==(y-a[1])*dx and (x-a[0])*(x-b[0])+(y-a[1])*(y-b[1])<0:
+                yield n,(x,y)
+                yield n,a
+                yield n,b
+
+
+def chains(board,skip,exact=False):
     adj=defaultdict(list)
     vias={}
     anchors=set()
@@ -345,6 +367,8 @@ def chains(board,skip):
             p=(a[0]+(b[0]-a[0])*j//count,a[1]+(b[1]-a[1])*j//count)
             if (n,l,p) in adj or (n,p) in vias or (n,p) in anchors:
                 anchors.update(((n,a),(n,p),(n,b)))
+    if exact:
+        anchors.update(interior_nodes(board))
     seen=set()
     for t in tracks:
         n,l,w=t.GetNetname(),t.GetLayer(),t.GetWidth()
@@ -415,7 +439,7 @@ def terminal(path,radius,clear):
     return path
 
 
-def process(board,classes,skip,power,mode,masks=None,grid=None):
+def process(board,classes,skip,power,mode,masks=None,grid=None,planar=None):
     space=Space(board,classes)
     if grid:
         space.gap=max(space.gap,k.FromMM(grid['gap_mm']),k.FromMM(grid['edge_mm']))
@@ -424,7 +448,9 @@ def process(board,classes,skip,power,mode,masks=None,grid=None):
     for l,x,y,r,d in (masks or {}).values():
         a,c=(x-350000,y-350000),(r+350000,d+350000)
         for cell in cells(a,c,0):
-            space.index[l,cell].append((None,a,c,0,0,True))
+            # During replacement, a mask barrier uses copper spacing.
+            # Edge.Cuts retains the separate board edge clearance.
+            space.index[l,cell].append(('' if mode=='vias' else None,a,c,0,0,True))
     if mode in ('width','necks'):
         nodes=defaultdict(set)
         if mode=='necks':
@@ -481,9 +507,13 @@ def process(board,classes,skip,power,mode,masks=None,grid=None):
                     for layer in space.layers:
                         if pad.IsOnLayer(layer):
                             lands[pad.GetNetname(),layer,point(pad.GetPosition())]=min(size.x,size.y)//2
+    through=set()
+    if mode=='vias':
+        through={(p.GetNetname(),point(p.GetPosition())) for p in board.GetPads()
+                 if p.GetAttribute()==k.PAD_ATTRIB_PTH}
     edits=[]
     taken=set()
-    for group,path,vias,adj,anchors in chains(board,skip):
+    for group,path,vias,adj,anchors in chains(board,skip,exact=mode=='vias'):
         t=group[0]
         n,l,w=t.GetNetname(),t.GetLayer(),t.GetWidth()
         if mode=='terminals':
@@ -502,14 +532,23 @@ def process(board,classes,skip,power,mode,masks=None,grid=None):
         elif mode=='vias':
             if t.GetNetClassName() in power or n in taken:
                 continue
-            # Only collapse a signal excursion bounded by two unbranched vias.
-            pair=[vias.get((n,p)) for p in (path[0],path[-1])]
-            if any(not v or v.IsLocked() for v in pair) or path[0]==path[-1]:
+            if any((n,p) in anchors for p in path[1:-1]):
                 continue
-            sides=[[z for z in space.layers for _ in adj[n,z,p]] for p in (path[0],path[-1])]
-            if any(len(s)!=2 or s.count(l)!=1 for s in sides):
+            # A plated through pad can already reach the destination layer.
+            points=(path[0],path[-1])
+            pair=[vias.get((n,p)) for p in points]
+            outer=[]
+            for p,v in zip(points,pair):
+                if not v and (n,p) in through:
+                    outer.append(None)
+                    continue
+                sides=[z for z in space.layers for _ in adj[n,z,p]]
+                if (not v or v.IsLocked() or (n,p) in anchors
+                        or len(sides)!=2 or sides.count(l)!=1):
+                    break
+                outer.append(next(z for z in sides if z!=l))
+            if len(outer)!=2 or not any(pair) or points[0]==points[1]:
                 continue
-            outer=[next(z for z in s if z!=l) for s in sides]
             # Pull the ends back along the neighbouring tracks, stopping at branches.
             def tails(p,z):
                 result=[(p,[],0)]
@@ -529,7 +568,7 @@ def process(board,classes,skip,power,mode,masks=None,grid=None):
                         break
                 return result
             options=[]
-            for other in sorted(set(outer)):
+            for other in sorted(set(outer)-{None}):
                 remove=[v for v,z in zip(pair,outer) if z==other]
                 left,right=[tails(p,z) if z==other else [(p,[],0)]
                             for p,z in zip((path[0],path[-1]),outer)]
@@ -541,7 +580,14 @@ def process(board,classes,skip,power,mode,masks=None,grid=None):
                             delta=length(q)-length(path)-la-lb
                             if delta<=.01:
                                 options.append((delta,q,other,remove,first+last))
-            for _,q,other,remove,extra in sorted(options,key=lambda o:o[0]):
+                if planar:
+                    a,first,la=left[-1]
+                    b,last,lb=right[-1]
+                    if a!=b and not {uid(x) for x in first}.intersection(uid(x) for x in last):
+                        q=planar(space,t,other,a,b)
+                        if q and length(q)<=length(path)+la+lb+.01:
+                            options.append((length(q)-length(path)-la-lb,q,other,remove,first+last))
+            for _,q,other,remove,extra in sorted(options,key=lambda o:(-len(o[3]),o[0],len(o[1]))):
                 if all(space.clear(t,other,a,b,w) for a,b in zip(q,q[1:])):
                     taken.add(n)
                     edits.append((group+extra,q,other,remove))
@@ -717,15 +763,21 @@ def bad_masks(board,report):
     return result
 
 
-def mask_copper(board,masks):
+def mask_copper(board,masks,via_margin=350000):
     # Take a conservative rectangle, including a halo for nearby zone clearances.
     tracks=set()
     fills={}
     for ref,(l,x,y,r,d) in masks.items():
         rect=k.BOX2I(k.VECTOR2I(x,y),k.VECTOR2I(r-x,d-y))
         rect.Inflate(350000)
-        tracks.update(uid(t) for t in board.GetTracks()
-                      if t.IsOnLayer(l) and rect.Intersects(t.GetBoundingBox()))
+        # Extra halo guards tracks during smoothing. A via can only be
+        # deleted, never moved. Preserve the full contact clearance.
+        via_rect=k.BOX2I(k.VECTOR2I(x,y),k.VECTOR2I(r-x,d-y))
+        via_rect.Inflate(via_margin)
+        for t in board.GetTracks():
+            guard=via_rect if t.GetClass()=='PCB_VIA' else rect
+            if t.IsOnLayer(l) and guard.Intersects(t.GetBoundingBox()):
+                tracks.add(uid(t))
         clip=k.SHAPE_POLY_SET()
         clip.NewOutline()
         for a,b in ((x,y),(r,y),(r,d),(x,d)):
@@ -749,12 +801,12 @@ def same_fills(before,after):
     return True
 
 
-def guarded_process(b,classes,skip,power,mode,protected,masks,grid):
+def guarded_process(b,classes,skip,power,mode,protected,masks,grid,planar=None):
     held=[t for t in b.GetTracks() if uid(t) in protected and not t.IsLocked()]
     for t in held:
         t.SetLocked(True)
     try:
-        process(b,classes,skip,power,mode,masks,grid)
+        process(b,classes,skip,power,mode,masks,grid,planar)
     finally:
         for t in held:
             t.SetLocked(False)
@@ -767,7 +819,9 @@ def main():
     parser.add_argument('--profile',type=Path,required=True)
     parser.add_argument('--frozen',type=Path,required=True)
     parser.add_argument('--grid2',type=Path)
-    parser.add_argument('--width-only',action='store_true')
+    only=parser.add_mutually_exclusive_group()
+    only.add_argument('--width-only',action='store_true')
+    only.add_argument('--vias-only',action='store_true')
     parser.add_argument('--power-class',action='append')
     args=parser.parse_args()
     out=args.out.resolve()
@@ -815,7 +869,10 @@ def main():
         k.ZONE_FILLER(b).Fill(b.Zones())
     if grid and grid['contact_refs']:
         contacts.audit(b,grid,out/'contacts-before.json')
-    mask_tracks,fills=mask_copper(b,masks)
+    via_margin=350000
+    if grid and grid['contact_refs'] and not args.width_only and not bad_masks(b,base):
+        via_margin=max(contacts.MARGIN,k.FromMM(grid['gap_mm']))
+    mask_tracks,fills=mask_copper(b,masks,via_margin)
     protected=protected_items(base)|mask_tracks if layers==2 or args.width_only else set()
     if args.width_only:
         protected.update(uid(t) for t in b.GetTracks()
@@ -833,15 +890,31 @@ def main():
     stats={'before':metrics(b,power),'via_limit':cfg.get('via_limit')}
     current=src
     obstacles=dict(masks)
-    modes=('straight','bends','terminals','smooth') if layers==2 else (
+    modes=('straight','vias','bends','terminals','smooth') if layers==2 else (
         'straight','vias','finish','bends','terminals','smooth','width','necks','precise')
     if args.width_only:
         modes=('width','necks')
+    if args.vias_only:
+        modes=('vias',)
     for mode in modes:
         progress(mode)
         skip=set(frozen['copper'])
+        planar=None
         if mode=='vias':
+            from decouple import supply
             skip.update(z.GetNetname() for z in b.Zones())
+            skip.update(cfg.get('power_widths',{}))
+            for t in b.GetTracks():
+                name=t.GetNetname()
+                leaf=name.upper().split('/')[-1]
+                if (leaf.startswith('+') or supply(leaf) or leaf in ('GND','VSS','VBUS','VOUT')
+                        or t.GetNetClassName() in power):
+                    skip.add(name)
+            if layers in (2,4):
+                from via_search import Planar
+                planar=Planar(out/'planar')
+            protected=protected|protected_items(base)
+            before_vias={uid(t):t.GetNetname() for t in b.GetTracks() if t.GetClass()=='PCB_VIA'}
         if mode=='precise':
             widths,blocked=probe_widths(current,out,classes,power,skip,known,key)
         for attempt in range(5):
@@ -851,7 +924,9 @@ def main():
                     if uid(t) in widths and t.GetNetname() not in skip:
                         t.SetWidth(widths[uid(t)])
             else:
-                guarded_process(b,classes,skip,power,mode,protected,obstacles,grid)
+                guarded_process(b,classes,skip,power,mode,protected,obstacles,grid,planar)
+            if mode=='vias' and sum(t.GetClass()=='PCB_VIA' for t in b.GetTracks())>=len(before_vias):
+                break
             k.ZONE_FILLER(b).Fill(b.Zones())
             pcb=copy_project(current,out/f'{mode}-{attempt}')
             k.SaveBoard(str(pcb),b,True)
@@ -865,7 +940,7 @@ def main():
             report=drc(pcb)
             bad=Counter(map(key,violations(report)))-known
             if masks:
-                tracks_now,fills_now=mask_copper(b,masks)
+                tracks_now,fills_now=mask_copper(b,masks,via_margin)
                 if tracks_now!=mask_tracks or not same_fills(fills,fills_now):
                     print(mode,'rejected: mask area changed',flush=True)
                     break
@@ -896,13 +971,16 @@ def main():
             skip.update(rejected)
         b=k.LoadBoard(str(current))
         stats[mode]=dict(metrics(b,power),accepted=current.parent.name)
+        if mode=='vias':
+            retained={uid(t) for t in b.GetTracks() if t.GetClass()=='PCB_VIA'}
+            stats[mode]['removed']=dict(Counter(n for i,n in before_vias.items() if i not in retained))
         if os.environ.get('PCB_ASSIST_EVENTS')=='1':
             data=view(b,{})
             copper={k:data[k] for k in ('length','traces','vias','via_sizes')}
             print('@pcb '+json.dumps(dict(event='accepted',copper=copper)),flush=True)
         print(mode,stats[mode],flush=True)
     progress('final')
-    if layers!=2 and not args.width_only:
+    if 'precise' in modes:
         power_report(b,classes,power,blocked if current.parent.name=='precise-0' else {},out)
     if stats[modes[-1]]['vias']>stats['before']['vias']:
         raise ValueError('Optimizer added vias')
@@ -920,7 +998,7 @@ def main():
             k.ZONE_FILLER(saved).Fill(saved.Zones())
             if grid and grid['contact_refs']:
                 contacts.audit(saved,grid,out/'contacts.json')
-            final_tracks,final_fills=mask_copper(saved,masks)
+            final_tracks,final_fills=mask_copper(saved,masks,via_margin)
             if mask_tracks!=final_tracks or not same_fills(fills,final_fills):
                 raise ValueError('Final mask area changed')
     if Counter(map(key,violations(final)))-known or final['unconnected_items']:
