@@ -350,3 +350,20 @@ Keepouts here constrain component placement. Copper rules are separate. The 2D c
 4. To audit a routed board, turn off placement, routing and optimization. The track length limit is optional. Click **Run**. In the HTML report, select a row under “Развязка · питание”. Pink marks the path on the selected side and yellow dots mark layer changes. See `decoupling.json` for coordinates, layers and distances.
 
 **Reading the measurements.** Direct distance is pad center to pad center. Track length estimates the connected supply route including offsets to pad centers. An asterisk flags a net with a zone. The estimate excludes pours, via barrel height and the ground return. Pours may shorten the actual path. A question mark means no explicit track path was found. Check DRC for connectivity. Review assignments and choose limits using the component documentation.
+
+<a id="power-widths"></a>
+## Силовые дорожки / Power tracks
+
+### Русский
+
+1. Откройте разведённую плату и нажмите **Питание…**. Обе команды работают отдельно от маршрутизации и соревнования. Используется открытый исходник. Чтобы обработать результат трассировки, откройте полученный файл платы и укажите его профиль и сетку. При несохранённых ручных правках кнопка недоступна.
+2. Отметьте цепи, проверьте ширину в мм в колонке **Цель**. Фильтр сохраняет отметки скрытых строк. Для класса Power предлагается ширина класса, в остальных случаях 0,25 мм. Это начальные значения для проверки геометрии. Токи, толщину меди и допустимый нагрев задаёт разработчик при выборе цели.
+3. **Проверить** сохраняет отчёт без расширения. **Расширить на копии** сначала пробует целые отрезки, затем свободные части. Помощник проверяет заливки, DRC, обрывы и при наличии схемы соответствие ей. Исходные замечания смотрите отдельно от узких мест.
+4. Нажмите строку со знаком ↔ или замком в замечаниях для перехода к участку. В HTML выберите цепь в таблице **Питание**. Красным отмечены отрезки уже цели, щелчок по строке участка приближает его. Колонка 🔒 показывает длину закреплённых узких отрезков. Длина ниже цели суммируется по всем слоям и ответвлениям.
+
+### English
+
+1. Open a routed source and choose **Power…**. These actions run independently of routing and seed races. To process a routed result, open its board file and select the matching profile and grid. Pending manual edits disable the button.
+2. Check nets and edit **Target** in mm. Filtering preserves hidden selections. The initial suggestion uses the Power class width or 0.25 mm otherwise. Select engineering targets based on current, copper thickness and allowable temperature rise.
+3. **Audit** saves a report without widening. **Widen on copy** tries whole tracks first, then available portions. Checks cover refilled zones, DRC, connectivity and schematic parity when a schematic is available. Review existing violations separately.
+4. Click a ↔ or lock entry to locate the segment. In HTML, select a net under **Power**. Red segments fall below target. Click a segment row to zoom in. The 🔒 column sums locked length below target. Length includes all layers and branches.

@@ -435,9 +435,16 @@ def process(board,classes,skip,power,mode,masks=None,grid=None):
             if t.IsLocked() or t.GetClass()!='PCB_TRACK' or t.GetNetname() in skip:
                 continue
             cls=t.GetNetClassName()
-            if cls not in power or cls not in classes:
+            if isinstance(power,dict):
+                if t.GetNetname() not in power:
+                    continue
+                target=k.FromMM(power[t.GetNetname()])
+            elif cls in power and cls in classes:
+                target=k.FromMM(classes[cls]['track_width'])
+            else:
                 continue
-            target=k.FromMM(classes[cls]['track_width'])
+            if target<=t.GetWidth():
+                continue
             layer=t.GetLayer()
             def allowed(a,b,x):
                 return space.clear(t,layer,a,b,x)
@@ -561,7 +568,7 @@ def metrics(b,power):
     tracks=[t for t in b.GetTracks() if t.GetClass()=='PCB_TRACK']
     widths=Counter()
     for t in tracks:
-        if not t.IsLocked() and t.GetNetClassName() in power:
+        if not t.IsLocked() and (t.GetNetname() if isinstance(power,dict) else t.GetNetClassName()) in power:
             widths[str(k.ToMM(t.GetWidth()))]+=t.GetLength()
     turns=sum(teeth(path) for _,path,*_ in chains(b,set()))
     return dict(teeth=turns,tracks=len(tracks),vias=len(b.GetTracks())-len(tracks),
@@ -760,6 +767,7 @@ def main():
     parser.add_argument('--profile',type=Path,required=True)
     parser.add_argument('--frozen',type=Path,required=True)
     parser.add_argument('--grid2',type=Path)
+    parser.add_argument('--width-only',action='store_true')
     parser.add_argument('--power-class',action='append')
     args=parser.parse_args()
     out=args.out.resolve()
@@ -767,6 +775,11 @@ def main():
     power=set(args.power_class or ['Power'])
     frozen=read(args.frozen)
     cfg=read(args.profile)
+    if args.width_only:
+        from power import validate
+        power=validate(cfg.get('power_widths'))
+        if not power:
+            raise ValueError('Select power nets')
     folder=out/'before'
     folder.mkdir()
     src=snapshot(args.board.resolve(),folder)
@@ -775,6 +788,10 @@ def main():
     classes={c['name']:c for c in read(project)['net_settings']['classes']} if project.exists() else {}
     if not classes and b.GetCopperLayerCount()!=2:
         raise ValueError('KiCad net classes required for power optimization')
+    if args.width_only:
+        missing=power.keys()-{t.GetNetname() for t in b.GetTracks() if t.GetClass()!='PCB_VIA'}
+        if missing:
+            raise ValueError(f'No tracks for {sorted(missing)}')
     verify(b,frozen)
     locks=locked_signature(b)
     initial=view(b,cfg)
@@ -787,8 +804,8 @@ def main():
     if layers==2 and args.grid2:
         from grid2 import settings
         grid=settings(read(args.grid2))
-    masks=bad_masks(b,base) if layers==2 else {}
-    if layers==2:
+    masks=bad_masks(b,base) if layers==2 or args.width_only else {}
+    if layers==2 or args.width_only:
         masks.update(contacts.stored(b))
     if grid and grid['contact_refs']:
         if 'origin' not in grid:
@@ -799,14 +816,17 @@ def main():
     if grid and grid['contact_refs']:
         contacts.audit(b,grid,out/'contacts-before.json')
     mask_tracks,fills=mask_copper(b,masks)
-    protected=protected_items(base)|mask_tracks if layers==2 else set()
+    protected=protected_items(base)|mask_tracks if layers==2 or args.width_only else set()
+    if args.width_only:
+        protected.update(uid(t) for t in b.GetTracks()
+                         if t.GetNetname() not in power or t.GetClass()!='PCB_TRACK')
     fixed={uid(t):(t.GetNetname(),geometry(b,t)) for t in b.GetTracks() if uid(t) in protected}
     def check_fixed(board):
         actual={uid(t):(t.GetNetname(),geometry(board,t)) for t in board.GetTracks() if uid(t) in fixed}
         if actual!=fixed:
             raise ValueError('Copper involved in baseline violations changed')
     def key(v):
-        if layers==2:
+        if layers==2 or args.width_only:
             return check_key(v,masks)
         return (v['type'],v['severity'],tuple(sorted(i['uuid'] for i in v['items'])))
     known=Counter(map(key,violations(base)))
@@ -815,6 +835,8 @@ def main():
     obstacles=dict(masks)
     modes=('straight','bends','terminals','smooth') if layers==2 else (
         'straight','vias','finish','bends','terminals','smooth','width','necks','precise')
+    if args.width_only:
+        modes=('width','necks')
     for mode in modes:
         progress(mode)
         skip=set(frozen['copper'])
@@ -880,7 +902,7 @@ def main():
             print('@pcb '+json.dumps(dict(event='accepted',copper=copper)),flush=True)
         print(mode,stats[mode],flush=True)
     progress('final')
-    if layers!=2:
+    if layers!=2 and not args.width_only:
         power_report(b,classes,power,blocked if current.parent.name=='precise-0' else {},out)
     if stats[modes[-1]]['vias']>stats['before']['vias']:
         raise ValueError('Optimizer added vias')
@@ -890,7 +912,7 @@ def main():
     if result.returncode not in ((0,2) if layers==2 else (0,)):
         raise RuntimeError('Final audit failed')
     final=read(out/'report/drc.json')
-    if layers==2:
+    if layers==2 or args.width_only:
         saved=k.LoadBoard(str(out/'report'/src.name))
         verify_locks(saved,locks)
         check_fixed(saved)

@@ -106,7 +106,8 @@ def view(board, cfg):
             issues.append(f'{ref}: поворот')
     from decouple import audit as check_decoupling
     decoupling=check_decoupling(board,cfg,issues,cache)
-    return dict(decoupling=decoupling,contours=outline.rings if outline else [],
+    from power import audit as widths
+    return dict(power=widths(board,cfg.get('power_widths',{})),decoupling=decoupling,contours=outline.rings if outline else [],
                 preplaced=sorted(protected(board,cfg,outline)) if outline else [],
                 bounds=[k.ToMM(v) for v in (bb.GetX(),bb.GetY(),bb.GetWidth(),bb.GetHeight())],
                 pad_shapes=pad_shapes,via_sizes=via_sizes,
@@ -226,6 +227,9 @@ def main():
                 highlights=cfg.get('highlights',{}),watch=cfg.get('watch',[]),fixed=cfg.get('fixed',{}),angles=angles,moves=moves)
     if cfg.get('no_smd_drill') or cfg.get('separation'):
         (out/'copper.json').write_text(json.dumps(result['copper'], ensure_ascii=False, indent=2))
+    if result['power']:
+        (out/'power.json').write_text(json.dumps(dict(before=base['power'] if base else {},
+            after=result['power']),indent=2,ensure_ascii=False))
     if result['decoupling']:
         (out/'decoupling.json').write_text(json.dumps(result['decoupling'],indent=2,ensure_ascii=False))
     data=json.dumps(bundle,ensure_ascii=False,allow_nan=False)

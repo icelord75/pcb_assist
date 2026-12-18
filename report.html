@@ -76,7 +76,7 @@ function draw(){
   if($('group').value){
    if(!highlight(n))continue
   }else if(!l.startsWith(side+'.')&&!(n===net&&net))continue;
-  g.strokeStyle=highlight(n)?(l==='F.Cu'?'#ffae68':l==='B.Cu'?'#64e1de':'#a796ff'):net?(n===net?'#ffb04b':'#284844'):'#35716b';g.lineWidth=t;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(a,d);g.stroke()
+  g.strokeStyle=n===net&&t<b.power?.[n]?.target?"#ff647a":highlight(n)?(l==='F.Cu'?'#ffae68':l==='B.Cu'?'#64e1de':'#a796ff'):net?(n===net?'#ffb04b':'#284844'):'#35716b';g.lineWidth=t;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(a,d);g.stroke()
  }
  for(const [idx,[n,x,y]] of b.vias.entries())if(!$('group').value||highlight(n)){
   const [size,drill]=b.via_sizes?.[idx]||[.45,.20];
@@ -154,6 +154,16 @@ function show(){
  (angles?'<small>Лучшее место для каждого допустимого угла, мм<br>'+entries(angles).map(([a,v])=>a+'° · '+number(v)).join('　')+'</small>':'')+
  '<details><summary>Площадки</summary>'+f.pads.map(q=>safe(q[0]+'　'+q[1])).join('<br>')+'</details>':'';
  let html='<h2>Разъёмы и фиксированные детали</h2><div class="row">'+Object.keys({...data.fixed,...data.active.cables}).map(n=>'<button data-id="'+safe(n)+'">'+safe(n)+'</button>').join('')+'</div>';
+ if(Object.keys(b.power||{}).length){
+  html+='<h2>Питание · Power · mm</h2><p>Длина уже цели · Length below target</p>';
+  html+=table(['Net','Min','Target','Before','Now','🔒'],entries(b.power).map(([name,r])=>
+   '<tr data-net="'+safe(name)+'"><td>'+safe(name)+'</td><td>'+(r.minimum??'—')+'</td><td>'+r.target+
+   '</td><td>'+number(prev?.power?.[name]?.below)+'</td><td>'+number(r.below)+'</td><td>'+number(r.locked)+'</td></tr>'));
+  const rail=b.power[net];
+  if(rail?.segments?.length)html+=table(['Layer','X','Y','Width','mm'],rail.segments.map((s,i)=>
+   '<tr data-segment="'+i+'"><td>'+(s.locked?'🔒 ':'')+safe(s.layer)+'</td><td>'+number(s.xy[0])+
+   '</td><td>'+number(s.xy[1])+'</td><td>'+s.width+'</td><td>'+number(s.mm)+'</td></tr>'));
+ }
  if(b.preplaced?.length)html+='<details><summary>Неподвижные детали · '+b.preplaced.length+'</summary>'+b.preplaced.map(safe).join(' · ')+'</details>';
  if(Object.keys(b.decoupling||{}).length){
   html+='<h2>Развязка · питание</h2><p>По дорожкам без заливок и высоты переходов. * — в цепи есть заливка. «?» — путь неизвестен.</p>';
@@ -166,7 +176,13 @@ function show(){
 }
 function choose(n,focus=true){if(!Object.hasOwn(b.parts,n))return;$('group').value='';ref=n;side=b.parts[n].side;net=b.decoupling?.[n]?.net||b.pairs[n]?.net||'';$('search').value=n;show();if(focus)fit(b.parts[n])}
 function selectNet(n){$('group').value='';net=n;copper=true;show();fit()}
-$('results').onclick=e=>{const row=e.target.closest('[data-id],[data-net]');if(row)row.dataset.id?choose(row.dataset.id):selectNet(row.dataset.net)};
+$('results').onclick=e=>{const segment=e.target.closest('[data-segment]');
+ if(segment){
+  const s=b.power[net].segments[segment.dataset.segment],[x,y,a,d]=s.xy;
+  side=s.layer==='B.Cu'?'B':'F';copper=true;
+  fit({box:[Math.min(x,a)-1,Math.min(y,d)-1,Math.max(x,a)+1,Math.max(y,d)+1]});return
+ }
+ const row=e.target.closest('[data-id],[data-net]');if(row)row.dataset.id?choose(row.dataset.id):selectNet(row.dataset.net)};
 $('nets').onchange=e=>selectNet(e.target.value);
 $('search').onchange=e=>choose(names.find(n=>n.toLowerCase()===e.target.value.trim().toLowerCase()));
 $('fit').onclick=()=>fit();$('focusPart').onclick=()=>fit(b.parts[ref]);

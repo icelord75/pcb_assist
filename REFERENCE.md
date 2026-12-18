@@ -439,3 +439,27 @@ CLI placement also requires `place` (possibly {}), `step` and `gap`. Search trie
 Automatic matching requires matching references, pad numbers and net names in the schematic. It considers two-terminal C parts returning to GND, AGND, DGND, PGND, VSS or 0V and recognizable supply pin functions such as VCC, VDDIO, DVDD and VIN. DNP parts are excluded. Multiple targets for a loose part, a distance difference under 0.25 mm, a nearest target over 5 mm away, competing equal values or an unusual capacitance format prompt review. These are heuristics. Custom names and missing external schematic sheets can limit coverage. CLI `assist.py` uses explicit pairs. The GUI also rechecks assignments against the schematic at launch.
 
 `decoupling.json` · `mm` — прямая / direct distance, `path` — [длина в мм, число переходов] или null / [length in mm, via count] or null, `trace` — [слой, X, Y] / [layer, X, Y], `pour` — наличие зоны цепи / same-net zone present. `status` ∈ `measured`, `ok`, `long`, `unknown`. Длины дуг учитываются между их концами. Внутренние примыкания к дугам, перекрытия без общей точки осевых линий и заливки могут дать неопределённый или завышенный путь. / Arc lengths are measured between endpoints. Mid-arc branches, copper overlaps without a common centerline node and pours can lead to missing or overestimated paths.
+
+## power_widths · Цели ширины / Width targets
+
+```json
+{
+  "power_widths": {
+    "/VCC": 0.25,
+    "+3V3": 0.4
+  }
+}
+```
+
+Укажите точные имена цепей своей платы и числа от 0,001 до 10 мм. Поле профиля включает отчёт в assist.py. Для отдельного расширения запустите **Питание → Расширить на копии** или добавьте `--width-only` к optimize.py с `--profile`, `--frozen` и для двух слоёв `--grid2`. Задавайте только цепи с дорожками. Список `power` сетки служит подсказкой в GUI. Явные цели имеют приоритет. Обычная оптимизация по классу Power остаётся отдельным режимом.
+
+Specify exact board net names and numeric widths from 0.001 to 10 mm. The profile field enables reporting in assist.py. For a separate widening run use **Power → Widen on copy** or pass `--width-only` to optimize.py with `--profile`, `--frozen` and, for two layers, `--grid2`. Select routed nets only. Explicit targets override GUI suggestions from the grid's `power` list. Regular Power class optimization remains a separate mode.
+
+```sh
+python3 assist.py board.kicad_pcb audit --profile profile.json
+python3 optimize.py board.kicad_pcb widened --profile profile.json --frozen critical.json --width-only --grid2 grid2.json
+```
+
+Файл `power.json` хранит замеры до и после, если есть исходник для сравнения. Для каждой цепи указаны цель, минимум, суммарная длина, длина ниже цели, закреплённая часть этой длины и координаты участков в мм. Расширение поддерживает прямые сегменты и сквозные переходы. Ширина уменьшается от цели с шагом 0,05 мм при поиске допустимого варианта. Существующая медь не сужается. Защищённые участки и тесные места могут остаться уже цели. Отчёт не оценивает ток, распределение по полигонам или нагрев.
+
+The `power.json` report contains before and after values when a comparison source exists. Per-net fields include target, minimum, total length, length below target, its locked portion and segment coordinates in mm. Widening supports boards with straight tracks and through vias. Candidates start at the target and step down by 0.05 mm without narrowing existing tracks. Protected or constrained sections can remain below target. Current, plane sharing and temperature rise are outside the geometric audit.

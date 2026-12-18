@@ -46,6 +46,12 @@ def preview(src):
                 shutil.copyfile(f,copy.with_suffix(ext))
         b=load(copy)
         data=view(b,{})
+        data['net_classes']={t.GetNetname():t.GetNetClassName() for t in b.GetTracks()
+                             if t.GetClass()=='PCB_TRACK' and t.GetNetname()}
+        project=copy.with_suffix('.kicad_pro')
+        if project.exists():
+            data['class_widths']={c['name']:c.get('track_width',0)
+                for c in read(project).get('net_settings',{}).get('classes',[])}
         data['area_locks']=[i for i,t in enumerate(
             t for t in b.GetTracks() if t.GetClass()!='PCB_VIA') if t.IsLocked()]
         data['via_locks']=[i for i,t in enumerate(
@@ -225,6 +231,14 @@ def execute(root):
             rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
+    power_mode=spec.get('power_mode')
+    if power_mode:
+        from power import validate
+        if (power_mode not in ('audit','widen') or optimize!=(power_mode=='widen')
+                or any(spec.get(key) for key in ('edits','place','route','adaptive','race','area','detour'))
+                or not validate(spec['power_widths'])):
+            raise ValueError('Power analysis requires a separate run with selected nets')
+        cfg['power_widths']=spec['power_widths']
     if 'decoupling' in spec:
         cfg['decoupling']=spec['decoupling']
     if cfg.get('decoupling',{}).get('pairs'):
@@ -499,6 +513,10 @@ def execute(root):
         args=[pcb,out,'--profile',profile,'--frozen',protected]
         if layers==2:
             args+=['--grid2',root/'route'/'grid2.json' if spec['route'] else grid]
+        if power_mode:
+            args+=['--width-only']
+            event('optimize',stages=['baseline','width','necks','final'])
+        elif layers==2:
             event('optimize',stages=['baseline','straight','bends','terminals','smooth','final'])
         else:
             event('optimize')

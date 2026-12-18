@@ -585,6 +585,7 @@ class Window(QWidget):
         self.edits={}
         self.access={}
         self.decoupling={}
+        self.power_widths={}
         self.region=None
         self.region_info=(0,0)
         self.region_colors={}
@@ -649,6 +650,7 @@ class Window(QWidget):
         engineering=row(left)
         self.mechanics_btn=self.button(engineering,'Механика…','Mechanics…',self.mechanics)
         self.decouple_btn=self.button(engineering,'Развязка…','Decouple…',self.decouple)
+        self.power_btn=self.button(left,'Питание…','Power…',self.power)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
         left.addSpacing(6)
@@ -961,6 +963,8 @@ class Window(QWidget):
         self.decouple_btn.setEnabled(bool(ready and self.src.with_suffix('.kicad_sch').is_file()))
         self.decouple_btn.setText(self.t('Развязка','Decouple')+(' •' if self.decoupling.get('pairs') else '…'))
         self.decouple_btn.setToolTip(self.t('Нужна одноимённая схема KiCad','Requires a matching KiCad schematic'))
+        self.power_btn.setEnabled(bool(ready and self.layers in (2,4) and self.base.get('traces') and not self.edits))
+        self.power_btn.setToolTip(self.t('Исходная плата без ручных правок','Opened source without manual edits'))
         self.edit.setEnabled(ready)
         self.edit.setText(self.t('Правка','Edit')+f' ({len(self.edits)})')
         self.edit.setToolTip(self.t('ЛКМ — переместить, ПКМ — фиксация и поворот',
@@ -1098,6 +1102,20 @@ class Window(QWidget):
         self.coords.setText(self.t('ЛКМ — переместить · ПКМ — фиксация, поворот, сброс',
                                    'Drag to move · Right-click to lock, rotate or reset'))
 
+    def power(self):
+        from power_dialog import PowerDialog
+        from power import validate
+        try:
+            grid=self.files.get('grid')
+            rules=self.rule_set['grid'] if self.rule_set else (read(Path(grid)) if grid else {})
+            dialog=PowerDialog(self,self.base,validate(self.power_widths),rules.get('power',[]))
+        except (OSError,ValueError,TypeError,AttributeError) as err:
+            QMessageBox.warning(self,'PCB Assist',str(err))
+            return
+        if dialog.exec():
+            self.power_widths=dialog.selected()
+            self.start(dialog.mode)
+
     def decouple(self):
         from decouple_gui import Decoupling
         try:
@@ -1132,6 +1150,7 @@ class Window(QWidget):
     def read_locks(self):
         self.access={}
         self.decoupling={}
+        self.power_widths={}
         self.contact_refs=[]
         if self.layers==2:
             try:
@@ -1142,6 +1161,7 @@ class Window(QWidget):
                 pass
         try:
             cfg=read(Path(self.files['profile'])) if self.files.get('profile') else {}
+            self.power_widths=cfg.get('power_widths',{})
             self.profile_locks=set(cfg.get('fixed',{}))
             from access import validate
             validate(cfg.get('access',{}))
@@ -1214,6 +1234,7 @@ class Window(QWidget):
             previous=self.place.isEnabled()
             self.rule_set=dict(profile=cfg,grid=grid,link=dialog.mode.currentIndex()==1)
             self.contact_refs=grid.get('contact_refs',[]) if self.layers==2 else []
+            self.power_widths=cfg.get('power_widths',{})
             self.profile_locks=set(cfg.get('fixed',{}))
             self.escape.setChecked(check)
             if 'place' not in cfg:
@@ -1317,6 +1338,7 @@ class Window(QWidget):
         self.edits.clear()
         self.access={}
         self.decoupling={}
+        self.power_widths={}
         self.race=None
         self.rule_set=None
         self.profile_locks.clear()
@@ -1390,8 +1412,8 @@ class Window(QWidget):
         self.log.appendPlainText(self.t('Работаем на копии. Выберите этапы и нажмите «Запустить».',
                                         'Working on a copy. Choose steps and press Run.'))
 
-    def start(self):
-        if not self.go.isEnabled():
+    def start(self,power_mode=None):
+        if not (self.power_btn if power_mode else self.go).isEnabled():
             return
         self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
         if self.rule_set:
@@ -1407,9 +1429,13 @@ class Window(QWidget):
             obj=getattr(self,key)
             self.job[key]=obj.isEnabled() and obj.isChecked()
         self.job['adaptive']=self.job['place'] and self.adaptive.isChecked()
-        if self.budget.isEnabled():
+        if power_mode:
+            self.job.update(power_mode=power_mode,power_widths=self.power_widths,
+                            place=False,rotate=False,route=False,adaptive=False,escape=False,
+                            reroute=False,optimize=power_mode=='widen')
+        elif self.budget.isEnabled():
             self.job.update(detour=True,optimize=True,via_limit=None if self.budget.value()<0 else self.budget.value())
-        if self.zone.isChecked():
+        if not power_mode and self.zone.isChecked():
             self.job.update(area=list(self.region),route=True,reroute=False,optimize=False,place=False,
                             adaptive=False,escape=False,repair=False)
         elif self.race and self.job['route']:
@@ -1653,6 +1679,14 @@ class Window(QWidget):
         for issue in data['issues']:
             self.issues.addItem(str(issue))
             self.findings.append([])
+
+        for net,row in data.get('power',{}).items():
+            self.log.appendPlainText(f"{net} · {row['below']:.3f} mm < {row['target']:g} mm")
+            for seg in row['segments']:
+                x,y,a,b=seg['xy']
+                flag='🔒' if seg['locked'] else '↔'
+                self.issues.addItem(f"{flag} {net} · {seg['layer']} · {seg['width']:g} < {row['target']:g} mm")
+                self.findings.append([((x+a)/2,(y+b)/2),(x,y),(a,b)])
 
     def locate(self,index):
         if index<0 or index>=len(self.findings):

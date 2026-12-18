@@ -62,7 +62,7 @@
 | <a id="item-22"></a>22 | ✓ | Запускать варианты трассировки параллельно на нескольких ядрах CPU | Run routing attempts in parallel across CPU cores | 🟡 |
 | <a id="item-23"></a>23 | ☐ | Автоматически сокращать число переходных отверстий | Automatically reduce the via count | 🔴 |
 | <a id="item-24"></a>24 | ☐ | Убирать лишние изгибы и выпрямлять дорожки | Smooth unnecessary bends and straighten tracks | 🟡 |
-| <a id="item-25"></a>25 | ☐ | Расширять силовые дорожки там, где позволяют зазоры | Widen power tracks where clearance permits | 🟡 |
+| <a id="item-25"></a>25 | ✓ | Расширять силовые дорожки там, где позволяют зазоры | Widen power tracks where clearance permits | 🟡 |
 | <a id="item-26"></a>26 | ☐ | Трассировать обе линии дифференциальной пары совместно | Route differential pairs as coupled traces | 🔴 |
 | <a id="item-27"></a>27 | ☐ | Выравнивать длины дорожек | Match trace lengths | 🔴 |
 | <a id="item-28"></a>28 | ☐ | Автоматически расставлять переходные отверстия для сшивки земли | Automatically place ground stitching vias | 🟡 |
@@ -79,7 +79,7 @@
 |---:|:---:|---|---|:---:|
 | <a id="item-35"></a>35 | ☐ | Строить тепловую карту токовой нагрузки | Map current loading across the board | 🔴 |
 | <a id="item-36"></a>36 | ☐ | Рассчитывать падение напряжения на дорожках | Calculate voltage drop along tracks | 🟡 |
-| <a id="item-37"></a>37 | ☐ | Находить узкие места в цепях питания | Find power distribution bottlenecks | 🟡 |
+| <a id="item-37"></a>37 | ✓ | Находить узкие места в цепях питания | Find power distribution bottlenecks | 🟡 |
 | <a id="item-38"></a>38 | ☐ | Проверять пути возвратного тока | Check return current paths | 🔴 |
 | <a id="item-39"></a>39 | ☐ | Находить цифровые дорожки рядом с чувствительными аналоговыми цепями | Flag digital tracks near sensitive analog nets | 🟡 |
 | <a id="item-40"></a>40 | ✓ | Оценивать размещение развязывающих конденсаторов по длине пути по меди | Evaluate decoupling capacitor placement using routed copper length | 🟡 |
