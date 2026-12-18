@@ -435,6 +435,22 @@ class Board(QWidget):
                     p.drawRoundedRect(QRectF(-3,-9,6,9),3,3)
                     p.fillRect(QRectF(-5,-5,10,8),color)
                     p.restore()
+        for ref in self.app.contact_refs:
+            if ref not in d['parts']:
+                continue
+            old=self.app.base['parts'][ref]
+            cur=d['parts'][ref]
+            for layer,x,y,r,bottom in self.app.base.get('contact_windows',{}).get(ref,[]):
+                if self.layer not in ('*',layer):
+                    continue
+                p.save()
+                p.translate(*cur['xy'])
+                p.rotate(old['angle']-cur['angle'])
+                p.translate(-old['xy'][0],-old['xy'][1])
+                p.setPen(QPen(QColor('#ff85d3'),2/s,Qt.PenStyle.DashLine))
+                p.setBrush(QColor(255,100,194,48))
+                p.drawRect(QRectF(x,y,r-x,bottom-y))
+                p.restore()
         p.resetTransform()
         p.setFont(QFont('DejaVu Sans',8,QFont.Weight.Bold))
         drawn=[]
@@ -574,6 +590,14 @@ class Window(QWidget):
         self.route=self.checkbox(left,'Трассировка','Routing')
         self.reroute=self.checkbox(left,'Переразвести копию','Reroute copy')
         self.optimize=self.checkbox(left,'Оптимизация меди','Optimize copper')
+        self.contact_refs=[]
+        controls=row(left)
+        self.detour=self.checkbox(controls,'Автообход','Auto detour')
+        self.budget=QSpinBox()
+        self.budget.setRange(-1,999999)
+        self.budget.setValue(-1)
+        controls.addWidget(self.budget)
+        self.detour.toggled.connect(self.enable)
         self.lock_note=self.text(label(left,'','muted'),'Фиксация по профилю и позиции на плате. DRC включён.','Profile and on-board locks apply. DRC is enabled.')
         self.lock_note.setWordWrap(True)
         seedrow=row(left)
@@ -722,7 +746,7 @@ class Window(QWidget):
 
     def stats(self):
         states={'race':('Соревнование','Seed race'),'no_winner':('Нет победителя','No winner'),
-                'optimize':('Оптимизация меди','Optimizing copper'),'empty':('Выберите плату','Choose board'),'preview':('Чтение','Loading'),
+                'detour':('Автообход','Auto detour'),'optimize':('Оптимизация меди','Optimizing copper'),'empty':('Выберите плату','Choose board'),'preview':('Чтение','Loading'),
                 'ready':('Готов к запуску','Ready'),'place':('Расстановка','Placing'),
                 'route':('Трассировка','Routing'),'audit':('Проверка','Checking'),
                 'start':('Подготовка','Preparing'),'done':('Завершено','Finished'),
@@ -765,6 +789,9 @@ class Window(QWidget):
             finished=sum(r['state'] in ('ok','review','failed') for r in rows)
             head=f'{finished} / {len(rows)}'
             detail=self.t('Варианты','Attempts')+' · '+self.t('процессы ','workers ')+str(self.standings['workers'])
+        elif self.phase=='detour':
+            head=self.t('Автообход','Auto detour')
+            detail=self.t('Проверка вариантов в KiCad','Checking candidates in KiCad')
         elif self.phase=='optimize':
             head=f'{self.opt_stages.index(self.opt_stage)+1} / {len(self.opt_stages)}'
             self.progress.setValue(self.opt_stages.index(self.opt_stage))
@@ -832,6 +859,21 @@ class Window(QWidget):
                                        'Only unlocked tracks and vias are removed on the copy.'))
         self.optimize.setVisible(self.layers in (2,4))
         self.optimize.setEnabled(ready and self.layers in (2,4) and (self.route.isChecked() or copper))
+        two=self.layers==2
+        self.detour.setVisible(two)
+        self.budget.setVisible(two)
+        self.detour.setEnabled(bool(ready and two and self.route.isChecked()
+                                    and self.src.with_suffix('.kicad_sch').is_file()))
+        self.budget.setEnabled(self.detour.isEnabled() and self.detour.isChecked())
+        self.budget.setPrefix(self.t('Перех. ','Vias '))
+        self.budget.setSpecialValueText(self.t('Авто','Auto'))
+        self.budget.setToolTip(self.t('Лимит переходных. Авто — профиль, исходное число при переразводке или +1.',
+                                      'Via limit. Auto uses profile, original reroute count or +1.'))
+        self.detour.setToolTip(self.t('Grid 2 со схемой. Включает оптимизацию перед обходом.',
+                                      'Grid 2 with schematic. Enables optimization before detour.'))
+        if self.budget.isEnabled():
+            self.optimize.setChecked(True)
+            self.optimize.setEnabled(False)
         self.optimize.setToolTip(self.t('После трассировки или отдельно для готовой платы. Сравнение в HTML.',
                                         'After routing or on an existing layout. Compare in HTML.'))
         self.race_btn.setEnabled(self.route.isEnabled())
@@ -880,6 +922,14 @@ class Window(QWidget):
                                    'Drag to move · Right-click to lock, rotate or reset'))
 
     def read_locks(self):
+        self.contact_refs=[]
+        if self.layers==2:
+            try:
+                profile=read(Path(self.files['profile'])) if self.files.get('profile') else {}
+                cfg=read(Path(self.files['grid'])) if self.files.get('grid') else profile.get('escape',{})
+                self.contact_refs=[r for r in cfg.get('contact_refs',[]) if isinstance(r,str)]
+            except (AttributeError,ValueError,OSError,TypeError):
+                pass
         try:
             cfg=read(Path(self.files['profile'])) if self.files.get('profile') else {}
             self.profile_locks=set(cfg.get('fixed',{}))
@@ -948,6 +998,7 @@ class Window(QWidget):
             cfg,grid,check=dialog.result_values
             previous=self.place.isEnabled()
             self.rule_set=dict(profile=cfg,grid=grid,link=dialog.mode.currentIndex()==1)
+            self.contact_refs=grid.get('contact_refs',[]) if self.layers==2 else []
             self.profile_locks=set(cfg.get('fixed',{}))
             self.escape.setChecked(check)
             if 'place' not in cfg:
@@ -1089,6 +1140,8 @@ class Window(QWidget):
         self.route.setChecked(False)
         self.rotate.setChecked(True)
         self.reroute.setChecked(False)
+        self.detour.setChecked(False)
+        self.budget.setValue(-1)
         self.optimize.setChecked(False)
         try:
             cfg=read(Path(self.files['profile'])) if self.files['profile'] else {}
@@ -1129,6 +1182,8 @@ class Window(QWidget):
         for key in ('place','rotate','escape','route','reroute','repair','optimize'):
             obj=getattr(self,key)
             self.job[key]=obj.isEnabled() and obj.isChecked()
+        if self.budget.isEnabled():
+            self.job.update(detour=True,optimize=True,via_limit=None if self.budget.value()<0 else self.budget.value())
         if self.race and self.job['route']:
             self.job['race']=dict(self.race)
         try:
@@ -1265,6 +1320,12 @@ class Window(QWidget):
             elif self.standings.get('finished'):
                 self.log.appendPlainText(self.t('Нет победителя. Откройте таблицу seed.',
                                                 'No winner. Open Seed results.'))
+        elif kind=='windows':
+            self.log.appendPlainText(self.t('Проверено контактных окон','Contact windows checked')+f" · {event['count']}")
+        elif kind=='verified':
+            changed=event['selected'].startswith('try-')
+            self.log.appendPlainText(self.t('Обход принят','Detour accepted') if changed else
+                                     self.t('Обход не потребовался','No detour needed'))
         elif kind=='done':
             self.report=self.root/event['folder']
             data=read(self.report/'metrics.json')['active']
@@ -1401,7 +1462,7 @@ class Window(QWidget):
             return
         seconds=int(time.monotonic()-self.started)
         self.elapsed.setText(f'{seconds//60:02d}:{seconds%60:02d}')
-        if self.job['route'] and self.phase!='optimize' and not self.result:
+        if self.job['route'] and self.phase not in ('optimize','detour') and not self.result:
             try:
                 self.poll_paths()
             except (ValueError,KeyError,OSError,IndexError) as e:

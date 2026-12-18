@@ -98,7 +98,7 @@ class Standings(QDialog):
         won=data['winner']
         goal=t(*GOAL_NAMES[GOALS.index(data['goal'])])
         status={'queued':t('Очередь','Queued'),'routing':t('Трассировка','Routing'),
-                'audit':t('Проверка','Audit'),'optimizing':t('Оптимизация','Optimizing'),
+                'detour':t('Автообход','Auto detour'),'audit':t('Проверка','Audit'),'optimizing':t('Оптимизация','Optimizing'),
                 'ok':t('Прошёл','Passed'),'review':t('Замечания','Review'),
                 'failed':t('Ошибка','Failed'),'stopped':t('Остановлено','Stopped')}
         reasons={'errors':'DRC','opens':t('обрывы','opens'),'parity':t('схема','parity'),
@@ -125,6 +125,10 @@ class Standings(QDialog):
         for i,r in enumerate(data['rows']):
             top=r['seed']==won
             reason=r.get('error') or ', '.join(reasons[k] for k in r.get('reasons',[]))
+            if r.get('detour'):
+                note=(t('Обход принят','Detour accepted') if r['detour'].startswith('try-')
+                      else t('Обход не нужен','No detour needed'))
+                reason=' · '.join(filter(None,[reason,note,t('Окон ','Windows ')+str(r['windows'])]))
             cells=[('★ ' if top else '')+str(r['seed']),status[r['state']],
                    f"{r['step']}/{data['limit']}" if 'step' in r else '—',
                    r.get('conflicts'),r.get('vias'),
@@ -132,7 +136,7 @@ class Standings(QDialog):
                    f"{r['warnings']} / {r['errors']}" if 'errors' in r else None,r.get('parity'),reason]
             for col,val in enumerate(cells):
                 item=QTableWidgetItem(str(val) if val is not None else '—')
-                if top or reason:
+                if top or r.get('error') or r.get('reasons'):
                     item.setForeground(QColor('#65dfc2' if top else '#ffba7b'))
                 item.setToolTip(str(reason or val or '')+'\n'+'\n'.join(map(str,r.get('issues',[]))))
                 self.table.setItem(i,col,item)

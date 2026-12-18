@@ -46,6 +46,18 @@ def preview(src):
                 shutil.copyfile(f,copy.with_suffix(ext))
         b=load(copy)
         data=view(b,{})
+        if b.GetCopperLayerCount()==2:
+            import contacts
+            boxes=data['contact_windows']={}
+            for fp in b.GetFootprints():
+                if not any(m.GetLayer() in contacts.LAYERS for m in fp.GraphicalItems()):
+                    continue
+                ref=fp.GetReference()
+                try:
+                    boxes[ref]=[[b.GetLayerName(layer),x/1e6,y/1e6,r/1e6,d/1e6]
+                                for layer,x,y,r,d in contacts.windows(b,[ref]).values()]
+                except ValueError:
+                    continue  # The worker rejects unsupported windows when selected.
         from board_outline import owns_edges
         data['protected_refs']=[f.GetReference() for f in b.GetFootprints()
                                 if f.IsLocked() or owns_edges(f)]
@@ -201,7 +213,7 @@ def execute(root):
     else:
         cfg=read(spec['profile'])
         rules={}
-        if spec['route'] or spec['escape'] or optimize:
+        if layers==2 or spec['route'] or spec['escape'] or optimize:
             rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
@@ -238,6 +250,14 @@ def execute(root):
         limit=via_limit(rules,count,spec.get('reroute',False))
         if limit is not None:
             cfg['via_limit']=limit
+    if spec.get('detour'):
+        if layers!=2 or not spec['route'] or not optimize or not pcb.with_suffix('.kicad_sch').is_file():
+            raise ValueError('Detour requires Grid 2 routing, optimization and a schematic')
+        limit=spec.get('via_limit')
+        if limit is None:
+            limit=via_limit(cfg,sum(t.GetClass()=='PCB_VIA' for t in b.GetTracks()),spec.get('reroute'))
+        if limit is not None:
+            cfg['via_limit']=via_limit(dict(via_limit=limit),0,False)
     if layers==2 and optimize:
         cfg['no_smd_drill']=True
     profile=root/'profile.json'
@@ -309,6 +329,7 @@ def execute(root):
             raise ValueError('Placement: '+str(data['issues'][:4]))
         report=out
     if spec['route']:
+        base=pcb
         out=root/'route'
         report=out/'report'
         args=[pcb,out,'--seed',str(spec['seed'])]
@@ -364,12 +385,29 @@ def execute(root):
         report=out/'report'
         args=[pcb,out,'--profile',profile,'--frozen',protected]
         if layers==2:
-            args+=['--grid2',grid]
+            args+=['--grid2',root/'route'/'grid2.json' if spec['route'] else grid]
             event('optimize',stages=['baseline','straight','bends','terminals','smooth','final'])
         else:
             event('optimize')
-        command('optimize.py',args,report)
+        data=command('optimize.py',args,report)
+        if spec.get('detour'):
+            from seed_race import repair_result
+            event('detour')
+            report,data=repair_result(root,base,data,profile,protected,cfg.get('via_limit'),env)
+            event('verified',selected=read(root/'detour'/'attempts.json')['selected'])
         pcb=report/pcb.name
+    if layers==2 and rules.get('contact_refs'):
+        import contacts, math
+        from grid2 import settings
+        from board_outline import Outline
+        saved=load(pcb)
+        resolved=settings(read(root/'route'/'grid2.json') if spec['route'] else rules)
+        if 'origin' not in resolved:
+            resolved['origin']=[math.floor(x*20)/20 for x in Outline(saved).require().bounds[:2]]
+        if not (spec['route'] or optimize):
+            k.ZONE_FILLER(saved).Fill(saved.Zones())
+        contacts.audit(saved,resolved,root/'contacts.json')
+        event('windows',count=len(read(root/'contacts.json')))
     if edits:
         verify_manual(load(pcb),cfg,edits)
     event('done',folder=str(report.relative_to(root)),pcb=str(pcb.relative_to(root)))

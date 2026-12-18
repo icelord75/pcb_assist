@@ -101,7 +101,44 @@ def progress(folder):
     return {}
 
 
-def trial(folder,script,args,seed,optimize,env,protected):
+def reject_for_repair(data,limit):
+    return (data['issues'] or data['drc']['opens'] or data['drc']['parity']!=0
+            or (limit is not None and len(data['vias'])>limit))
+
+
+def repair_result(folder,base,data,profile,protected,limit,env,log=None):
+    """Only publish the audited copy after the independent final DRC succeeds."""
+    d=data['drc']
+    if data['issues'] or d['opens'] or d['parity']!=0:
+        raise ValueError('Detour requires connectivity, profile checks and schematic parity')
+    count=len(data['vias'])
+    if limit is None:
+        limit=count+1
+    if count>limit:
+        raise ValueError(f'Detour: {count} vias exceed via limit {limit}')
+    out=folder/'detour'
+    scratch=folder/'detour-tmp'
+    scratch.mkdir()
+    child=dict(env,PCB_ASSIST_EVENTS='0',TMPDIR=str(scratch),TMP=str(scratch),TEMP=str(scratch))
+    child.pop('PCB_ASSIST_FRAME',None)
+    cmd=[sys.executable,'-B','-u',HOME/'detour.py',folder/'optimized'/'report'/base.name,out,
+         '--base',base,'--grid2',folder/'route'/'grid2.json','--profile',profile,
+         '--frozen',protected,'--via-limit',str(limit)]
+    rc=subprocess.run(cmd,cwd=folder,env=child,stdout=log,
+                      stderr=subprocess.STDOUT if log else None).returncode
+    report=out/'report'
+    if rc or not (report/'metrics.json').is_file():
+        raise RuntimeError('Detour failed verification. See detour/attempts.json or log')
+    record=read(out/'attempts.json')
+    final=read(report/'metrics.json')['active']
+    if (not record.get('selected') or not record.get('after') or not (report/base.name).is_file()
+            or not (report/'contacts.json').is_file() or final['issues'] or final['drc']['opens']
+            or final['drc']['parity']!=0 or len(final['vias'])>min(limit,count+1)):
+        raise RuntimeError('Incomplete detour audit')
+    return report,final
+
+
+def trial(folder,script,args,seed,optimize,env,protected,detour=False,limit=None):
     """No pcbnew calls here. Each child inherits the GUI worker's stop group."""
     started=time.monotonic()
     stage=folder/'stage'
@@ -136,9 +173,12 @@ def trial(folder,script,args,seed,optimize,env,protected):
             params=[route/source.name,out,'--profile',folder.parent.parent/'profile.json',
                     '--frozen',protected]
             if script=='grid2.py':
-                params+=['--grid2',folder.parent.parent/'grid2.json']
+                params+=['--grid2',route/'grid2.json']
             report=out/'report'
             data=run('optimize.py',params,report)
+        if detour and not reject_for_repair(data,limit):
+            report,data=repair_result(folder,stage/source.name,data,folder.parent.parent/'profile.json',
+                                      protected,limit,child,log)
     return report,data,round(time.monotonic()-started,2)
 
 
@@ -180,7 +220,8 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit):
             folder=trials/str(row['seed'])
             folder.mkdir()
             row.update(state='routing')
-            job=pool.submit(trial,folder,script,args,row['seed'],spec.get('optimize'),env,protected)
+            job=pool.submit(trial,folder,script,args,row['seed'],spec.get('optimize'),env,protected,
+                            spec.get('detour'),cfg.get('via_limit'))
             pending[job]=(row,folder)
 
     with ThreadPoolExecutor(max_workers=slots) as pool:
@@ -204,6 +245,9 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit):
                     row.update(data['drc'],length=data['length'],vias=len(data['vias']),
                                bends=corners(data['traces']),seconds=seconds,issues=data['issues'],
                                folder=str(report.relative_to(root)),pcb=str(result.relative_to(root)))
+                    if report.parent.name=='detour':
+                        row['detour']=read(report.parent/'attempts.json')['selected']
+                        row['windows']=len(read(report/'contacts.json'))
                     problems=reject(row,cfg.get('via_limit'))
                     row.update(state='review' if problems else 'ok',reasons=problems)
                 except Exception as exc:
@@ -212,7 +256,9 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit):
                 launch()
             for row,folder in pending.values():
                 row.update(progress(folder))
-                if (folder/'optimized').exists():
+                if (folder/'detour').exists():
+                    row.update(state='detour')
+                elif (folder/'optimized').exists():
                     row.update(state='optimizing')
                 elif (folder/'route/paths').exists():
                     row.update(state='audit')

@@ -2,6 +2,8 @@
 
 [English](../README.md) · [Русский](../README.ru.md)
 
+[GUI instructions · Настройка в GUI](../GUI.md#contact-windows)
+
 ## Experimental CLI · Grid 2
 
 For a two-layer board with a row of SMD contacts under a shared solder mask opening, add `"contact_refs": ["J1"]` to your grid2.json, replacing J1 with your footprint reference. Each opening must be a filled, axis-aligned rectangle or rectangular polygon without a stroke on F.Mask or B.Mask inside the footprint. Pads must have distinct center positions along the long axis. Do not use pad offsets for these contacts.

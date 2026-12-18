@@ -44,7 +44,7 @@ Open `runs/divider/report/index.html` in a browser. For your own board, start wi
 - **Placement.** Keep connectors and other fixed parts in place. Specify movable parts, candidate angles, admissible areas and proximity targets in a JSON profile. Probe pad escape paths before committing to a position.
 - **Routing.** Grid 2 routes both copper layers including ground. Grid 4 expects a ground plane on In1.Cu and routes on F.Cu, In2.Cu and B.Cu. Both use a 0.05 mm grid and derive the work area from Edge.Cuts, including arcs and cutouts.
 - **Review.** Inspect live routing passes, compare before and after, and check opens, DRC and schematic parity. Temporary routing frames may still contain conflicts. Validate power paths, return currents, matching, clearances and mechanics before fabrication.
-- **Experimental CLI.** Protect shared contact windows and try a local clearance repair with a via budget. [Commands and limitations](docs/DETOUR.md).
+- **Experimental GUI and CLI (Grid 2).** [Single runs and seed races](GUI.md#contact-windows). Protect shared contact windows and try a local clearance repair with a via budget. [Commands and limitations](docs/DETOUR.md).
 
 ## How did other routers do?
 
