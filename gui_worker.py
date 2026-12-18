@@ -45,6 +45,9 @@ def preview(src):
                 shutil.copyfile(f,copy.with_suffix(ext))
         b=load(copy)
         data=view(b,{})
+        from board_outline import owns_edges
+        data['protected_refs']=[f.GetReference() for f in b.GetFootprints()
+                                if f.IsLocked() or owns_edges(f)]
         data['sha256']=hashlib.sha256(copy.read_bytes()).hexdigest()
         data['edges']=inspect_edges(b)
     data['layers']=b.GetCopperLayerCount()
@@ -73,6 +76,86 @@ def exhausted(folder,limit):
     row=lines[-1].split() if lines else []
     return (len(row)>=3 and row[0]==str(limit-1) and
             all(x.isdecimal() and int(x)>0 for x in row[1:3]))
+
+
+def apply_manual(root, pcb, board, cfg, edits):
+    """Validate a complete draft on the snapshot and write a separate KiCad project."""
+    import math
+    from board_outline import Outline, owns_edges
+    from place import box, overlap, position, xy
+    from reroute4 import locked_signature, verify_locks
+    fps = {f.GetReference(): f for f in board.GetFootprints()}
+    if len(fps) != len(board.GetFootprints()):
+        raise ValueError('Duplicate footprint references')
+    locks = locked_signature(board)
+    fixed = cfg.setdefault('fixed', {})
+    moved = set()
+    for ref, edit in edits.items():
+        fp = fps.get(ref)
+        if not fp or ref in fixed or fp.IsLocked() or owns_edges(fp):
+            raise ValueError(f'{ref}: protected or missing footprint')
+        x, y = edit['xy']
+        turns = edit['turns']
+        if (not all(math.isfinite(v) and abs(v)<2100 for v in (x,y))
+                or type(turns) is not int or turns not in range(4)
+                or type(edit['lock']) is not bool):
+            raise ValueError(f'{ref}: invalid edit')
+        if turns or math.dist(xy(fp), (x,y)) > .0000005:
+            if len(board.GetTracks()):
+                raise ValueError(f'{ref}: moving parts requires an unrouted board')
+            position(fp, x, y, fp.GetOrientationDegrees()+90*turns)
+            moved.add(ref)
+        if edit['lock']:
+            fp.SetLocked(True)
+        fixed[ref] = dict(xy=list(xy(fp)), angle=fp.GetOrientationDegrees()%360,
+                          side='B' if fp.IsFlipped() else 'F')
+    if moved:
+        outline = Outline(board)
+        outline.require()
+        for ref in moved:
+            fp = fps[ref]
+            rect = box(fp)
+            if not outline.fits(rect, 0):
+                raise ValueError(f'{ref}: outside Edge.Cuts or across cutout')
+            for other, obj in fps.items():
+                if (other!=ref and obj.IsFlipped()==fp.IsFlipped()
+                        and overlap(rect,box(obj),0)):
+                    raise ValueError(f'{ref}: overlaps {other}')
+            side = fixed[ref]['side']
+            for area in cfg.get('keepout',{}).get(side,[]):
+                if overlap(rect,area,0):
+                    raise ValueError(f'{ref}: placement keepout')
+            for name, rule in fixed.items():
+                if (name!=ref and 'cable' in rule and rule['side']==side
+                        and overlap(rect,rule['cable'],0)):
+                    raise ValueError(f'{ref}: cable clearance {name}')
+        for zone in board.Zones():
+            zone.UnFill()
+        k.ZONE_FILLER(board).Fill(board.Zones())
+    # Keep place constraints for the final audit. fixed takes priority in both placers.
+    groups = [[r for r in g if r not in edits] for g in cfg.get('groups', [])]
+    cfg['groups'] = [g for g in groups if len(g)>1]
+    folder = root/'edited'
+    shutil.copytree(pcb.parent,folder,ignore=shutil.ignore_patterns(pcb.name),symlinks=True)
+    path = folder/pcb.name
+    k.SaveBoard(str(path),board,True)
+    loaded = load(path)
+    verify_locks(loaded,locks)
+    verify_manual(loaded, cfg, edits)
+    return path, loaded
+
+
+def verify_manual(board, cfg, edits):
+    import math
+    from place import xy
+    for ref, edit in edits.items():
+        fp = board.FindFootprintByReference(ref)
+        expected = cfg['fixed'][ref]
+        if (not fp or fp.IsLocked()!=edit['lock']
+                or fp.IsFlipped()!=(expected['side']=='B')
+                or math.dist(xy(fp),expected['xy'])>.000001
+                or abs(math.remainder(fp.GetOrientationDegrees()-expected['angle'],360))>.00001):
+            raise ValueError(f'{ref}: manual placement changed')
 
 
 def execute(root):
@@ -115,6 +198,12 @@ def execute(root):
         raise ValueError('Expected JSON objects for profile and grid')
     if layers!=spec['layers']:
         raise ValueError('Board changed. Reopen the project.')
+    edits = spec.get('edits', {})
+    if edits:
+        pcb,b = apply_manual(root,pcb,b,cfg,edits)
+        if spec.get('critical'):
+            from freeze import verify
+            verify(b,read(spec['critical']))
     if spec['place'] and spec['route'] and cfg.get('no_vias'):
         raise ValueError('Grid does not support no_vias keepouts')
     if spec['place']:
@@ -249,6 +338,8 @@ def execute(root):
         pcb=out/pcb.name
     if optimize and spec['route'] and (data['issues'] or data['drc']['opens'] or
             (layers==4 and (data['drc']['errors'] or data['drc']['parity']))):
+        if edits:
+            verify_manual(load(pcb),cfg,edits)
         event('done',folder=str(report.relative_to(root)),pcb=str(pcb.relative_to(root)))
         return
     if optimize:
@@ -268,6 +359,8 @@ def execute(root):
             event('optimize')
         command('optimize.py',args,report)
         pcb=report/pcb.name
+    if edits:
+        verify_manual(load(pcb),cfg,edits)
     event('done',folder=str(report.relative_to(root)),pcb=str(pcb.relative_to(root)))
 
 

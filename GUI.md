@@ -20,6 +20,17 @@ python3 -B gui.py "/путь к проекту/board.kicad_pcb"
 5. Колесо меняет масштаб, перетаскивание сдвигает плату. Двойной щелчок возвращает общий вид. Введите обозначение детали и нажмите Enter для центрирования. Подстрока имени цепи подсвечивает её медь. Нижняя сторона показана зеркально. Список замечаний позволяет перейти к координатам объектов. Наведите курсор на строку, чтобы увидеть описание.
 
 <a id="outline"></a>
+## Ручная правка размещения
+
+1. Откройте плату и нажмите **Правка**. Число в скобках показывает количество изменённых деталей. Редактор начинает с исходной платы и сохраняет черновик при переключении «До» и «После». Чтобы редактировать готовый результат, откройте его как отдельную плату.
+2. Перетащите деталь левой кнопкой. Перетаскивание пустого места сдвигает вид. Если детали перекрываются, выберите верх или низ. На зеркальном виде снизу направление поворота соответствует экрану.
+3. Щёлкните правой кнопкой по детали. Выберите **↶ 90°**, **↷ 90°** или **Зафиксировать**. Бирюзовая рамка отмечает ручную правку, жёлтая с замком — фиксацию. Команда **Снять фиксацию** снимает только ваш замок. **Сбросить правку** возвращает исходное положение и угол. В меню есть и сброс всех правок.
+4. Нажмите **Запустить**. Чтобы получить только проверенную копию после ручной правки, отключите автоматическую расстановку, трассировку и оптимизацию. Проверьте DRC, список замечаний и итоговый проект в KiCad. Открытие другой платы очищает черновик.
+
+На платах с дорожками или переходными доступна только фиксация. Детали с блокировкой KiCad, контуром Edge.Cuts или правилом fixed в профиле защищены. Деталь внутри контура можно переместить вручную при отсутствии других ограничений. Авторасстановка по-прежнему её пропускает.
+
+Ручные позиции и углы фиксируются в profile.json каждого запуска, включая детали без явного замка. Только команда «Зафиксировать» добавляет замок KiCad в копии. В job.json сохраняются правки, в input/ — исходник, в edited/ — проект перед автоматическими этапами. При запуске проверяются границы, вырезы и пересечения габаритов на одной стороне. Для деталей с выступающим за край корпусом эта проверка может быть слишком строгой.
+
 ## Микрозазоры Edge.Cuts
 
 При открытии сохранённой платы GUI проверяет геометрию на копии. Если зазор можно устранить однозначно, на плате появляются красные метки, а в разделе «Этапы» — включённый флажок **Замкнуть на копии**. Рядом указаны количество и размеры в микрометрах. Координаты каждого исправляемого стыка видны в журнале.
@@ -59,6 +70,17 @@ Run `python3 -B gui.py` from the repository root. Use the RU/EN selector in the 
 4. Two-layer boards use grid2.json. Reroute copy requires unlocked copper. For four layers, enable Routing and Reroute copy to replace unlocked tracks and vias. The input/ snapshot stays intact. The stage/ copy retains locked tracks and vias. Use a GND plane on In1.Cu, critical.json for fully frozen nets and grid.json partial for partially locked nets. Existing zones matching the routing.json net and layer are reused. The verified Pro v0.6 file selects examples/pro-v06-grid.json by SHA-256 when no local grid.json exists. Recheck U1 connections after editing the board. Verify grid rules against KiCad and your fabricator.
 5. Zoom with the wheel, drag to pan, double-click to fit. Search a reference and press Enter to centre it. Select a finding to locate it. Bottom view is mirrored. The conflict graph counts grid collisions per pass. Live copper is provisional. Stop terminates this run and keeps the logs.
 6. Compare Before and After, open the audited copy in KiCad, or open the HTML report. Zero open connections does not imply a clean DRC. Pad outlines follow their actual copper layers. Slots retain their dimensions and rotation. Re-run an audit to refresh older HTML reports. Inspect filled zones in KiCad.
+
+### Manual placement edits
+
+1. Open a board and click **Edit**. The counter shows the number of edited parts. Editing starts from the source board. Before and After preserve the draft. To edit a completed run, open its output board separately.
+2. Drag a part with the left mouse button. Drag empty space to pan. If parts overlap, select the top or bottom layer. Rotation arrows follow the screen on the mirrored bottom view.
+3. Right-click a part to rotate it by 90° in either direction or **Lock** it. A turquoise outline marks a change. A yellow outline with a padlock marks a lock. **Unlock** removes your own lock. **Reset edit** restores the original pose. The menu also offers **Reset all edits**.
+4. Click **Run**. For an audited copy with only manual changes, disable placement, routing and optimization. Review DRC, findings and the final board in KiCad. Opening a board clears the draft.
+
+Boards with tracks or vias allow locking only. KiCad locks, footprints containing Edge.Cuts and profile fixed rules are protected. Parts inside the outline are skipped by automatic placement but can be moved manually if otherwise eligible.
+
+Manual positions and angles are fixed in each run's profile.json even without an explicit lock. Only **Lock** adds a KiCad lock to the copy. The run stores changes in job.json, the source in input/ and the project before automatic steps in edited/. Run checks include the outline, cutouts and same-side bounding box overlaps. This may reject parts designed to overhang an edge.
 
 ## Оптимизация меди на четырёх слоях
 

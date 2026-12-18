@@ -19,8 +19,8 @@
 | № | Готово / Done | Русский | English | Сложность / Complexity |
 |---:|:---:|---|---|:---:|
 | <a id="item-1"></a>1 | ☐ | Настраивать проект в GUI без ручной правки JSON | Edit project settings in the GUI without editing JSON by hand | 🟡 |
-| <a id="item-2"></a>2 | ☐ | Фиксировать компоненты щелчком мыши | Lock components with a click | 🟢 |
-| <a id="item-3"></a>3 | ☐ | Перетаскивать и поворачивать компоненты мышью | Drag and rotate components with the mouse | 🟡 |
+| <a id="item-2"></a>2 | ✓ | Фиксировать компоненты щелчком мыши | Lock components with a click | 🟢 |
+| <a id="item-3"></a>3 | ✓ | Перетаскивать и поворачивать компоненты мышью | Drag and rotate components with the mouse | 🟡 |
 | <a id="item-4"></a>4 | ☐ | Рисовать запрещённые области на плате | Draw keepout areas on the board | 🟡 |
 | <a id="item-5"></a>5 | ☐ | Подсвечивать цепь по щелчку на дорожке или площадке | Click a track or pad to highlight its net | 🟢 |
 | <a id="item-6"></a>6 | ☐ | Показывать историю проектов и последних запусков | Show project history and recent runs | 🟢 |

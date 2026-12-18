@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local PCB Assist desktop. KiCad is loaded only by gui_worker.py."""
 import copy
+from manual import draft, pose
 import hashlib
 from datetime import datetime
 import json
@@ -18,7 +19,7 @@ from PyQt6.QtGui import (QPainter, QPainterPath, QColor, QPen, QIcon, QFont,
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QFrame, QVBoxLayout,
     QHBoxLayout, QGridLayout, QPushButton, QCheckBox, QSpinBox,
     QLineEdit, QProgressBar, QComboBox, QFileDialog, QPlainTextEdit, QMessageBox, QSplitter,
-    QSizePolicy, QDialog, QDialogButtonBox, QListWidget)
+    QSizePolicy, QDialog, QDialogButtonBox, QListWidget, QMenu)
 
 HOME=Path(__file__).resolve().parent
 COLORS={'F.Cu':'#f1a663','In1.Cu':'#c59aff','In2.Cu':'#bee075','B.Cu':'#64afff'}
@@ -114,6 +115,7 @@ class Board(QWidget):
         self.mark=[]
         self.zoom=1.
         self.pan=QPointF()
+        self.moving=None
         self.drag=None
         self.setMouseTracking(True)
         self.setMinimumSize(320,215)
@@ -153,11 +155,131 @@ class Board(QWidget):
     def wheelEvent(self,e):
         self.magnify(1.18**(e.angleDelta().y()/120),e.position())
 
+    def candidates(self, pos):
+        self.transform()
+        pt = self.model(pos)
+        hits = []
+        for ref, c in self.data['parts'].items():
+            x,y,r,b = c['box']
+            if self.layer in ('*',c['side']+'.Cu') and x<=pt.x()<=r and y<=pt.y()<=b:
+                hits.append(((r-x)*(b-y),ref))
+        return [ref for _,ref in sorted(hits)]
+
+    def reason(self, ref):
+        t = self.app.t
+        if ref in self.data.get('protected_refs',[]):
+            return t('Защита KiCad или Edge.Cuts','KiCad or Edge.Cuts lock')
+        if ref in self.app.profile_locks:
+            return t('Защита профиля','Profile lock')
+        return ''
+
+    def refresh_draft(self):
+        self.data = draft(self.app.base,self.app.edits)
+        self.app.edit.setText(self.app.t('Правка','Edit')+f' ({len(self.app.edits)})')
+        self.update()
+
+    def apply_edit(self, ref, action):
+        edits = self.app.edits
+        initial = pose(self.app.base['parts'][ref])
+        edit = copy.deepcopy(edits.get(ref,initial))
+        if action=='reset':
+            edit=initial
+        elif self.reason(ref):
+            return
+        elif action=='lock':
+            edit['lock']=not edit['lock']
+        elif edit['lock'] or self.data['traces'] or self.data['vias']:
+            return
+        elif isinstance(action,int):
+            edit['turns']=(edit['turns']+action)%4
+        else:
+            edit['xy']=action
+        if edit==initial:
+            edits.pop(ref,None)
+        else:
+            edits[ref]=edit
+        self.hot=ref
+        self.refresh_draft()
+
+    def edit_menu(self, refs, screen):
+        menu=QMenu(self)
+        t=self.app.t
+        actions={}
+        for ref in refs:
+            c=self.data['parts'][ref]
+            title=f"{ref} · {c['side']}.Cu · {c['angle']:g}°"
+            sub=menu.addMenu(title) if len(refs)>1 else menu
+            if sub is menu:
+                sub.addSection(title)
+            reason=self.reason(ref)
+            locked=self.app.edits.get(ref,{}).get('lock',False)
+            if reason:
+                sub.addAction(reason).setEnabled(False)
+            else:
+                label=t('Снять фиксацию','Unlock') if locked else t('Зафиксировать','Lock')
+                actions[sub.addAction(label)]=(ref,'lock')
+                if self.data['traces'] or self.data['vias']:
+                    sub.addAction(t('На плате есть медь','Tracks or vias present')).setEnabled(False)
+                elif not locked:
+                    for turn,arrow in ((self.sign,'↶'),(-self.sign,'↷')):
+                        actions[sub.addAction(arrow+' 90°')]=(ref,turn)
+            if ref in self.app.edits:
+                actions[sub.addAction(t('Сбросить правку','Reset edit'))]=(ref,'reset')
+            if ref in self.data.get('preplaced',[]) and not reason:
+                sub.addAction(t('Авторасстановка пропускает деталь','Skipped by auto-placement')).setEnabled(False)
+        clear=None
+        if self.app.edits:
+            menu.addSeparator()
+            clear=menu.addAction(t('Сбросить все правки','Reset all edits'))
+        if not menu.isEmpty():
+            result=menu.exec(screen)
+            if result in actions:
+                self.apply_edit(*actions[result])
+            elif result and result==clear:
+                self.app.edits.clear()
+                self.refresh_draft()
+        menu.deleteLater()
+
     def mousePressEvent(self,e):
+        if self.moving:
+            return
+        if self.app.edit.isChecked() and self.data:
+            refs=self.candidates(e.position())
+            if e.button()==Qt.MouseButton.RightButton:
+                self.edit_menu(refs,e.globalPosition().toPoint())
+                return
+            if e.button()==Qt.MouseButton.LeftButton and refs:
+                if len(refs)>1 and self.hot in refs and self.hot in self.app.edits:
+                    refs=[self.hot]
+                if len(refs)>1:
+                    self.app.coords.setText(self.app.t('Выберите слой или откройте меню ПКМ','Select a layer or right-click for options'))
+                    return
+                ref=refs[0]
+                if self.reason(ref) or self.app.edits.get(ref,{}).get('lock'):
+                    self.app.coords.setText(self.reason(ref) or self.app.t('Зафиксировано','Locked'))
+                    return
+                if self.data['traces'] or self.data['vias']:
+                    self.app.coords.setText(self.app.t('Перемещение до трассировки','Move parts before routing'))
+                    return
+                self.moving=(ref,self.model(e.position()),self.data['parts'][ref]['xy'])
+                self.setCursor(Qt.CursorShape.SizeAllCursor)
+                return
         self.drag=e.position()
         self.setCursor(Qt.CursorShape.ClosedHandCursor)
 
+    def move_part(self,pos):
+        ref,origin,xy=self.moving
+        delta=self.model(pos)-origin
+        point=[round(xy[0]+delta.x(),3),round(xy[1]+delta.y(),3)]
+        if delta.manhattanLength()<.0005:
+            point=list(xy)
+        self.apply_edit(ref,point)
+        self.app.coords.setText(f'{ref}   X {point[0]:.3f}   Y {point[1]:.3f} mm')
+
     def mouseReleaseEvent(self,e):
+        if self.moving and e.button()==Qt.MouseButton.LeftButton:
+            self.move_part(e.position())
+            self.moving=None
         self.drag=None
         self.unsetCursor()
 
@@ -165,7 +287,9 @@ class Board(QWidget):
         self.fit()
 
     def mouseMoveEvent(self,e):
-        if self.drag is not None:
+        if self.moving:
+            self.move_part(e.position())
+        elif self.drag is not None:
             self.pan+=e.position()-self.drag
             self.drag=e.position()
             self.update()
@@ -291,6 +415,26 @@ class Board(QWidget):
             p.drawEllipse(QPointF(x,y),10/s,10/s)
         for a,b in self.mark:
             p.drawEllipse(QPointF(a,b),max(.38,8/s),max(.38,8/s))
+        if self.app.edit.isChecked():
+            for ref,c in d['parts'].items():
+                if self.layer not in ('*',c['side']+'.Cu'):
+                    continue
+                change=self.app.edits.get(ref,{})
+                locked=self.reason(ref) or change.get('lock')
+                if not (locked or change):
+                    continue
+                x,y,r,b=c['box']
+                color=QColor('#ffcc62' if locked else '#55eacb')
+                p.setPen(QPen(color,2/s))
+                p.drawRect(QRectF(x,y,r-x,b-y))
+                if locked:
+                    p.save()
+                    p.translate(r,y)
+                    p.scale(self.sign/s,1/s)
+                    p.setPen(QPen(color,2))
+                    p.drawRoundedRect(QRectF(-3,-9,6,9),3,3)
+                    p.fillRect(QRectF(-5,-5,10,8),color)
+                    p.restore()
         p.resetTransform()
         p.setFont(QFont('DejaVu Sans',8,QFont.Weight.Bold))
         drawn=[]
@@ -358,6 +502,8 @@ class Window(QWidget):
         self.settings=QSettings('PCB Assist','Desktop')
         self.lang=self.settings.value('lang','RU')
         self.labels=[]
+        self.edits={}
+        self.profile_locks=set()
         self.files={}
         self.proc=None
         self.phase='empty'
@@ -406,6 +552,8 @@ class Window(QWidget):
         self.info=label(left,'','muted')
         self.info.setWordWrap(True)
         self.config_btn=self.button(left,'Файлы и папка…','Files and folder…',self.options)
+        self.edit=self.button(left,'Правка','Edit',self.edit_mode)
+        self.edit.setCheckable(True)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
         left.addSpacing(6)
@@ -625,6 +773,10 @@ class Window(QWidget):
         copper=bool(self.base and (self.base['traces'] or self.base['vias']))
         self.open_btn.setEnabled(idle)
         self.config_btn.setEnabled(ready)
+        self.edit.setEnabled(ready)
+        self.edit.setText(self.t('Правка','Edit')+f' ({len(self.edits)})')
+        self.edit.setToolTip(self.t('ЛКМ — переместить, ПКМ — фиксация и поворот',
+                                    'Drag to move, right-click to lock or rotate'))
         edge=self.base.get('edges',{}) if self.base else {}
         status=edge.get('status','ok')
         self.repair.setVisible(status=='ready')
@@ -687,7 +839,29 @@ class Window(QWidget):
                 self.canvas.focus(*p['xy'])
                 break
 
+    def edit_mode(self):
+        if not self.edit.isChecked():
+            self.show_board(False)
+            return
+        self.before.setChecked(False)
+        self.after.setChecked(False)
+        self.canvas.hot=''
+        self.canvas.mark=[]
+        self.canvas.refresh_draft()
+        self.coords.setText(self.t('ЛКМ — переместить · ПКМ — фиксация, поворот, сброс',
+                                   'Drag to move · Right-click to lock, rotate or reset'))
+
+    def read_locks(self):
+        try:
+            cfg=read(Path(self.files['profile'])) if self.files.get('profile') else {}
+            self.profile_locks=set(cfg.get('fixed',{}))
+        except (AttributeError,ValueError,OSError,TypeError):
+            self.profile_locks=set(self.base['parts'])
+        self.canvas.update()
+
     def show_board(self,before):
+        self.edit.setChecked(False)
+        self.canvas.moving=None
         self.before.setChecked(before)
         self.after.setChecked(not before)
         self.canvas.data=self.base if before else self.active
@@ -750,6 +924,7 @@ class Window(QWidget):
                 self.output=Path(out).expanduser().resolve()
             for key,line in inputs.items():
                 self.files[key]=str(Path(line.text()).expanduser().resolve()) if line.text().strip() else ''
+            self.read_locks()
             if not self.files['profile']:
                 self.place.setChecked(False)
             self.switch(self.lang)
@@ -781,6 +956,8 @@ class Window(QWidget):
     def load_board(self,path):
         if self.proc:
             return
+        self.edits.clear()
+        self.profile_locks.clear()
         self.src=path.resolve()
         self.base=self.active=self.root=None
         self.reset()
@@ -827,6 +1004,7 @@ class Window(QWidget):
         except (ValueError,OSError,AttributeError) as exc:
             self.log.appendPlainText(str(exc))
             self.escape.setChecked(False)
+        self.read_locks()
         self.seed_key='route-seeds/'+hashlib.sha256(str(self.src).encode()).hexdigest()
         default=42 if self.layers==4 else 7 if self.layers==2 else 61
         self.seed.setValue(self.settings.value(self.seed_key,default,type=int))
@@ -850,6 +1028,7 @@ class Window(QWidget):
         if not self.go.isEnabled():
             return
         self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
+        self.job['edits']=copy.deepcopy(self.edits)
         self.job['sha256']=self.base.get('sha256')
         self.job['fixes']=self.base['edges']['fixes']
         for key in ('place','rotate','escape','route','reroute','repair','optimize'):
@@ -864,7 +1043,7 @@ class Window(QWidget):
             return
         self.root=root
         self.search.clear()
-        self.active=copy.deepcopy(self.base)
+        self.active=copy.deepcopy(draft(self.base,self.edits))
         self.reset()
         if self.job['reroute']:
             self.active.update(traces=[],vias=[],via_sizes=[],length=0)
