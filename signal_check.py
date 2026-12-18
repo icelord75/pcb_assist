@@ -7,7 +7,7 @@ import re
 def suggest(classes,grid):
     sensitive=set(grid.get('sensitive',[]))
     digital=set(grid.get('digital',[]))|set(grid.get('pair',[]))
-    result=dict(analog=[],digital=[],ground=[],gap_mm=.5,min_mm=.5,parallel_mm=.5)
+    result=dict(analog=[],digital=[],ground=[],gap_mm=.5,min_mm=.5,parallel_mm=.5,return_mm=2.5)
     for n,cls in sorted(classes.items()):
         leaf=n.split('/')[-1].upper()
         if leaf in ('GND','AGND','DGND'):
@@ -21,9 +21,9 @@ def suggest(classes,grid):
 
 
 def validate(cfg):
-    if not isinstance(cfg,dict) or set(cfg)-{'analog','digital','ground','gap_mm','min_mm','parallel_mm'}:
+    if not isinstance(cfg,dict) or set(cfg)-{'analog','digital','ground','gap_mm','min_mm','parallel_mm','return_mm'}:
         raise ValueError('Invalid signal_check options')
-    out=dict(analog=[],digital=[],ground=['GND'],gap_mm=.5,min_mm=.5,parallel_mm=.5)
+    out=dict(analog=[],digital=[],ground=['GND'],gap_mm=.5,min_mm=.5,parallel_mm=.5,return_mm=2.5)
     out.update(cfg)
     used=set()
     for key in ('analog','digital','ground'):
@@ -32,9 +32,9 @@ def validate(cfg):
                 or len(set(names))!=len(names) or used.intersection(names)):
             raise ValueError('Invalid or overlapping signal_check nets: '+key)
         used.update(names)
-    for key in ('gap_mm','min_mm','parallel_mm'):
+    for key in ('gap_mm','min_mm','parallel_mm','return_mm'):
         x=out[key]
-        if type(x) not in (float,int) or not math.isfinite(x) or x<0 or (key=='gap_mm' and x==0):
+        if type(x) not in (float,int) or not math.isfinite(x) or x<0 or (key in ('gap_mm','return_mm') and x==0):
             raise ValueError('Invalid signal_check '+key)
     return out
 
@@ -295,4 +295,6 @@ def audit(board,options,overlay=None):
             via=any((n,tuple(round(x*1e6) for x in p)) in vias for line in group for p in line)
             out['gaps'].append(dict(net=n,layer=l,ref=ref,mm=mm,via=via,lines=group))
     out['gaps'].sort(key=lambda r:-r['mm'])
+    from ground import examine
+    out.update(examine(board,cfg))
     return out

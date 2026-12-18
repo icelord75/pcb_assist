@@ -555,3 +555,26 @@ Both lists are optional. Use exact net names without whitespace or duplicates. L
 В signals.json поле parallel содержит отдельные участки. На одном слое сопоставляются прямые параллельные сегменты из двух групп. Соседние отрезки одной ширины на общей прямой объединяются. L — длина общей проекции без округлых концов. g — расстояние между осями за вычетом половин обеих ширин. Условия отбора — L ≥ parallel_mm (по умолчанию 0,5 мм) и g < gap_mm. Параметр min_mm относится к просветам земли. Сортировка по убыванию ratio = L / max(g, 0,001 мм) помогает выбрать, что проверить первым. Это геометрический показатель. Стек, фронты, направление передачи, токи и связь между слоями в расчёт не входят. Отдельная проверка сигналов не изменяет трассы и не участвует в выборе победителя seed.
 
 The parallel array in signals.json lists continuous runs. The screen pairs straight parallel segments from the two roles on the same layer. Touching collinear segments of equal width are merged. L is their projected overlap excluding rounded ends. g is centerline separation minus both half-widths. The filters are L ≥ parallel_mm (default 0.5 mm) and g < gap_mm. The min_mm field controls ground openings separately. Descending ratio = L / max(g, 0.001 mm) ranks runs for review. This geometric screen omits stackup, edge rates, propagation direction, currents and interlayer coupling. Signal checks leave copper and seed race scores unchanged.
+
+## № 38, 46, 28 · Земля / Ground
+
+Фрагмент задания GUI / GUI job excerpt
+
+```json
+{
+  "signal_check": {"digital": ["/SDA", "/SCL"], "ground": ["GND"], "return_mm": 2.5},
+  "stitch": {"via_mm": 0.5, "drill_mm": 0.2, "pitch_mm": 3.0, "limit": 10}
+}
+```
+
+Без поля stitch выполняется только анализ. Для ручной проверки задайте signal_check в profile.json. Запуск сшивки через GUI добавляет stitch в job.json. Диаметр и сверло берутся из правил, иначе для двух слоёв используются 0,50/0,20 мм, для четырёх — 0,45/0,20 мм. Минимальный шаг pitch_mm относится к новым переходам между собой и относительно существующих земляных переходов. Лимит добавлений от 1 до 250. Более строгий общий via_limit сохраняется.
+
+Проверка использует заполненные полигоны KiCad и фактически подключённые слои перехода. Вдоль каждой ветви от смены слоя ищется опора на соседнем слое до 1,5 мм с остановкой на развилке. В signals.json список returns содержит состояние shared (общий остров), near или far (подходящий переход в пределах return_mm или дальше), missing (нет прямого перехода между островами), unknown (недостаточно данных). Значение по умолчанию return_mm равно 2,5 мм. В ground_vias указаны слои соединений layers, заливки под центром fills, расстояние до ближайшего соседа spacing и флаг incomplete. Это геометрическая оценка. Она не моделирует ток, импеданс, развязывающие конденсаторы и возврат через силовые слои.
+
+Добавляются сквозные переходы внутри существующего перекрытия заливок одной цепи. Проверка требует полного кольца в меди и электрического соединения минимум на двух слоях. Поиск учитывает контур, площадки, дорожки, запретные зоны и защищённые контактные окна. Консервативный отбор по габаритам и дискретной сетке может пропустить свободное место. Проверяются исходная медь, геометрия заливок, повторное заполнение, DRC и соответствие схеме при её наличии. Причины пропуска записываются в summary.json.
+
+Omit stitch for analysis only. Set signal_check in profile.json for a standalone audit. GUI stitching adds stitch to job.json. The dialog takes via and drill diameters from routing rules, defaulting to 0.50/0.20 mm on two layers and 0.45/0.20 mm on four. Minimum pitch_mm applies between additions and to existing ground vias. The addition limit is 1 to 250. A stricter total via_limit takes precedence.
+
+The check uses filled KiCad polygons and actual connected layers. Each branch leaving a signal via is sampled for adjacent reference copper up to 1.5 mm or a junction. In signals.json, returns reports shared (common island), near or far (suitable bridge inside or outside return_mm), missing (no direct bridge between islands), or unknown (insufficient data). The default return_mm is 2.5 mm. ground_vias reports connected layers, fills under the center, nearest same-net spacing and incomplete status. This geometric screen does not model currents, impedance, decoupling or power-plane returns.
+
+Through vias are placed where existing same-net pours overlap. The full annulus must lie in copper with electrical connections on at least two layers. Candidates respect the outline, pads, traces, keepouts and protected contact windows. Conservative bounding boxes and discrete sampling may miss available space. Checks cover original copper, filled geometry, refill, DRC and schematic parity when available. See summary.json for skip reasons.

@@ -138,7 +138,12 @@ function draw(){
    }
   }
   g.lineWidth=4/zoom;
-  for(const [a,d] of signalHit.lines){
+  if(signalHit.xy){
+   for(const pt of signalHit.focus||[signalHit.xy]){
+    g.strokeStyle='#ff6287';g.beginPath();g.arc(...pt,.42,0,Math.PI*2);g.stroke()
+   }
+  }
+  for(const [a,d] of signalHit.lines||[]){
    g.strokeStyle='#ff6287';g.beginPath();g.moveTo(...a);g.lineTo(...d);g.stroke()
   }
   if(signalHit.neighbor){
@@ -190,6 +195,16 @@ function show(){
   html+='<p style="font-size:13px">Выберите строку. <span style="color:#ff7898">Розовый</span> · участок проверки, <span style="color:#50e6fe">голубой</span> · цифровая дорожка, <span style="color:#46c8b5">зелёный</span> · заливка земли.</p>';
   if(r.missing.length)html+='<p>Нет дорожек · '+r.missing.map(safe).join(', ')+'</p>';
   for(const [layer,mm] of entries(r.unreferenced))html+='<p>'+safe(layer)+' · нет соседней заливки земли · '+number(mm)+' мм</p>';
+  if(r.returns){
+   const states={unknown:'Опора не определена / Unknown',shared:'Общая опора / Shared',near:'Рядом / Near',far:'Далеко / Far',missing:'Нет перехода / Missing'};
+   html+='<details open><summary>Возврат · Return paths · '+r.returns.length+' · '+r.config.return_mm+' mm</summary>';
+   html+=table(['Net','Layers','Reference','Bridge mm'],r.returns.map((h,i)=>
+    '<tr data-hit="returns" data-index="'+i+'"><td>'+safe(h.net)+'</td><td>'+safe(h.layers.join(' / '))+'</td><td>'+states[h.state]+'</td><td>'+(h.distance==null?'—':number(h.distance))+'</td></tr>'))+'</details>';
+   html+='<details><summary>Земля · Ground vias · '+r.ground_vias.length+' · '+r.ground_layers.map(safe).join(', ')+'</summary>';
+   const old=new Set((prev?.vias||[]).map(v=>JSON.stringify(v)));
+   html+=table(['Net','XY mm','Connected','Fills','Nearest mm'],r.ground_vias.map((h,i)=>
+    '<tr data-hit="ground_vias" data-index="'+i+'"><td>'+(h.incomplete?'⚠ ':prev&&!old.has(JSON.stringify([h.net,...h.xy]))?'＋ ':'')+safe(h.net)+'</td><td>'+h.xy.map(x=>number(x)).join(', ')+'</td><td>'+safe(h.layers.join(' / '))+'</td><td>'+safe(h.fills.join(' / '))+'</td><td>'+(h.spacing==null?'—':number(h.spacing))+'</td></tr>'))+'</details>';
+  }
   if(r.parallel){
    html+='<details open><summary>Наводки · Crosstalk · '+r.parallel.length+'</summary><p>Геометрия · Geometry only · L ≥ '+r.config.parallel_mm+' mm · g &lt; '+r.config.gap_mm+' mm</p>';
    html+=r.comparable?table(['Sensitive','Digital','Layer','L mm','g mm','L/g'],r.parallel.map((h,i)=>
@@ -234,7 +249,7 @@ $('results').onclick=e=>{const rowHit=e.target.closest('[data-hit]');
  if(rowHit){
   signalHit=b.signals[rowHit.dataset.hit][rowHit.dataset.index];
   net=signalHit.net;side=signalHit.layer==='B.Cu'?'B':'F';copper=true;$('group').value='';$('nets').value=net;
-  const pts=signalHit.focus||signalHit.lines.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const pts=signalHit.focus||(signalHit.xy?[signalHit.xy]:signalHit.lines.flat()),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
   for(const tr of $('results').querySelectorAll('[data-hit]'))tr.classList.toggle('on',tr===rowHit);
   fit({box:[Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)+1,Math.max(...ys)+1]});return
  }

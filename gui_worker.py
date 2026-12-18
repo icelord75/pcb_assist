@@ -249,7 +249,7 @@ def execute(root):
     else:
         cfg=read(spec['profile'])
         rules={}
-        if layers==2 or spec['route'] or spec['escape'] or spec.get('adaptive') or optimize or 'straighten' in spec:
+        if layers==2 or spec['route'] or spec['escape'] or spec.get('adaptive') or optimize or 'straighten' in spec or 'stitch' in spec:
             rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
@@ -289,6 +289,15 @@ def execute(root):
             cfg.setdefault("step",.1)
     if layers!=spec['layers']:
         raise ValueError('Board changed. Reopen the project.')
+    if 'stitch' in spec:
+        import stitch
+        if ('signal_check' not in spec or scan['status']!='ok' or layers not in (2,4)
+                or 'straighten' in spec or spec.get('reroute') or spec.get('detour')):
+            raise ValueError('Stitching requires an independent signal check on a routed copy')
+        save(root/('grid2.json' if layers==2 else 'grid.json'),rules)
+        report,final=stitch.run(pcb,root/'stitch',spec['stitch'],rules,cfg,read(spec.get('critical')),event,b)
+        event('done',folder=str(report.relative_to(root)),pcb=str(final.relative_to(root)))
+        return
     if 'straighten' in spec:
         import straighten
         if (scan['status']!='ok' or not isinstance(spec['straighten'],dict)

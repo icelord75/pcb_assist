@@ -1,6 +1,6 @@
 """Explicit net roles for the read-only signal check."""
 from PyQt6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,
-    QTableWidget,QTableWidgetItem,QAbstractItemView,QDoubleSpinBox,QLineEdit,QPushButton)
+    QTableWidget,QTableWidgetItem,QAbstractItemView,QDoubleSpinBox,QSpinBox,QLineEdit,QPushButton)
 from signal_check import validate,suggest
 
 
@@ -33,6 +33,31 @@ class SignalDialog(QDialog):
             field.setValue(cfg[key])
             fields.addWidget(field)
             self.limits[key]=field
+        self.stitch=None
+        ground=QHBoxLayout()
+        box.addLayout(ground)
+        self.options={}
+        for key,title,default in [
+                ('return_mm',t('Возврат до, мм','Return radius, mm'),cfg['return_mm']),
+                ('pitch_mm',t('Шаг от, мм','Spacing, mm'),3.),
+                ('via_mm',t('Ø, мм','Via Ø, mm'),rules.get('via_mm',.45 if frame.get('layers')==4 else .5)),
+                ('drill_mm',t('Сверло, мм','Drill, mm'),rules.get('drill_mm',.2)),
+                ('limit',t('Добавить до','Max added'),10)]:
+            field=QSpinBox() if key=='limit' else QDoubleSpinBox()
+            if key=='limit':
+                field.setRange(1,250)
+            else:
+                field.setDecimals(3)
+                field.setRange(.001,100 if key.endswith(('pitch_mm','return_mm')) else 2)
+                field.setSingleStep(.05)
+            field.setValue(default)
+            ground.addWidget(QLabel(title))
+            ground.addWidget(field)
+            (self.limits if key=='return_mm' else self.options)[key]=field
+        hint=QLabel(t('Проверка сохраняет исходную медь. Сшивка на копии требует одну цепь земли и перекрытие её заливок на двух слоях.',
+                      'Audit preserves copper. Stitching on a copy requires one ground net with overlapping fills on two layers.'))
+        hint.setWordWrap(True)
+        box.addWidget(hint)
         search=QLineEdit()
         search.setPlaceholderText(t('Поиск · скрытые цепи сохраняют роль','Filter · hidden nets retain their role'))
         box.addWidget(search)
@@ -68,7 +93,12 @@ class SignalDialog(QDialog):
         footer.addStretch()
         self.run=QPushButton(t('Проверить','Audit'))
         cancel=QPushButton(t('Отмена','Cancel'))
-        for btn in (self.run,cancel):
+        self.add=QPushButton(t('Сшить землю на копии','Stitch ground on copy'))
+        def add():
+            self.stitch={key:field.value() for key,field in self.options.items()}
+            self.accept()
+        self.add.clicked.connect(add)
+        for btn in (self.run,self.add,cancel):
             footer.addWidget(btn)
             btn.setAutoDefault(False)
         self.run.clicked.connect(self.accept)
@@ -76,7 +106,12 @@ class SignalDialog(QDialog):
         def update():
             a,d,g=[len(self.values()[k]) for k in ('analog','digital','ground')]
             summary.setText(t(f'Чувств. {a} · Цифр. {d} · Земля {g}',f'Sensitive {a} · Digital {d} · Ground {g}'))
-            self.run.setEnabled(bool((a and d) or ((a or d) and g)))
+            self.run.setEnabled(bool((a and d) or g))
+            via=self.options['via_mm'].value()
+            self.add.setEnabled(g==1 and .1<=self.options['drill_mm'].value()<via and
+                                self.options['pitch_mm'].value()>=max(.5,via+.2))
+        for field in self.options.values():
+            field.valueChanged.connect(update)
         for c in self.roles.values():
             c.currentIndexChanged.connect(update)
         update()

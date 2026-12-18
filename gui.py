@@ -1207,7 +1207,7 @@ class Window(QWidget):
             return
         if dialog.exec():
             self.signal_settings=dialog.values()
-            self.start(signals=self.signal_settings)
+            self.start(signals=self.signal_settings,stitch=dialog.stitch)
 
     def power(self):
         from power_dialog import PowerDialog
@@ -1551,7 +1551,7 @@ class Window(QWidget):
             self.start(straighten=selection)
         dialog.deleteLater()
 
-    def start(self,power_mode=None,signals=None,straighten=None):
+    def start(self,power_mode=None,signals=None,straighten=None,stitch=None):
         button=self.smooth_btn if straighten is not None else self.power_btn if power_mode or signals else self.go
         if not button.isEnabled():
             return
@@ -1575,6 +1575,8 @@ class Window(QWidget):
         elif signals:
             self.job.update(signal_check=signals,place=False,rotate=False,route=False,adaptive=False,
                             repair=False,escape=False,reroute=False,optimize=False)
+            if stitch is not None:
+                self.job['stitch']=stitch
         elif power_mode:
             self.job.update(power_mode=power_mode,power_widths=self.power_widths,
                             place=False,rotate=False,route=False,adaptive=False,escape=False,
@@ -1652,6 +1654,14 @@ class Window(QWidget):
         kind=event.pop('event')
         if kind=='preview':
             self.loaded(event['data'])
+        elif kind=='stitched':
+            msg={'single':self.t('Нужны две заливки на разных слоях','Need pours on two layers'),
+                 'limit':self.t('Лимит переходов исчерпан','Via limit reached'),
+                 'fixed':self.t('Земля закреплена','Ground is frozen'),
+                 'space':self.t('Нет места для сшивки','No eligible sites'),
+                 'guard':self.t('Изменения отклонены проверкой','Changes rejected by audit'),
+                 'added':self.t('Добавлено переходов','Added vias')}
+            self.log.appendPlainText(f"{event['net']} · {msg[event['reason']]} · {event['count']}")
         elif kind=='straightened':
             a,b=event['before'],event['after']
             self.log.appendPlainText(self.t('Улучшено участков','Improved paths')+f" · {event['count']}"+
@@ -1852,6 +1862,30 @@ class Window(QWidget):
                 log(self.t('Нет дорожек · ','No tracks · ')+', '.join(r['missing']))
             for layer,mm in r['unreferenced'].items():
                 log(layer+self.t(' · без соседней заливки земли',' · no adjacent ground fill')+f' · {mm:.2f} mm')
+            grounds=r.get('ground_vias',[])
+            log(self.t('Земляные переходы','Ground vias')+f" · {len(grounds)} · "+', '.join(r.get('ground_layers',[])))
+            labels={'unknown':self.t('Опора не определена','Reference unknown'),
+                    'shared':self.t('Общая опора','Shared reference'),
+                    'near':self.t('Близкий переход','Nearby bridge'),
+                    'far':self.t('Дальний переход','Distant bridge'),
+                    'missing':self.t('Нет прямого перехода','No direct bridge')}
+            def finding(title,pts):
+                self.issues.addItem(title)
+                self.issues.item(len(self.findings)).setToolTip(title)
+                self.findings.append(pts)
+            rows=r.get('returns',[])
+            log(' · '.join(f"{text} {sum(h['state']==state for h in rows)}"
+                           for state,text in labels.items() if any(h['state']==state for h in rows)))
+            old={(n,x,y) for n,x,y in self.base['vias']}
+            for via in grounds:
+                x,y=via['xy']
+                if (via['net'],x,y) not in old:
+                    finding(f"＋ {via['net']} · {x:.2f}, {y:.2f}",[via['xy']])
+            for hit in rows:
+                title='↩ '+hit['net']+' · '+labels[hit['state']]
+                if hit['distance'] is not None:
+                    title+=f" · {hit['distance']:.2f} mm"
+                finding(title+' · '+' / '.join(hit['layers']),hit['focus'])
             parallel=r.get('parallel',[])
             log(self.t('Параллельные участки','Parallel runs')+f' · {len(parallel)}')
             for hit in parallel+r['near']+r['gaps']:
@@ -1867,6 +1901,13 @@ class Window(QWidget):
                 self.issues.addItem(label)
                 self.issues.item(len(self.findings)).setToolTip(label)
                 self.findings.append([[(x+y)/2 for x,y in zip(a,b)],a,b])
+
+            for via in grounds:
+                x,y=via['xy']
+                marker='⚠' if via.get('incomplete') else '●'
+                spacing=via.get('spacing')
+                info='' if spacing is None else self.t(' · сосед ',' · nearest ')+f'{spacing:.2f} mm'
+                finding(f"{marker} {via['net']} · {x:.2f}, {y:.2f} · "+' / '.join(via['layers'])+info,[via['xy']])
 
     def locate(self,index):
         if index<0 or index>=len(self.findings):

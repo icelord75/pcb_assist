@@ -443,3 +443,20 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 3. Compare with a run using the same seed and no priorities. Check connectivity, DRC and via count. Early routes may make other nets harder to route.
 4. Open the PCB file you want to inspect and click **Signals…**. Assign sensitive and digital roles. Set the maximum gap and **Min. parallel, mm**. For short runs on iCESIO try 0.1 mm with a gap below 0.5 mm.
 5. Click a **∥** finding to zoom to its layer and see both traces. Pink marks the sensitive trace and cyan the digital one. In HTML use the **Crosstalk** table. Review high L/g rows first. Check net roles and adjacent layers. An empty table cannot rule out electrical coupling.
+
+<a id="ground"></a>
+## Возвратный ток и сшивка земли / Return paths and ground stitching
+
+1. Откройте разведённую плату и нажмите **Сигналы…**. Проверьте роли цепей. Для проверки переходов земли достаточно выбрать землю. Для проверки возврата при смене слоя отметьте также чувствительные и цифровые цепи.
+2. Укажите допустимое расстояние до земляного перехода в поле **Возврат до, мм**. Нажмите **Проверить** для анализа без добавления меди. Щелчок по строке **↩** покажет сигнальный переход и подходящий переход земли, если он найден.
+3. При общей опоре обе ветви видят один участок заливки. При разных опорах помощник ищет переход, соединяющий нужные участки. «Опора не определена» требует ручной проверки. Просмотрите соседние слои и таблицу просветов. Земляной переход поблизости сам по себе не доказывает наличие пути возврата.
+4. В строках **●** указаны координаты и подключённые слои земляных переходов. **⚠** означает подключение менее чем к двум слоям. Ближайший сосед и его расстояние относятся к той же цепи земли.
+5. Чтобы добавить переходы, выберите ровно одну землю. Проверьте диаметр, сверло, минимальный шаг между центрами и лимит добавлений. Нажмите **Сшить землю на копии**. Поиск идёт по всей плате. Учитывается общий лимит переходов из профиля и правил.
+6. Новые переходы отмечены **＋**. Сравните **До** и **После** в HTML. В папке запуска лежат `stitch/summary.json`, `stitch/report/index.html` и файл KiCad. Если есть только один слой с заливкой выбранной земли, сшивка оставит плату без изменений. Пример — Pro v0.6 с GND на In1.Cu.
+
+1. Open a routed board and click **Signals…**. Check the net roles. Ground alone enables via inspection. Assign sensitive and digital nets to screen their layer changes too.
+2. Set **Return radius, mm** and choose **Audit** to inspect the board without adding copper. Click a **↩** row to locate the signal via and the matching ground bridge if found.
+3. A shared reference means the branches see the same filled island. Otherwise the tool looks for a via joining the relevant islands. Review unknown references manually, including adjacent layers and the openings table. A nearby ground via alone cannot establish the return path.
+4. **●** rows list ground via coordinates and connected layers. **⚠** indicates fewer than two connected layers. Spacing is measured to the nearest via on the same ground net.
+5. To add vias, select exactly one ground net. Check diameter, drill, minimum center spacing and maximum additions. Click **Stitch ground on copy**. This is a board-wide operation. Profile and routing via caps still apply.
+6. **＋** marks added vias. Compare **Before** and **After** in HTML. The run contains `stitch/summary.json`, `stitch/report/index.html` and a KiCad board. With just one ground pour layer, as on Pro v0.6 with GND on In1.Cu, the board stays unchanged.
