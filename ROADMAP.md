@@ -91,7 +91,7 @@
 | <a id="item-51"></a>51 | ☐ | Автоматически формировать Gerber и файлы сверловки | Generate Gerber and drill files automatically | 🟢 |
 | <a id="item-52"></a>52 | ☐ | Формировать перечень компонентов и координаты установки (BOM и Pick & Place) | Generate a bill of materials and pick-and-place files | 🟡 |
 | <a id="item-53"></a>53 | ☐ | Проверять комплектность и согласованность производственных файлов | Check fabrication files for completeness and consistency | 🟡 |
-| <a id="item-54"></a>54 | ☐ | Экспортировать проект в помощник по пайке | Export the project to the soldering assistant | 🟢 |
+| <a id="item-54"></a>54 | ✓ | Экспортировать проект в помощник по пайке | Export the project to the soldering assistant | 🟢 |
 | <a id="item-55"></a>55 | ☐ | Создавать сборочный чертёж в PDF | Generate a PDF assembly drawing | 🟡 |
 
 ## 6. Визуализация и интеграция / Visualization and integration

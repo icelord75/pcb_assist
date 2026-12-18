@@ -281,3 +281,28 @@ Select **Optimize copper** alone to smooth an already routed board, or combine i
 4. Choose a seed and click **Run**. This mode runs independently of placement, manual edits, seed races and global optimization. Compare results in the HTML report. See `area/area.json` for the rectangle in millimetres and each routing decision.
 
 Segments touching or crossing the boundary stay whole. Their interior endpoints can serve as connections. Track widths and via diameters must fit strictly inside. The engine prioritizes via count, then length and item count. It skips changes that affect exterior fills. After saving, it checks retained objects, fills, connectivity, schematic parity and new DRC violations. Existing issues remain visible. If no safe improvement is found, no final board is offered. Try including nearby bends or checking the grid origin.
+
+<a id="solder-export"></a>
+## Помощник по пайке / Soldering assistant
+
+### Русский
+
+1. Откройте плату. Справа нажмите **Помощник по пайке**. После успешного расчёта по умолчанию выбран **Результат**. Можно выбрать **Исходная плата**. Экспорт берёт сохранённый файл с диска, без несохранённых перемещений в GUI. Перед сборкой проверьте замечания DRC и схему.
+2. Проверьте поле **Инструкция по сборке**. PCB Assist ищет `<плата>.solder.json` рядом с выбранной платой, затем рядом с исходником. Можно выбрать другой JSON или очистить поле для автоматического порядка по номиналам. Проверьте соответствие обозначений и DNP выбранной ревизии.
+3. Укажите доверенную папку, содержащую `solder.html` и `solder-helper/export_board.py`. По умолчанию это родительская папка PCB Assist. Экспортёр запускается локально через Python с KiCad 10. Эти файлы устанавливаются отдельно. После успешного экспорта GUI запоминает папку.
+4. Нажмите **Экспортировать**. Сверьте перечисленные позиции с документацией деталей и схемой. Нажмите **Открыть в браузере** или **Папка**.
+
+По умолчанию в папке вывода создаётся новая папка `solder-<дата-время>`. В ней лежат копия платы, инструкция, конфиг `.solder.js` и автономная страница `.solder.html`. Для телефона достаточно страницы. Общий список остаётся прежним. В одном браузере с доступным локальным хранилищем повторный экспорт того же файла с теми же настройками использует прежние отметки. Смена пути, содержимого платы или инструкции создаёт отдельный идентификатор.
+
+**Добавить копию в общий каталог** создаёт отдельную сборку с новым прогрессом в `solder-exports/` рядом с `solder.html`. Рядом с существующим `solder-projects.js` сохраняется резервная копия. Кнопка открытия ведёт к новой записи в общем помощнике. Копия совместима с пересборкой `--all --single`. Общий сброс отметок в каталоге не затрагивает автономные экспорты PCB Assist. Для отката последнего добавления можно восстановить резервную копию списка, если после него список не менялся.
+
+### English
+
+1. Open a board and click **Soldering assistant** on the right. A successful run preselects **Result**. Choose **Source board** to export the original instead. Export uses the saved file on disk and excludes pending desktop edits. Review DRC findings and the schematic before assembly.
+2. Check **Assembly instructions**. PCB Assist looks for `<board>.solder.json` next to the selected board, then next to the source. Choose a different JSON or clear the field for automatic ordering by value. Verify references and DNP settings for this revision.
+3. Select a trusted folder containing `solder.html` and `solder-helper/export_board.py`. These are separate dependencies. The default is the parent folder of PCB Assist. The exporter runs locally with the KiCad 10 Python bindings. The desktop remembers the folder after success.
+4. Click **Export**. Verify any flagged parts against their datasheets and the schematic. Choose **Open in browser** or **Folder**. The assembly page uses the installed helper's language.
+
+Each local export creates a fresh `solder-<timestamp>` directory under the output folder with a board copy, instructions, a `.solder.js` configuration and a standalone `.solder.html` page. Only the HTML file is needed on a phone. The common list stays unchanged. In the same browser with local storage available, repeating an export reuses progress for the same board path, contents and instructions. Changing any of these produces a different ID.
+
+**Add a copy to the shared catalog** creates a fresh assembly with its own progress in `solder-exports/` beside `solder.html`. PCB Assist backs up an existing `solder-projects.js` before replacing it. The browser button opens the catalog entry. The copy supports rebuilding with `--all --single`. Resetting catalog progress leaves standalone PCB Assist exports intact. To undo the last addition, restore the list backup if the list has not changed since then.

@@ -735,6 +735,7 @@ class Window(QWidget):
         right.addWidget(self.issues,1)
         self.kicad=self.button(right,'Открыть в KiCad','Open in KiCad',self.open_pcb)
         self.html=self.button(right,'HTML-отчёт','HTML report',lambda:self.open_path(self.report/'index.html'))
+        self.solder=self.button(right,"Помощник по пайке","Soldering assistant",self.export_solder)
         self.results_btn=self.button(right,'Таблица seed','Seed results',self.show_race)
         self.folder=self.button(right,'Папка результата','Output folder',lambda:self.open_path(self.root))
         self.timer=QTimer(self)
@@ -1032,6 +1033,7 @@ class Window(QWidget):
         self.folder.setEnabled(bool(self.root))
         self.kicad.setEnabled(bool(self.result))
         self.html.setEnabled(bool(self.result))
+        self.solder.setEnabled(bool(ready and self.src))
 
     def side_change(self):
         self.canvas.layer=self.side.currentData() or '*'
@@ -1732,6 +1734,10 @@ class Window(QWidget):
 
     def open_path(self,path):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+
+    def export_solder(self):
+        from solder_gui import ExportDialog
+        ExportDialog(self).exec()
 
     def open_pcb(self):
         try:
