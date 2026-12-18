@@ -584,6 +584,7 @@ class Window(QWidget):
         self.labels=[]
         self.edits={}
         self.access={}
+        self.decoupling={}
         self.region=None
         self.region_info=(0,0)
         self.region_colors={}
@@ -645,7 +646,9 @@ class Window(QWidget):
         self.rules_btn=self.button(controls,'Настройки','Settings',self.configure)
         self.edit=self.button(controls,'Правка','Edit',self.edit_mode)
         self.edit.setCheckable(True)
-        self.mechanics_btn=self.button(left,'Механика…','Mechanics…',self.mechanics)
+        engineering=row(left)
+        self.mechanics_btn=self.button(engineering,'Механика…','Mechanics…',self.mechanics)
+        self.decouple_btn=self.button(engineering,'Развязка…','Decouple…',self.decouple)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
         left.addSpacing(6)
@@ -954,7 +957,10 @@ class Window(QWidget):
         self.rules_btn.setText(self.t('Настройки','Settings')+(' •' if self.rule_set else ''))
         self.mechanics_btn.setEnabled(bool(ready and not self.zone.isChecked()))
         count=len(self.access.get('zones',[]))+len(self.access.get('ports',{}))
-        self.mechanics_btn.setText(self.t('Механика','Mechanics')+(f' ({count})' if count else '')+'…')
+        self.mechanics_btn.setText(self.t('Механика','Mechanics')+(' •' if count else '…'))
+        self.decouple_btn.setEnabled(bool(ready and self.src.with_suffix('.kicad_sch').is_file()))
+        self.decouple_btn.setText(self.t('Развязка','Decouple')+(' •' if self.decoupling.get('pairs') else '…'))
+        self.decouple_btn.setToolTip(self.t('Нужна одноимённая схема KiCad','Requires a matching KiCad schematic'))
         self.edit.setEnabled(ready)
         self.edit.setText(self.t('Правка','Edit')+f' ({len(self.edits)})')
         self.edit.setToolTip(self.t('ЛКМ — переместить, ПКМ — фиксация и поворот',
@@ -979,7 +985,7 @@ class Window(QWidget):
         self.repair.setToolTip(self.t('До 0,05 мм включительно. Оригинал сохраняется.',
                                      'Up to 0.05 mm inclusive. Original file stays intact.'))
         has_profile=('place' in self.rule_set['profile'] if self.rule_set else bool(self.files.get('profile')))
-        has_profile=has_profile or bool(self.access.get('ports'))
+        has_profile=has_profile or bool(self.access.get('ports') or self.decoupling.get('pairs'))
         staged=bool(copper and self.layers==4 and
                     self.base['locked']==len(self.base['traces'])+len(self.base['vias']))
         self.place.setEnabled(ready and (not copper or staged) and has_profile)
@@ -1092,6 +1098,21 @@ class Window(QWidget):
         self.coords.setText(self.t('ЛКМ — переместить · ПКМ — фиксация, поворот, сброс',
                                    'Drag to move · Right-click to lock, rotate or reset'))
 
+    def decouple(self):
+        from decouple_gui import Decoupling
+        try:
+            cfg=(self.rule_set['profile'] if self.rule_set else
+                 read(Path(self.files['profile'])) if self.files.get('profile') else {})
+            dialog=Decoupling(self,cfg)
+        except (OSError,ValueError,TypeError,AttributeError) as err:
+            QMessageBox.warning(self,'PCB Assist',str(err))
+            return
+        if dialog.exec():
+            self.decoupling=dialog.selection
+            if dialog.loose and not (self.base['traces'] or self.base['vias']):
+                self.place.setChecked(True)
+            self.enable()
+
     def mechanics(self):
         from access_gui import AccessDialog
         try:
@@ -1110,6 +1131,7 @@ class Window(QWidget):
 
     def read_locks(self):
         self.access={}
+        self.decoupling={}
         self.contact_refs=[]
         if self.layers==2:
             try:
@@ -1124,6 +1146,8 @@ class Window(QWidget):
             from access import validate
             validate(cfg.get('access',{}))
             self.access=copy.deepcopy(cfg.get('access',{}))
+            if isinstance(cfg.get('decoupling'),dict):
+                self.decoupling=copy.deepcopy(cfg['decoupling'])
         except (AttributeError,ValueError,OSError,TypeError):
             self.profile_locks=set(self.base['parts'])
         self.canvas.update()
@@ -1240,7 +1264,7 @@ class Window(QWidget):
             files={key:str(Path(w.text().strip()).expanduser().resolve()) if w.text().strip() else ''
                    for key,w in inputs.items()}
             if any(files[k]!=self.files[k] for k in ('profile','grid')):
-                if (self.rule_set or self.access) and QMessageBox.question(self,'PCB Assist',self.t(
+                if (self.rule_set or self.access or self.decoupling) and QMessageBox.question(self,'PCB Assist',self.t(
                         'Заменить настройки из редактора выбранными файлами?',
                         'Replace editor settings with the selected files?'))!=QMessageBox.StandardButton.Yes:
                     return
@@ -1292,6 +1316,7 @@ class Window(QWidget):
         self.zone.setChecked(False)
         self.edits.clear()
         self.access={}
+        self.decoupling={}
         self.race=None
         self.rule_set=None
         self.profile_locks.clear()
@@ -1371,6 +1396,8 @@ class Window(QWidget):
         self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
         if self.rule_set:
             self.job['settings']=copy.deepcopy(self.rule_set)
+        if self.decoupling:
+            self.job['decoupling']=copy.deepcopy(self.decoupling)
         if self.access:
             self.job['access']=copy.deepcopy(self.access)
         self.job['edits']=copy.deepcopy(self.edits)

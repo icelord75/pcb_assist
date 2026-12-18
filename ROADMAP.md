@@ -45,7 +45,7 @@
 |---:|:---:|---|---|:---:|
 | <a id="item-11"></a>11 | ☐ | Распознавать назначение компонентов по схеме | Infer component roles from the schematic | 🔴 |
 | <a id="item-12"></a>12 | ☐ | Группировать компоненты по функциональным узлам | Group components into functional blocks | 🔴 |
-| <a id="item-13"></a>13 | ☐ | Сопоставлять развязывающие конденсаторы с выводами питания | Match decoupling capacitors to supply pins | 🟡 |
+| <a id="item-13"></a>13 | ✓ | Сопоставлять развязывающие конденсаторы с выводами питания | Match decoupling capacitors to supply pins | 🟡 |
 | <a id="item-14"></a>14 | ✓ | Автоматически ориентировать разъёмы к краю платы | Automatically orient connectors toward the board edge | 🟡 |
 | <a id="item-15"></a>15 | ✓ | Резервировать место для кабелей и подключения разъёмов | Reserve clearance for cables and connector mating | 🟡 |
 | <a id="item-16"></a>16 | ☐ | Подбирать сторону установки каждого компонента | Choose the mounting side for each component | 🔴 |
@@ -82,7 +82,7 @@
 | <a id="item-37"></a>37 | ☐ | Находить узкие места в цепях питания | Find power distribution bottlenecks | 🟡 |
 | <a id="item-38"></a>38 | ☐ | Проверять пути возвратного тока | Check return current paths | 🔴 |
 | <a id="item-39"></a>39 | ☐ | Находить цифровые дорожки рядом с чувствительными аналоговыми цепями | Flag digital tracks near sensitive analog nets | 🟡 |
-| <a id="item-40"></a>40 | ☐ | Оценивать размещение развязывающих конденсаторов по длине пути по меди | Evaluate decoupling capacitor placement using routed copper length | 🟡 |
+| <a id="item-40"></a>40 | ✓ | Оценивать размещение развязывающих конденсаторов по длине пути по меди | Evaluate decoupling capacitor placement using routed copper length | 🟡 |
 | <a id="item-41"></a>41 | ☐ | Проверять размещение и разводку кварцевых генераторов | Check crystal oscillator placement and routing | 🟡 |
 | <a id="item-42"></a>42 | ☐ | Встроить калькулятор импеданса в интерфейс | Integrate an impedance calculator into the GUI | 🟡 |
 | <a id="item-43"></a>43 | ☐ | Находить разрывы опорной земли под сигнальными линиями | Detect ground plane discontinuities beneath signal tracks | 🔴 |

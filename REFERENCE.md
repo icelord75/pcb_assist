@@ -415,3 +415,27 @@ GUI дополнительно создаёт [журнал проверки к�
 Для CLI с `--place` также нужны `place` (допустимо {}), `step` и `gap`. Поиск пробует проекцию исходного положения и точки с шагом до 0,5 мм вдоль внешнего контура на трёх отступах. Это дискретный поиск, возможен отказ в узком проёме. Для поворота разъёма требуется угол, кратный 90°. Прежние `keepout` и `fixed.cable` продолжают действовать. Новые зоны проверяются и после размещения.
 
 CLI placement also requires `place` (possibly {}), `step` and `gap`. Search tries the original position projected onto the perimeter and samples at most 0.5 mm apart at three offsets. This discrete search can miss narrow slots. Connector angles must be multiples of 90°. Legacy `keepout` and `fixed.cable` still apply. New zones are also audited after placement.
+
+## decoupling · Привязка развязки / Decoupling assignments
+
+```json
+{
+  "decoupling": {
+    "pairs": {"C4": ["1", "U1", "10"], "C19": ["1", "U1", "59"]},
+    "radius_mm": 4.0,
+    "track_mm": 0
+  }
+}
+```
+
+| Поле / Field | Русский | English |
+|---|---|---|
+| pairs | Обозначение → [площадка питания конденсатора, опорный компонент, вывод питания]. Номера уникальны в пределах корпуса. | Reference → [capacitor supply pad, stationary component, supply pin]. Pad numbers must be unique within the part. |
+| radius_mm | 0 < R ≤ 50 мм, по умолчанию 4. Полуширина области поиска и максимальная прямая дистанция для новых правил. Сторона сохраняется. | 0 < R ≤ 50 mm, default 4. Search half-width and maximum direct distance for generated rules. Keeps mounting side. |
+| track_mm | От 0 до 1000 мм. 0 отключает порог. Превышение добавляет замечание профиля. | 0 to 1000 mm. Zero disables the limit. Exceeding it adds a profile finding. |
+
+Автоподбор требует совпадения обозначений, номеров и имён цепей со схемой. Проверяются двухконтактные C с возвратом GND, AGND, DGND, PGND, VSS или 0V и выводы с распознанной функцией питания (например VCC, VDDIO, DVDD, VIN). DNP исключаются. Несколько целей у свободной детали, разница менее 0,25 мм между двумя ближайшими, расстояние свыше 5 мм, совпадение номинала и цели или нетипичная запись ёмкости требуют просмотра. Пороги отбора эвристические. Для схем с нестандартными именами и внешними листами, отсутствующими на копии, автоподбор может быть неполным. CLI `assist.py` использует явно заданные пары. GUI дополнительно проверяет назначения по схеме при запуске.
+
+Automatic matching requires matching references, pad numbers and net names in the schematic. It considers two-terminal C parts returning to GND, AGND, DGND, PGND, VSS or 0V and recognizable supply pin functions such as VCC, VDDIO, DVDD and VIN. DNP parts are excluded. Multiple targets for a loose part, a distance difference under 0.25 mm, a nearest target over 5 mm away, competing equal values or an unusual capacitance format prompt review. These are heuristics. Custom names and missing external schematic sheets can limit coverage. CLI `assist.py` uses explicit pairs. The GUI also rechecks assignments against the schematic at launch.
+
+`decoupling.json` · `mm` — прямая / direct distance, `path` — [длина в мм, число переходов] или null / [length in mm, via count] or null, `trace` — [слой, X, Y] / [layer, X, Y], `pour` — наличие зоны цепи / same-net zone present. `status` ∈ `measured`, `ok`, `long`, `unknown`. Длины дуг учитываются между их концами. Внутренние примыкания к дугам, перекрытия без общей точки осевых линий и заливки могут дать неопределённый или завышенный путь. / Arc lengths are measured between endpoints. Mid-arc branches, copper overlaps without a common centerline node and pours can lead to missing or overestimated paths.

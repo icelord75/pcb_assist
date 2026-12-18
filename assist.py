@@ -87,6 +87,7 @@ def view(board, cfg):
             traces.append([net,board.GetLayerName(t.GetLayer()),*k.ToMM(t.GetStart()),
                            *k.ToMM(t.GetEnd()),k.ToMM(t.GetWidth())])
     pairs = {}
+    cache = {}
     issues = inspect(board,cfg)
     copper = audit(board,cfg)
     issues.extend(copper["errors"])
@@ -96,14 +97,16 @@ def view(board, cfg):
         dst = pad(board.FindFootprintByReference(target),number)
         distance = math.dist(xy(src),xy(dst))
         pairs[ref] = dict(pair=rule['pair'],mm=round(distance,3),limit=rule['max_mm'],
-                          net=src.GetNetname(),start=xy(src),end=xy(dst),path=path_between(board,src,dst))
+                          net=src.GetNetname(),start=xy(src),end=xy(dst),path=path_between(board,src,dst,cache))
         if not src.GetNetname() or src.GetNetname()!=dst.GetNetname():
             issues.append(f'{ref}.{pin} и {target}.{number} в разных цепях')
         if distance > rule['max_mm'] or parts[ref]['side'] != rule['side']:
             issues.append(f'{ref}: расстояние или сторона')
         if parts[ref]['angle'] not in [a%360 for a in rule.get('angles',[0,90,180,270])]:
             issues.append(f'{ref}: поворот')
-    return dict(contours=outline.rings if outline else [],
+    from decouple import audit as check_decoupling
+    decoupling=check_decoupling(board,cfg,issues,cache)
+    return dict(decoupling=decoupling,contours=outline.rings if outline else [],
                 preplaced=sorted(protected(board,cfg,outline)) if outline else [],
                 bounds=[k.ToMM(v) for v in (bb.GetX(),bb.GetY(),bb.GetWidth(),bb.GetHeight())],
                 pad_shapes=pad_shapes,via_sizes=via_sizes,
@@ -138,6 +141,8 @@ def main():
     out.mkdir(parents=True,exist_ok=False)
     pcb=snapshot(args.board.resolve(),out)
     board=k.LoadBoard(str(pcb))
+    from decouple import prepare
+    prepare(board,cfg,args.place)
     source=view(board,cfg)
     base=None
     if args.base:
@@ -221,6 +226,8 @@ def main():
                 highlights=cfg.get('highlights',{}),watch=cfg.get('watch',[]),fixed=cfg.get('fixed',{}),angles=angles,moves=moves)
     if cfg.get('no_smd_drill') or cfg.get('separation'):
         (out/'copper.json').write_text(json.dumps(result['copper'], ensure_ascii=False, indent=2))
+    if result['decoupling']:
+        (out/'decoupling.json').write_text(json.dumps(result['decoupling'],indent=2,ensure_ascii=False))
     data=json.dumps(bundle,ensure_ascii=False,allow_nan=False)
     (out/'metrics.json').write_text(data)
     template=Path(__file__).with_name('report.html').read_text()

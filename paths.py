@@ -5,10 +5,7 @@ from collections import defaultdict
 import pcbnew as k
 
 
-def path_between(board, src, dst):
-    net = src.GetNetCode()
-    if not net or net != dst.GetNetCode():
-        return None
+def graph(board, net):
     adj = defaultdict(list)
     points = {}
     def node(layer, p):
@@ -26,9 +23,14 @@ def path_between(board, src, dst):
         if t.GetClass()=='PCB_VIA':
             vias.append(t)
             continue
-        lines.append((node(t.GetLayer(),t.GetStart()),node(t.GetLayer(),t.GetEnd())))
+        endpoints=node(t.GetLayer(),t.GetStart()),node(t.GetLayer(),t.GetEnd())
+        if t.GetClass()=='PCB_ARC':
+            link(*endpoints,t.GetLength()/1e6)
+        else:
+            lines.append(endpoints)
+    layers=list(k.LSET.AllCuMask(board.GetCopperLayerCount()).Seq())
     for via in vias:
-        for layer in {a[0] for a,b in lines}:
+        for layer in layers:
             if via.IsOnLayer(layer):
                 node(layer,via.GetPosition())
     # T junctions frequently end on the middle of a continuous segment.
@@ -54,20 +56,43 @@ def path_between(board, src, dst):
         for i,a in enumerate(keys):
             for b in keys[i+1:]:
                 link(a,b,0,1)
+    return points,adj
+
+
+def path_between(board, src, dst, cache=None, trace=None):
+    net=src.GetNetCode()
+    if not net or net!=dst.GetNetCode():
+        return None
+    if cache is None:
+        cache={}
+    if net not in cache:
+        cache[net]=graph(board,net)
+    points,adj=cache[net]
+    # Terminal edges belong only to this query, never to the cached graph.
+    ends=defaultdict(list)
     for terminal,pad in [((-1,0,0),src),((-2,0,0),dst)]:
         for key,p in points.items():
             if pad.IsOnLayer(key[0]) and pad.HitTest(p):
-                link(terminal,key,math.dist(k.ToMM(pad.GetPosition()),k.ToMM(p)))
-    queue=[(0,0,(-1,0,0))]
-    seen=set()
+                weight=math.dist(k.ToMM(pad.GetPosition()),k.ToMM(p))
+                ends[terminal].append((key,weight,0))
+                ends[key].append((terminal,weight,0))
+    queue=[(0,0,(-1,0,0),None)]
+    seen={}
     while queue:
-        dist,count,key=heapq.heappop(queue)
+        dist,count,key,previous=heapq.heappop(queue)
         if key in seen:
             continue
         if key==(-2,0,0):
+            if trace is not None:
+                chain=[]
+                while previous[0]>=0:
+                    layer,x,y=previous
+                    chain.append([board.GetLayerName(layer),x/1e6,y/1e6])
+                    previous=seen[previous]
+                trace.extend(reversed(chain))
             return [round(dist,3),count]
-        seen.add(key)
-        for target,weight,via in adj[key]:
+        seen[key]=previous
+        for target,weight,via in adj.get(key,[])+ends.get(key,[]):
             if target not in seen:
-                heapq.heappush(queue,(dist+weight,count+via,target))
+                heapq.heappush(queue,(dist+weight,count+via,target,key))
     return None

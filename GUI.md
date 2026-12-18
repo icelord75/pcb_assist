@@ -329,3 +329,24 @@ Each local export creates a fresh `solder-<timestamp>` directory under the outpu
 5. Inspect findings, the HTML report, DRC including silkscreen, and the physical fit against the drawing. The run profile stores these constraints under `access`. Select that profile under **Files and folder…** to reuse them.
 
 Keepouts here constrain component placement. Copper rules are separate. The 2D check omits height, latches, cable bend radius and the enclosure. Add a separate zone for an offset plug. The input project stays intact.
+
+<a id="decoupling"></a>
+## Развязка питания / Power decoupling
+
+### Русский
+
+1. Откройте плату с одноимённой схемой KiCad. Нажмите **Развязка…**. Окно анализирует сохранённый исходник. Чтение схемы через `kicad-cli` и расчёт путей выполняются на временной копии. Для отчёта по новой разводке откройте HTML после запуска.
+2. Проверьте пары в таблице. **Профиль** сохраняет заданные в `place` пары. **Ближайший** и **Единственный** — предложения. Уберите лишние галочки. Если равнозначны несколько выводов, конденсатор далеко, номинал требует проверки или есть претенденты на один вывод, выберите цель вручную. У выводов с разными номиналами развязки возможны несколько конденсаторов. Изменение выбора отмечает строку.
+3. Для свободного SMD за контуром задайте область поиска вокруг вывода, нажмите **ОК**, включите **Расстановка** и при необходимости **Повороты**. Приоритет имеют ограничения ранее заданных правил размещения. Детали внутри контура и защищённые детали остаются на месте. Снятие галочки в этом окне исключает пару из анализа развязки, отдельное правило `place` продолжает действовать.
+4. Для проверки готовой платы отключите расстановку, трассировку и оптимизацию. Предел длины дорожек можно оставить выключенным. Нажмите **Запустить**. В HTML откройте таблицу «Развязка · питание» и щёлкните по паре. Розовая линия показывает найденный путь на выбранной стороне, жёлтые точки — смену слоя. Координаты, слои и длины сохранены в `decoupling.json`.
+
+**Как читать длины.** «Прямая» — расстояние между центрами площадок. «Медь» — оценка пути питания по соединённым дорожкам с привязкой к центрам площадок. Звёздочка указывает на зону той же цепи. В расчёт не входят заливки, высота переходных отверстий и обратный путь по земле. Заливка может дать более короткий путь. «?» означает, что маршрут по дорожкам не найден. Состояние связности смотрите в DRC. Назначение и допустимую длину выбирайте по документации микросхемы.
+
+### English
+
+1. Open a board with a matching KiCad schematic and click **Decouple…**. The dialog analyzes the saved source. It runs `kicad-cli` and evaluates paths on a temporary copy. Open the HTML report after a run to inspect the new layout.
+2. Review the matches. **Profile** preserves existing `place` pairs. **Nearest** and **Unique** are suggestions. Uncheck unwanted rows. Select the target manually for ties, distant parts, values requiring review or competing capacitors. Multiple values can share one supply pin. Changing a target selects its row.
+3. For loose SMD capacitors outside the outline, set the search radius around the pin. Click **OK** and enable placement and optionally rotations. Existing placement constraints take precedence. Installed and protected parts stay put. Unchecking a row excludes it from decoupling analysis while leaving independent placement rules active.
+4. To audit a routed board, turn off placement, routing and optimization. The track length limit is optional. Click **Run**. In the HTML report, select a row under “Развязка · питание”. Pink marks the path on the selected side and yellow dots mark layer changes. See `decoupling.json` for coordinates, layers and distances.
+
+**Reading the measurements.** Direct distance is pad center to pad center. Track length estimates the connected supply route including offsets to pad centers. An asterisk flags a net with a zone. The estimate excludes pours, via barrel height and the ground return. Pours may shorten the actual path. A question mark means no explicit track path was found. Check DRC for connectivity. Review assignments and choose limits using the component documentation.

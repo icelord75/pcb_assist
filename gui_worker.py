@@ -225,6 +225,15 @@ def execute(root):
             rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
+    if 'decoupling' in spec:
+        cfg['decoupling']=spec['decoupling']
+    if cfg.get('decoupling',{}).get('pairs'):
+        from decouple import prepare, discover, schematic
+        prepare(b,cfg,spec['place'])
+        verified=discover(b,schematic(pcb))
+        for ref,pair in cfg['decoupling']['pairs'].items():
+            if not any(o['pair']==list(map(str,pair)) for o in verified.get(ref,{}).get('options',[])):
+                raise ValueError(f'{ref}: schematic supply pin not confirmed')
     if "access" in spec:
         cfg["access"]=spec["access"]
     if cfg.get("access"):
