@@ -96,6 +96,8 @@ def legal(board,cfg,outline,fp):
             if math.dist(xy(a),xy(z))>other['max_mm']:
                 return False
     obstacles=list(cfg.get('keepout',{}).get(side,[]))
+    from mechanics import obstacles as access_obstacles
+    obstacles.extend(rect for _,rect in access_obstacles(board,cfg,side,ref))
     obstacles.extend(item['cable'] for item in cfg.get('fixed',{}).values()
                      if 'cable' in item and item['side']==side)
     for other in board.GetFootprints():

@@ -207,6 +207,16 @@ def main():
             cur=result['parts'][ref]
             if any(old[key]!=cur[key] for key in ('xy','side','angle','pads')):
                 result['issues'].append(f'{ref}: посадочное место изменилось при трассировке')
+    from access import corridor
+    for frame in (base,result):
+        if frame is None or not cfg.get('access'):
+            continue
+        frame['zones']=cfg['access'].get('zones',[])
+        frame['cables']={}
+        for ref,spec in cfg['access'].get('ports',{}).items():
+            part=frame['parts'].get(ref)
+            if part:
+                frame['cables'][ref]=corridor(part['box'],part['angle'],spec)
     bundle=dict(title=cfg.get('title',pcb.stem),active=result,base=base,
                 highlights=cfg.get('highlights',{}),watch=cfg.get('watch',[]),fixed=cfg.get('fixed',{}),angles=angles,moves=moves)
     if cfg.get('no_smd_drill') or cfg.get('separation'):

@@ -42,6 +42,9 @@ function fit(f){
    const [l,t,r,u]=part.box;
    x=Math.min(x,l);y=Math.min(y,t);right=Math.max(right,r);bottom=Math.max(bottom,u)
   }
+  for(const [l,t,r,u] of Object.values(b.cables||{})){
+   x=Math.min(x,l);y=Math.min(y,t);right=Math.max(right,r);bottom=Math.max(bottom,u)
+  }
   a=right-x;d=bottom-y
  }
  cx=x+a/2;cy=y+d/2;zoom=Math.min(w/(a+(f?9:3)),h/(d+(f?9:3)));draw()
@@ -81,6 +84,8 @@ function draw(){
   holes.push([x,y,0,drill,drill])
  }
  }
+ for(const [tag,...area] of b.zones||[])if(tag===side||tag==='*')rect(area,'#ff865d44','#ff865d');
+ for(const [name,area] of entries(b.cables||{}))if(b.parts[name].side===side)rect(area,'#42e6cd44','#67f0dc');
  if(b===data.active)for(const rule of Object.values(data.fixed))if(rule.cable&&rule.side===side)rect(rule.cable,'#42e6cd44','#67f0dc');
  const ordered=entries(b.parts).sort((a,c)=>Number(a[0]===ref)-Number(c[0]===ref));
  for(const [name,f] of ordered){
@@ -138,7 +143,7 @@ function show(){
  (p?'<p>'+safe(ref+'.'+p.pair[0]+' → '+p.pair[1]+'.'+p.pair[2])+' · '+number(p.mm)+' мм<br>Предел профиля '+p.limit+' мм · '+safe(p.net)+'<br>'+(p.path?'Путь по дорожкам ≈ '+number(p.path[0])+' мм · переходов '+p.path[1]:'Путь по отдельным дорожкам не найден')+'</p>':'')+
  (angles?'<small>Лучшее место для каждого допустимого угла, мм<br>'+entries(angles).map(([a,v])=>a+'° · '+number(v)).join('　')+'</small>':'')+
  '<details><summary>Площадки</summary>'+f.pads.map(q=>safe(q[0]+'　'+q[1])).join('<br>')+'</details>':'';
- let html='<h2>Разъёмы и фиксированные детали</h2><div class="row">'+Object.keys(data.fixed).map(n=>'<button data-id="'+safe(n)+'">'+safe(n)+'</button>').join('')+'</div>';
+ let html='<h2>Разъёмы и фиксированные детали</h2><div class="row">'+Object.keys({...data.fixed,...data.active.cables}).map(n=>'<button data-id="'+safe(n)+'">'+safe(n)+'</button>').join('')+'</div>';
  if(b.preplaced?.length)html+='<details><summary>Неподвижные детали · '+b.preplaced.length+'</summary>'+b.preplaced.map(safe).join(' · ')+'</details>';
  if(Object.keys(b.pairs).length)html+='<h2>Между центрами площадок, мм</h2>'+table(['Пара','До','После','Угол'],entries(data.active.pairs).map(([r,q])=>'<tr data-id="'+safe(r)+'" class="'+(ref===r?'on':'')+'"><td>'+safe(r+' → '+q.pair[1]+'.'+q.pair[2])+'</td><td>'+number(prev?.pairs[r]?.mm)+'</td><td>'+number(q.mm)+'</td><td>'+data.active.parts[r].angle+'°</td></tr>'));
  html+='<h2>Длина меди по цепям, мм</h2>'+table(['Цепь','До','После','Переходы'],(data.watch.length?data.watch:Object.keys(data.active.nets).sort()).map(n=>'<tr data-net="'+safe(n)+'" class="'+(net===n?'on':'')+'"><td>'+safe(n)+'</td><td>'+number(prev?.nets[n]?.[0])+'</td><td>'+number(data.active.nets[n]?.[0])+'</td><td>'+(data.active.nets[n]?.[1]??'—')+'</td></tr>'));

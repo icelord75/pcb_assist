@@ -14,6 +14,16 @@
 
 [2](#item-2) → [3](#item-3) → [1](#item-1) → [21](#item-21) → [22](#item-22) → [10](#item-10) → [19](#item-19) → [20](#item-20) → [29](#item-29) → [54](#item-54)
 
+## Вторая десятка / Next ten priorities
+
+| Этап / Stage | Задачи / Items | Цель | Goal | Проверка / Validation |
+|---:|---|---|---|---|
+| 1 | [4](#item-4) → [15](#item-15) → [14](#item-14) | Запретные области, место для кабеля и поворот разъёмов к краю | Placement keepouts, mating clearance and connector orientation | Pro v0.6, iCESIO |
+| 2 | [13](#item-13) → [40](#item-40) | Привязка развязки к выводам и проверка пути по меди | Match decoupling capacitors to pins and check copper paths | Pro v0.6 |
+| 3 | [37](#item-37) → [25](#item-25) | Поиск узких мест и расширение силовых дорожек | Find bottlenecks and widen power tracks | Pro v0.6, iCESIO |
+| 4 | [23](#item-23) | Сокращение числа переходных отверстий | Reduce via count | Pro v0.6, iCESIO |
+| 5 | [39](#item-39) → [43](#item-43) | Соседство аналоговых и цифровых цепей, разрывы опорной земли | Analog and digital proximity, ground plane discontinuities | Pro v0.6 |
+
 ## 1. Интерфейс / Desktop interface
 
 | № | Готово / Done | Русский | English | Сложность / Complexity |
@@ -21,7 +31,7 @@
 | <a id="item-1"></a>1 | ✓ | Настраивать проект в GUI без ручной правки JSON | Edit project settings in the GUI without editing JSON by hand | 🟡 |
 | <a id="item-2"></a>2 | ✓ | Фиксировать компоненты щелчком мыши | Lock components with a click | 🟢 |
 | <a id="item-3"></a>3 | ✓ | Перетаскивать и поворачивать компоненты мышью | Drag and rotate components with the mouse | 🟡 |
-| <a id="item-4"></a>4 | ☐ | Рисовать запрещённые области на плате | Draw keepout areas on the board | 🟡 |
+| <a id="item-4"></a>4 | ✓ | Рисовать запрещённые области на плате | Draw keepout areas on the board | 🟡 |
 | <a id="item-5"></a>5 | ☐ | Подсвечивать цепь по щелчку на дорожке или площадке | Click a track or pad to highlight its net | 🟢 |
 | <a id="item-6"></a>6 | ☐ | Показывать историю проектов и последних запусков | Show project history and recent runs | 🟢 |
 | <a id="item-7"></a>7 | ☐ | Сохранять и загружать профили настроек | Save and load settings profiles | 🟢 |
@@ -36,8 +46,8 @@
 | <a id="item-11"></a>11 | ☐ | Распознавать назначение компонентов по схеме | Infer component roles from the schematic | 🔴 |
 | <a id="item-12"></a>12 | ☐ | Группировать компоненты по функциональным узлам | Group components into functional blocks | 🔴 |
 | <a id="item-13"></a>13 | ☐ | Сопоставлять развязывающие конденсаторы с выводами питания | Match decoupling capacitors to supply pins | 🟡 |
-| <a id="item-14"></a>14 | ☐ | Автоматически ориентировать разъёмы к краю платы | Automatically orient connectors toward the board edge | 🟡 |
-| <a id="item-15"></a>15 | ☐ | Резервировать место для кабелей и подключения разъёмов | Reserve clearance for cables and connector mating | 🟡 |
+| <a id="item-14"></a>14 | ✓ | Автоматически ориентировать разъёмы к краю платы | Automatically orient connectors toward the board edge | 🟡 |
+| <a id="item-15"></a>15 | ✓ | Резервировать место для кабелей и подключения разъёмов | Reserve clearance for cables and connector mating | 🟡 |
 | <a id="item-16"></a>16 | ☐ | Подбирать сторону установки каждого компонента | Choose the mounting side for each component | 🔴 |
 | <a id="item-17"></a>17 | ☐ | Показывать тепловую карту плотности размещения | Display a placement density heatmap | 🟡 |
 | <a id="item-18"></a>18 | ☐ | Прогнозировать загруженность каналов трассировки | Predict routing congestion | 🔴 |

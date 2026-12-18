@@ -386,3 +386,32 @@ GUI дополнительно создаёт [журнал проверки к�
 - assist.py возвращает 0 при прохождении проверок выбранного режима. Предупреждения и отсутствие схемы сами по себе запуск не блокируют.
 - Код 2 у assist.py означает ошибку аргументов или итоговой проверки. При раннем исключении возможен другой ненулевой код и отсутствие HTML.
 - compare.py возвращает 1, если нарушения есть у всех вариантов, 2 при несовместимых данных и 0 при наличии варианта без учтённых нарушений.
+
+## access · Ограничения размещения / Placement constraints
+
+Пример для проверки интерфейса. Значения в миллиметрах условные. / Example for testing the editor with illustrative dimensions in mm.
+
+```json
+{
+  "access": {
+    "zones": [["F", -17, -46, -16, -45]],
+    "ports": {
+      "J5": {"face": "S", "width": 5.6, "depth": 6, "inset": 0.8, "auto": true}
+    },
+    "rotate": true
+  }
+}
+```
+
+| Поле / Field | Русский | English |
+|---|---|---|
+| zones | [сторона, x1, y1, x2, y2] в виде сверху. F, B или *. Противоположные углы от меньших координат к большим. | [side, x1, y1, x2, y2] in top view. F, B or *. Use increasing coordinates. |
+| ports | Обозначения разъёмов для проверки. | Connector references to check. |
+| face | N/E/S/W — вверх, вправо, вниз, влево в виде сверху при угле KiCad 0° на выбранной стороне. GUI пересчитывает текущее направление. | N/E/S/W means up, right, down, left in top view at KiCad angle 0° on the mounted side. The GUI converts the current exit direction. |
+| width, depth, inset | Полная ширина, длина за границей габарита и заход в него. Габарит берётся из Courtyard или рамки корпуса. | Full width, distance beyond the footprint box and overlap inside it. Uses courtyard or fallback bounding box. |
+| auto | По умолчанию false. Для свободного SMD за контуром без меди включите true. Не дублируйте в place или groups. | Defaults to false. Set true for a loose off-board SMD on an unrouted board. Do not also list it under place or groups. |
+| rotate | Повороты с шагом 90°. По умолчанию true, GUI использует флажок поворотов. | Quarter turns, default true. The GUI uses its rotations checkbox. |
+
+Для CLI с `--place` также нужны `place` (допустимо {}), `step` и `gap`. Поиск пробует проекцию исходного положения и точки с шагом до 0,5 мм вдоль внешнего контура на трёх отступах. Это дискретный поиск, возможен отказ в узком проёме. Для поворота разъёма требуется угол, кратный 90°. Прежние `keepout` и `fixed.cable` продолжают действовать. Новые зоны проверяются и после размещения.
+
+CLI placement also requires `place` (possibly {}), `step` and `gap`. Search tries the original position projected onto the perimeter and samples at most 0.5 mm apart at three offsets. This discrete search can miss narrow slots. Connector angles must be multiples of 90°. Legacy `keepout` and `fixed.cable` still apply. New zones are also audited after placement.

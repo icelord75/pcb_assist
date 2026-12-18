@@ -306,3 +306,26 @@ Segments touching or crossing the boundary stay whole. Their interior endpoints 
 Each local export creates a fresh `solder-<timestamp>` directory under the output folder with a board copy, instructions, a `.solder.js` configuration and a standalone `.solder.html` page. Only the HTML file is needed on a phone. The common list stays unchanged. In the same browser with local storage available, repeating an export reuses progress for the same board path, contents and instructions. Changing any of these produces a different ID.
 
 **Add a copy to the shared catalog** creates a fresh assembly with its own progress in `solder-exports/` beside `solder.html`. PCB Assist backs up an existing `solder-projects.js` before replacing it. The browser button opens the catalog entry. The copy supports rebuilding with `--all --single`. Resetting catalog progress leaves standalone PCB Assist exports intact. To undo the last addition, restore the list backup if the list has not changed since then.
+
+<a id="mechanics"></a>
+## Механика / Mechanics
+
+### Русский
+
+1. Откройте плату и нажмите **Механика…**. Выберите верх, зеркальный низ или обе стороны. Протяните оранжевый прямоугольник левой кнопкой. Колесо меняет масштаб, средняя кнопка сдвигает вид. Двойной щелчок по строке приближает зону. Для удаления выберите строку и нажмите **Снять выбранное ограничение**. Фиолетовые ограничения исходного профиля остаются в силе.
+2. Выберите разъём правой кнопкой или по обозначению. **Выход сейчас** задаётся в виде сверху, даже если низ показан зеркально. Для горизонтальных JST SH SM на верхней стороне предлагается направление по имени корпуса. Сверьте его с чертежом.
+3. Задайте ширину ответной части с запасом, расстояние наружу и заход внутрь габарита детали в мм. Коридор центрирован по ограничивающему прямоугольнику посадочного места. Красный цвет предупреждает о недоступном крае или вырезе. Бирюзовый показывает направление к краю. Полная проверка пересечений выполняется при запуске. Нажмите **Запомнить разъём** перед выбором следующего.
+4. Для свободного SMD за контуром включите **Подобрать край и поворот**, нажмите **ОК**, затем включите **Расстановка** и **Повороты**. Без поворотов поиск сохраняет угол. На разведённой плате или для установленной, закреплённой либо сквозной детали доступна проверка текущего положения. Для проверки снимите флажки расстановки, трассировки и оптимизации и запустите расчёт.
+5. Откройте замечания и HTML-отчёт. Проверьте DRC, в том числе шелкографию, и физическую посадку по чертежу. Скопированный профиль запуска сохраняет ограничения в разделе `access`. Для повторения выберите этот профиль через «Файлы и папка…».
+
+Зоны запрещают размещение компонентов. Ограничения меди задаются отдельно. Анализ плоский, высота, защёлки, радиус изгиба и корпус прибора автоматически не учитываются. Для смещённого штекера задайте дополнительную зону. Входной проект остаётся прежним.
+
+### English
+
+1. Open **Mechanics…**, select top, mirrored bottom or both sides, and drag an orange placement keepout. Scroll to zoom and middle-drag to pan. Double-click a list entry to zoom to a zone. Select a row and click **Remove selected constraint** to remove it. Purple source profile constraints remain active.
+2. Right-click a connector or pick its reference. Specify **Current exit** in top view even on a mirrored display. Check the suggested direction for top-side horizontal JST SH SM footprints against the drawing.
+3. Enter the plug width including clearance, outward depth and inward overlap in millimetres. The corridor is centered on the footprint bounding box. Red flags an inaccessible edge or cutout. Teal indicates the exit direction. Run the job for full collision checks. Click **Set connector** before choosing the next one.
+4. For a loose SMD outside the outline, enable **Find edge and rotation**, click **OK** and enable placement and rotations. Disabling rotations keeps the current angle. Routed boards, installed parts, locks and drilled connectors support position checks only. For an audit, turn off placement, routing and optimization, then run.
+5. Inspect findings, the HTML report, DRC including silkscreen, and the physical fit against the drawing. The run profile stores these constraints under `access`. Select that profile under **Files and folder…** to reuse them.
+
+Keepouts here constrain component placement. Copper rules are separate. The 2D check omits height, latches, cable bend radius and the enclosure. Add a separate zone for an offset plug. The input project stays intact.

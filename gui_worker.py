@@ -141,6 +141,10 @@ def apply_manual(root, pcb, board, cfg, edits):
                         and overlap(rect,box(obj),0)):
                     raise ValueError(f'{ref}: overlaps {other}')
             side = fixed[ref]['side']
+            from mechanics import obstacles
+            for name,area in obstacles(board,cfg,side,ref):
+                if overlap(rect,area,0):
+                    raise ValueError(f"{ref}: placement conflict {name}")
             for area in cfg.get('keepout',{}).get(side,[]):
                 if overlap(rect,area,0):
                     raise ValueError(f'{ref}: placement keepout')
@@ -221,6 +225,19 @@ def execute(root):
             rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
+    if "access" in spec:
+        cfg["access"]=spec["access"]
+    if cfg.get("access"):
+        from access import validate
+        validate(cfg["access"])
+        if layers==2 and rules.get('contact_refs'):
+            cfg['contact_refs']=rules['contact_refs']
+        if spec["place"]:
+            cfg["access"]["rotate"]=spec["rotate"]
+        if cfg["access"].get("ports"):
+            cfg.setdefault("place",{})
+            cfg.setdefault("gap",.1)
+            cfg.setdefault("step",.1)
     if layers!=spec['layers']:
         raise ValueError('Board changed. Reopen the project.')
     if 'area' in spec:

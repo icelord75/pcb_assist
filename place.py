@@ -65,6 +65,8 @@ def optimize(board, cfg, probe=None):
     fps = {f.GetReference(): f for f in board.GetFootprints()}
     outline = Outline(board)
     pinned = protected(board, cfg, outline) if outline.rings else set()
+    from mechanics import orient_ports, obstacles as access_obstacles
+    orient_ports(board,cfg,outline,pinned,probe)
     rules = {r:rule for r,rule in cfg['place'].items() if r not in pinned}
     movable = set(rules)
     if movable.intersection(cfg.get('fixed', {})):
@@ -89,6 +91,7 @@ def optimize(board, cfg, probe=None):
             raise ValueError(f'{ref}.{pin} and {target}.{number}: different nets')
         tx, ty = xy(dst)
         obstacles = list(cfg.get('keepout', {}).get(side, []))
+        obstacles.extend(rect for _,rect in access_obstacles(board,cfg,side,ref))
         obstacles.extend(rule['cable'] for rule in cfg.get('fixed', {}).values()
                          if rule['side']==side and 'cable' in rule)
         for name, other in fps.items():

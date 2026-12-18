@@ -129,7 +129,8 @@ class Board(QWidget):
 
     def transform(self):
         x,y,w,h=self.app.base['bounds']
-        self.scale=min((self.width()-50)/max(.01,w),(self.height()-50)/max(.01,h))*self.zoom
+        margin=146 if hasattr(self,'editor') else 50
+        self.scale=min((self.width()-margin)/max(.01,w),(self.height()-margin)/max(.01,h))*self.zoom
         self.sign=-1 if self.layer=='B.Cu' else 1
         self.mid=QPointF(x+w/2,y+h/2)
         self.center=QPointF(self.width()/2,self.height()/2)+self.pan
@@ -245,10 +246,25 @@ class Board(QWidget):
         self.transform()
         q=self.model(pos)
         rect=QRectF(self.anchor,q).normalized()
-        self.app.region=[round(x,6) for x in rect.getCoords()]
+        coords=[round(x,6) for x in rect.getCoords()]
+        if hasattr(self,'editor'):
+            self.editor.rubber=coords
+        else:
+            self.app.region=coords
         self.update()
 
     def mousePressEvent(self,e):
+        if hasattr(self,'editor'):
+            self.transform()
+            if e.button()==Qt.MouseButton.RightButton:
+                hits=self.candidates(e.position())
+                if hits:
+                    self.editor.refs.setCurrentText(hits[0])
+            elif e.button()==Qt.MouseButton.LeftButton:
+                self.anchor=self.model(e.position())
+            else:
+                self.drag=e.position()
+            return
         if self.app.zone.isChecked() and not self.app.proc and self.data:
             if e.button()==Qt.MouseButton.RightButton:
                 self.app.clear_region()
@@ -297,7 +313,10 @@ class Board(QWidget):
         if self.anchor is not None and e.button()==Qt.MouseButton.LeftButton:
             self.resize_area(e.position())
             self.anchor=None
-            self.app.preview_region()
+            if hasattr(self,'editor'):
+                self.editor.add()
+            else:
+                self.app.preview_region()
         if self.moving and e.button()==Qt.MouseButton.LeftButton:
             self.move_part(e.position())
             self.moving=None
@@ -479,7 +498,10 @@ class Board(QWidget):
                 p.setBrush(QColor(255,100,194,48))
                 p.drawRect(QRectF(x,y,r-x,bottom-y))
                 p.restore()
-        if self.app.region:
+        if hasattr(self,'editor') or getattr(self.app,'access',None):
+            from access_gui import draw
+            draw(self,p)
+        if self.app.region and not hasattr(self,'editor'):
             x,y,r,b=self.app.region
             box=QRectF(x,y,r-x,b-y)
             shade=QPainterPath()
@@ -561,6 +583,7 @@ class Window(QWidget):
         self.lang=self.settings.value('lang','RU')
         self.labels=[]
         self.edits={}
+        self.access={}
         self.region=None
         self.region_info=(0,0)
         self.region_colors={}
@@ -622,6 +645,7 @@ class Window(QWidget):
         self.rules_btn=self.button(controls,'Настройки','Settings',self.configure)
         self.edit=self.button(controls,'Правка','Edit',self.edit_mode)
         self.edit.setCheckable(True)
+        self.mechanics_btn=self.button(left,'Механика…','Mechanics…',self.mechanics)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
         left.addSpacing(6)
@@ -928,6 +952,9 @@ class Window(QWidget):
         self.config_btn.setEnabled(ready)
         self.rules_btn.setEnabled(ready and self.layers in (2,4))
         self.rules_btn.setText(self.t('Настройки','Settings')+(' •' if self.rule_set else ''))
+        self.mechanics_btn.setEnabled(bool(ready and not self.zone.isChecked()))
+        count=len(self.access.get('zones',[]))+len(self.access.get('ports',{}))
+        self.mechanics_btn.setText(self.t('Механика','Mechanics')+(f' ({count})' if count else '')+'…')
         self.edit.setEnabled(ready)
         self.edit.setText(self.t('Правка','Edit')+f' ({len(self.edits)})')
         self.edit.setToolTip(self.t('ЛКМ — переместить, ПКМ — фиксация и поворот',
@@ -952,6 +979,7 @@ class Window(QWidget):
         self.repair.setToolTip(self.t('До 0,05 мм включительно. Оригинал сохраняется.',
                                      'Up to 0.05 mm inclusive. Original file stays intact.'))
         has_profile=('place' in self.rule_set['profile'] if self.rule_set else bool(self.files.get('profile')))
+        has_profile=has_profile or bool(self.access.get('ports'))
         staged=bool(copper and self.layers==4 and
                     self.base['locked']==len(self.base['traces'])+len(self.base['vias']))
         self.place.setEnabled(ready and (not copper or staged) and has_profile)
@@ -1064,7 +1092,24 @@ class Window(QWidget):
         self.coords.setText(self.t('ЛКМ — переместить · ПКМ — фиксация, поворот, сброс',
                                    'Drag to move · Right-click to lock, rotate or reset'))
 
+    def mechanics(self):
+        from access_gui import AccessDialog
+        try:
+            profile=(self.rule_set['profile'] if self.rule_set else
+                     read(Path(self.files['profile'])) if self.files.get('profile') else {})
+            dialog=AccessDialog(self,Board,profile)
+        except (ValueError,TypeError,KeyError,OSError) as exc:
+            QMessageBox.warning(self,'PCB Assist',str(exc))
+            return
+        if dialog.exec():
+            self.access=dialog.data
+            if any(s.get('auto') for s in self.access['ports'].values()) and not (self.base['traces'] or self.base['vias']):
+                self.place.setChecked(True)
+            self.canvas.update()
+            self.enable()
+
     def read_locks(self):
+        self.access={}
         self.contact_refs=[]
         if self.layers==2:
             try:
@@ -1076,6 +1121,9 @@ class Window(QWidget):
         try:
             cfg=read(Path(self.files['profile'])) if self.files.get('profile') else {}
             self.profile_locks=set(cfg.get('fixed',{}))
+            from access import validate
+            validate(cfg.get('access',{}))
+            self.access=copy.deepcopy(cfg.get('access',{}))
         except (AttributeError,ValueError,OSError,TypeError):
             self.profile_locks=set(self.base['parts'])
         self.canvas.update()
@@ -1192,7 +1240,7 @@ class Window(QWidget):
             files={key:str(Path(w.text().strip()).expanduser().resolve()) if w.text().strip() else ''
                    for key,w in inputs.items()}
             if any(files[k]!=self.files[k] for k in ('profile','grid')):
-                if self.rule_set and QMessageBox.question(self,'PCB Assist',self.t(
+                if (self.rule_set or self.access) and QMessageBox.question(self,'PCB Assist',self.t(
                         'Заменить настройки из редактора выбранными файлами?',
                         'Replace editor settings with the selected files?'))!=QMessageBox.StandardButton.Yes:
                     return
@@ -1243,6 +1291,7 @@ class Window(QWidget):
             return
         self.zone.setChecked(False)
         self.edits.clear()
+        self.access={}
         self.race=None
         self.rule_set=None
         self.profile_locks.clear()
@@ -1290,7 +1339,8 @@ class Window(QWidget):
         self.optimize.setChecked(False)
         try:
             cfg=read(Path(self.files['profile'])) if self.files['profile'] else {}
-            self.place.setChecked(bool(cfg.get('place')) and not (data['traces'] or data['vias']))
+            auto=any(s.get('auto') for s in cfg.get('access',{}).get('ports',{}).values())
+            self.place.setChecked(bool(cfg.get('place') or auto) and not (data['traces'] or data['vias']))
             self.escape.setChecked('escape' in cfg)
         except (ValueError,OSError,AttributeError) as exc:
             self.log.appendPlainText(str(exc))
@@ -1321,6 +1371,8 @@ class Window(QWidget):
         self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
         if self.rule_set:
             self.job['settings']=copy.deepcopy(self.rule_set)
+        if self.access:
+            self.job['access']=copy.deepcopy(self.access)
         self.job['edits']=copy.deepcopy(self.edits)
         self.job['sha256']=self.base.get('sha256')
         self.job['fixes']=self.base['edges']['fixes']
