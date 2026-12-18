@@ -1,5 +1,13 @@
 # PCB Assist
 
+[![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
+[![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
+![Python 3](https://img.shields.io/badge/Python-3-3776AB)
+![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)
+![KiCad 10](https://img.shields.io/badge/KiCad-10-314CB0)
+![Linux](https://img.shields.io/badge/Platform-Linux-555555)
+![RU / EN](https://img.shields.io/badge/Language-RU%20%2F%20EN-6758A5)
+
 [English](README.md) · **Русский** · [Интерфейс](GUI.md) · [Первый проект](GETTING_STARTED.md) · [Справочник](REFERENCE.md)
 
 PCB Assist помогает расставлять компоненты и разводить платы в **KiCad 10 под Linux**. Откройте плату, выберите этапы работы и сравните результат с исходником. Для каждого запуска программа создаёт отдельную папку с копией проекта, результатами DRC и автономным HTML-отчётом.
@@ -66,3 +74,10 @@ python3 -B -m pytest -q -rs -p no:cacheprovider
 ```
 
 Для части тестов нужны стандартные библиотеки посадочных мест KiCad. Проверки с внешними проектами пропускаются, если соответствующие файлы отсутствуют.
+
+## Лицензии
+
+© 2026 icelord75.
+
+- **Исходный код**, включая примеры кода в руководствах, распространяется по [GNU General Public License версии 3](LICENSE) (`GPL-3.0-only`, только версия 3).
+- **Документация и скриншоты** распространяются по [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0.txt) (`CC-BY-4.0`). При публикации укажите авторство [PCB Assist — icelord75](https://github.com/icelord75/pcb_assist), дайте ссылку на [лицензию](https://creativecommons.org/licenses/by/4.0/) и отметьте внесённые изменения.

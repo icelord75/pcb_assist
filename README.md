@@ -1,5 +1,13 @@
 # PCB Assist
 
+[![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
+[![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
+![Python 3](https://img.shields.io/badge/Python-3-3776AB)
+![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)
+![KiCad 10](https://img.shields.io/badge/KiCad-10-314CB0)
+![Linux](https://img.shields.io/badge/Platform-Linux-555555)
+![RU / EN](https://img.shields.io/badge/Language-RU%20%2F%20EN-6758A5)
+
 **English** · [Русский](README.ru.md) · [Desktop guide](GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md)
 
 PCB Assist is a local placement and routing tool for **KiCad 10 on Linux**. Open a board, choose the stages to run, and compare the result with the original. Each run gets its own directory with a KiCad project copy, DRC findings and an offline HTML report.
@@ -66,3 +74,10 @@ python3 -B -m pytest -q -rs -p no:cacheprovider
 ```
 
 Several tests use the standard KiCad footprint libraries. Tests requiring external board fixtures skip when those files are absent.
+
+## Licenses
+
+Copyright © 2026 icelord75.
+
+- **Source code**, including code samples in the guides, is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`).
+- **Documentation and screenshots** are licensed under [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0.txt) (`CC-BY-4.0`). When sharing them, credit [PCB Assist by icelord75](https://github.com/icelord75/pcb_assist), link to the [license](https://creativecommons.org/licenses/by/4.0/) and indicate any changes.
