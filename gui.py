@@ -585,6 +585,7 @@ class Window(QWidget):
         self.edits={}
         self.access={}
         self.decoupling={}
+        self.signal_settings=None
         self.power_widths={}
         self.region=None
         self.region_info=(0,0)
@@ -650,7 +651,9 @@ class Window(QWidget):
         engineering=row(left)
         self.mechanics_btn=self.button(engineering,'Механика…','Mechanics…',self.mechanics)
         self.decouple_btn=self.button(engineering,'Развязка…','Decouple…',self.decouple)
-        self.power_btn=self.button(left,'Питание…','Power…',self.power)
+        analysis=row(left)
+        self.signals_btn=self.button(analysis,'Сигналы…','Signals…',self.signals)
+        self.power_btn=self.button(analysis,'Питание…','Power…',self.power)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
         left.addSpacing(6)
@@ -964,6 +967,7 @@ class Window(QWidget):
         self.decouple_btn.setText(self.t('Развязка','Decouple')+(' •' if self.decoupling.get('pairs') else '…'))
         self.decouple_btn.setToolTip(self.t('Нужна одноимённая схема KiCad','Requires a matching KiCad schematic'))
         self.power_btn.setEnabled(bool(ready and self.layers in (2,4) and self.base.get('traces') and not self.edits))
+        self.signals_btn.setEnabled(self.power_btn.isEnabled())
         self.power_btn.setToolTip(self.t('Исходная плата без ручных правок','Opened source without manual edits'))
         self.edit.setEnabled(ready)
         self.edit.setText(self.t('Правка','Edit')+f' ({len(self.edits)})')
@@ -1102,6 +1106,19 @@ class Window(QWidget):
         self.coords.setText(self.t('ЛКМ — переместить · ПКМ — фиксация, поворот, сброс',
                                    'Drag to move · Right-click to lock, rotate or reset'))
 
+    def signals(self):
+        from signal_dialog import SignalDialog
+        try:
+            grid=self.files.get('grid')
+            rules=self.rule_set['grid'] if self.rule_set else (read(Path(grid)) if grid else {})
+            dialog=SignalDialog(self,self.base,rules,self.signal_settings)
+        except (OSError,ValueError,TypeError,AttributeError) as exc:
+            QMessageBox.warning(self,'PCB Assist',str(exc))
+            return
+        if dialog.exec():
+            self.signal_settings=dialog.values()
+            self.start(signals=self.signal_settings)
+
     def power(self):
         from power_dialog import PowerDialog
         from power import validate
@@ -1150,6 +1167,7 @@ class Window(QWidget):
     def read_locks(self):
         self.access={}
         self.decoupling={}
+        self.signal_settings=None
         self.power_widths={}
         self.contact_refs=[]
         if self.layers==2:
@@ -1161,6 +1179,7 @@ class Window(QWidget):
                 pass
         try:
             cfg=read(Path(self.files['profile'])) if self.files.get('profile') else {}
+            self.signal_settings=cfg.get('signal_check')
             self.power_widths=cfg.get('power_widths',{})
             self.profile_locks=set(cfg.get('fixed',{}))
             from access import validate
@@ -1234,6 +1253,7 @@ class Window(QWidget):
             previous=self.place.isEnabled()
             self.rule_set=dict(profile=cfg,grid=grid,link=dialog.mode.currentIndex()==1)
             self.contact_refs=grid.get('contact_refs',[]) if self.layers==2 else []
+            self.signal_settings=cfg.get('signal_check')
             self.power_widths=cfg.get('power_widths',{})
             self.profile_locks=set(cfg.get('fixed',{}))
             self.escape.setChecked(check)
@@ -1338,6 +1358,7 @@ class Window(QWidget):
         self.edits.clear()
         self.access={}
         self.decoupling={}
+        self.signal_settings=None
         self.power_widths={}
         self.race=None
         self.rule_set=None
@@ -1412,8 +1433,8 @@ class Window(QWidget):
         self.log.appendPlainText(self.t('Работаем на копии. Выберите этапы и нажмите «Запустить».',
                                         'Working on a copy. Choose steps and press Run.'))
 
-    def start(self,power_mode=None):
-        if not (self.power_btn if power_mode else self.go).isEnabled():
+    def start(self,power_mode=None,signals=None):
+        if not (self.power_btn if power_mode or signals else self.go).isEnabled():
             return
         self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
         if self.rule_set:
@@ -1429,13 +1450,16 @@ class Window(QWidget):
             obj=getattr(self,key)
             self.job[key]=obj.isEnabled() and obj.isChecked()
         self.job['adaptive']=self.job['place'] and self.adaptive.isChecked()
-        if power_mode:
+        if signals:
+            self.job.update(signal_check=signals,place=False,rotate=False,route=False,adaptive=False,
+                            repair=False,escape=False,reroute=False,optimize=False)
+        elif power_mode:
             self.job.update(power_mode=power_mode,power_widths=self.power_widths,
                             place=False,rotate=False,route=False,adaptive=False,escape=False,
                             reroute=False,optimize=power_mode=='widen')
         elif self.budget.isEnabled():
             self.job.update(detour=True,optimize=True,via_limit=None if self.budget.value()<0 else self.budget.value())
-        if not power_mode and self.zone.isChecked():
+        if not signals and not power_mode and self.zone.isChecked():
             self.job.update(area=list(self.region),route=True,reroute=False,optimize=False,place=False,
                             adaptive=False,escape=False,repair=False)
         elif self.race and self.job['route']:
@@ -1687,6 +1711,27 @@ class Window(QWidget):
                 flag='🔒' if seg['locked'] else '↔'
                 self.issues.addItem(f"{flag} {net} · {seg['layer']} · {seg['width']:g} < {row['target']:g} mm")
                 self.findings.append([((x+a)/2,(y+b)/2),(x,y),(a,b)])
+
+        if 'signals' in data:
+            r=data['signals']
+            log=self.log.appendPlainText
+            log(self.t('Соседство / просветы','Proximity / openings')+f" · {len(r['near'])} / {len(r['gaps'])}")
+            if not r['comparable']:
+                log(self.t('Соседство не проверено. Нужны обе группы дорожек.',
+                           'Proximity unchecked. Both track groups are required.'))
+            if r['missing']:
+                log(self.t('Нет дорожек · ','No tracks · ')+', '.join(r['missing']))
+            for layer,mm in r['unreferenced'].items():
+                log(layer+self.t(' · без соседней заливки земли',' · no adjacent ground fill')+f' · {mm:.2f} mm')
+            for hit in r['near']+r['gaps']:
+                a,b=hit.get('focus') or max(hit['lines'],key=lambda line:math.dist(*line))
+                label=hit['net']+' · '+hit['layer']
+                if 'other' in hit:
+                    label+=f" ↔ {hit['other']} · {hit['gap']:.3f} mm"
+                else:
+                    label+=f" → {hit['ref']} · {hit['mm']:.3f} mm"+(' · via' if hit['via'] else '')
+                self.issues.addItem(label)
+                self.findings.append([[(x+y)/2 for x,y in zip(a,b)],a,b])
 
     def locate(self,index):
         if index<0 or index>=len(self.findings):

@@ -44,6 +44,7 @@ Open `runs/divider/report/index.html` in a browser. For your own board, start wi
 - **Placement.** Keep connectors and other fixed parts in place. Specify movable parts, candidate angles, admissible areas and proximity targets in a JSON profile. Probe pad escape paths before committing to a position.
 - [Trial routing and placement retries](GUI.md#adaptive-placement) test competing paths, then try moving eligible SMD parts before repeating a single run or a whole seed race.
 - **[Reroute a selection](GUI.md#area-routing).** Drag a rectangle on a routed two- or four-layer board. Crossing segments stay whole and exterior fills are verified after saving.
+- **[Signal checks](GUI.md#signals).** Locate digital tracks near sensitive nets and inspect gaps in adjacent ground fills.
 - **[Power tracks](GUI.md#power-widths).** Find narrow sections by net and widen eligible tracks on a separate two- or four-layer copy.
 - **[Power decoupling](GUI.md#decoupling).** Review schematic supply pins, place loose capacitors and compare pad distance with routed length and via count.
 - **[Mechanics](GUI.md#mechanics).** Draw placement keepouts, reserve mating space and orient loose SMD connectors toward accessible edges.

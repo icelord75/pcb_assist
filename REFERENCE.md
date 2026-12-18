@@ -482,3 +482,29 @@ For four layers omit `--grid2 grid2.json`. Use a fresh output folder and inspect
 The search considers pairs, three-layer excursions and access via plated through pads. It accepts at most one replacement per net per pass with unchanged width and no length increase. Zone nets, frozen nets, Power class, recognized supplies and `power_widths` nets are skipped. Lock special signals in KiCad. Impedance and delay matching are outside these checks.
 
 Both stackups use g++ and a 0.05 mm Grid 2 planar search, bounded to 128 attempts and 30 mm per axis. Straight and single-bend options remain available without g++. Contact tracks and fills stay protected. With audited windows and no baseline mask bridges, vias outside the grid clearance from a window (minimum 0.05 mm) can be removed. Unmet via limits remain visible.
+
+## signal_check · Проверка сигналов / Signal checks
+
+```json
+{
+  "signal_check": {
+    "analog": ["/KNOCK_ADC", "/KS_EXT_P"],
+    "digital": ["/USB_DM", "/USB_DP", "/QSPI_SCLK"],
+    "ground": ["GND"],
+    "gap_mm": 0.5,
+    "min_mm": 0.5
+  }
+}
+```
+
+```sh
+python3 assist.py board.kicad_pcb signal-run --profile profile.json
+```
+
+Укажите точные имена. Списки не пересекаются. По умолчанию analog и digital пусты, ground содержит GND. Зазор строго меньше положительного gap_mm. Длина просвета не меньше неотрицательного min_mm. Для выбранных цепей поддерживаются прямые отрезки. Дуги дорожек требуют отдельной проверки.
+
+В signals.json поле near содержит по строке на пару и слой. gap — минимальное расстояние между краями. mm — суммарная длина чувствительной дорожки в пределах порога с объединением перекрывающихся интервалов. Проверяются дорожки, площадки и переходные отверстия в измерение зазора не входят. gaps объединяет просветы по общим концам на одной цепи, сигнальном и опорном слоях. checked_mm и uncovered_mm суммируются до фильтра по длине по каждой паре слоёв. unreferenced показывает длину без соседней заливки отдельно. missing перечисляет цепи без трасс. Заливки пересчитываются в памяти KiCad. Проверка не моделирует наводки, токи или электрическую непрерывность опорной плоскости.
+
+Use exact, disjoint net lists. The default analog and digital lists are empty and ground defaults to GND. Clearance must be strictly below positive gap_mm. Opening length must reach nonnegative min_mm. Selected tracks must consist of straight segments. Track arcs require separate review.
+
+In signals.json, near has one row per pair and layer. gap is the minimum edge clearance. mm sums sensitive track length within threshold after merging overlapping intervals. The clearance test excludes pads and vias. gaps joins uncovered spans at common endpoints on the same net, signal layer and reference layer. checked_mm and uncovered_mm count each layer pair before length filtering. unreferenced lists lengths without adjacent ground fill separately. missing lists nets without tracks. KiCad refills zones in memory. The audit does not simulate coupling, currents or electrical continuity of reference planes.

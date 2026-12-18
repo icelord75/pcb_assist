@@ -196,6 +196,11 @@ def main():
     saved=k.LoadBoard(str(pcb))
     result=view(saved,cfg)
     result['drc']=drc(pcb,'drc')
+    overlay={}
+    if 'signal_check' in cfg:
+        from signal_check import audit as check_signals
+        result['signals']=check_signals(saved,cfg['signal_check'],overlay)
+        (out/'signals.json').write_text(json.dumps(result['signals'],indent=2,ensure_ascii=False))
     if snapshot_data:
         verify(saved,snapshot_data)
         check_connections(saved,protected,read(out/'drc.json'))
@@ -234,6 +239,9 @@ def main():
         (out/'decoupling.json').write_text(json.dumps(result['decoupling'],indent=2,ensure_ascii=False))
     data=json.dumps(bundle,ensure_ascii=False,allow_nan=False)
     (out/'metrics.json').write_text(data)
+    if overlay:
+        bundle['signal_planes']=overlay
+        data=json.dumps(bundle,ensure_ascii=False,allow_nan=False)
     template=Path(__file__).with_name('report.html').read_text()
     (out/'index.html').write_text(template.replace('/*BOARD*/',data.replace('<','\\u003c')))
     print(out/'index.html', result['drc'], result['issues'])

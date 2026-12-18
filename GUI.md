@@ -377,3 +377,18 @@ Keepouts here constrain component placement. Copper rules are separate. The 2D c
 1. Open a routed board and check its profile, grid and frozen copper file. Enable **Optimize copper**, leave **Routing** off, and click **Run**. Via reduction also runs after routing and for each optimized seed in a race.
 2. In `optimized/report/index.html`, select a changed net in **Vias** and switch between the two views. The table appears when the total drops. See `vias.removed` in `optimized/summary.json` for counts per net.
 3. Review opens, DRC, schematic parity and return paths on changed layers. Full optimization also smooths tracks and can widen four-layer power tracks. Use the [CLI](REFERENCE.md#vias-only) to isolate via reduction.
+
+<a id="signals"></a>
+## Сигналы / Signals
+
+1. Откройте разведённую плату. Нажмите **Сигналы…**. Проверка читает открытый исходник на отдельной копии без расстановки, трассировки и оптимизации. Для проверки результата прошлого запуска откройте его файл платы.
+2. Проверьте предложенные роли цепей. Помощник использует классы Analog, Digital и Bus, списки sensitive, digital и pair сетки, а также имена распространённых интерфейсов и цепей АЦП. Для земли проверьте GND, AGND и DGND. Выберите только нужные заливки. Отдельные земли одного слоя рассматриваются вместе.
+3. **Зазор меньше** задаёт порог между краями дорожек на одном слое. **Просвет от** фильтрует связные участки оси без заливки земли на соседнем слое. Начальные 0,5 мм для обоих полей служат для отбора мест на просмотр. При отсутствии одной группы сигналов доступна проверка земли. Без выбранной земли доступна проверка соседства.
+4. Нажмите **Проверить**. Строка в «Замечаниях» приближает участок. В HTML выберите пару цепей для подсветки чувствительного участка розовым и цифровой цепи голубым. В строке просвета зелёным показана фактическая заливка, жёлтым — дорожка, розовым — участок без заливки. Пометка via означает касание центра переходного отверстия.
+5. Отдельно просмотрите слои без соседней заливки земли. Проверьте слои питания, связь полигонов, антипады и возвратный путь вручную. Эти наблюдения не входят в число ошибок DRC. Настройки сохраняются в profile.json папки запуска.
+
+1. Open a routed board and select **Signals…**. The separate audit works on a copy of the opened source without placement, routing or optimization. To inspect a previous result, open its board file.
+2. Review suggested roles from Analog, Digital and Bus classes, sensitive, digital and pair grid lists, common interface and ADC names. Check GND, AGND and DGND. Select only relevant ground fills. Multiple selected grounds on one layer are treated as a union.
+3. **Clearance below** filters same-layer edge gaps. **Min. opening** filters connected track centreline sections outside adjacent ground fills. Both default to 0.5 mm for screening. A single signal group can be checked against ground alone. Leave ground empty to check proximity only.
+4. Click **Audit** and select a finding to zoom. In HTML, select a pair to see the sensitive section in pink and the digital net in cyan. Select an opening to see actual ground fill in green, the track in yellow and its uncovered section in pink. A via label indicates contact with a via centre.
+5. Review layers without adjacent ground fill separately. Check power planes, polygon connections, antipads and return paths manually. Findings are advisory and do not change DRC counts. The run folder saves settings in profile.json.

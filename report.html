@@ -21,6 +21,7 @@ const data=/*BOARD*/;
 const $=id=>document.getElementById(id),cv=$('map'),g=cv.getContext('2d');
 const safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const entries=Object.entries,number=x=>x==null?'—':x.toFixed(2);
+let signalHit=null;
 let b=data.active,ref=Object.keys(data.fixed).find(r=>data.fixed[r].cable)||Object.keys(b.pairs)[0]||Object.keys(b.parts)[0],side='F',net='',copper=true,zoom=1,cx=0,cy=0,w,h;
 $('title').textContent=data.title;
 const groups=data.highlights||{};
@@ -121,6 +122,32 @@ function draw(){
    text(name,x,y,name===ref?'#ffd267':'#e1eeee',s)
   }
  }
+ if(signalHit && b===data.active && copper && net===signalHit.net){
+  if(signalHit.ref){
+   g.fillStyle='#061324e8';g.fillRect(...b.bounds);
+   for(const rings of data.signal_planes?.[signalHit.ref]||[]){
+    g.beginPath();
+    for(const ring of rings)if(ring.length){
+     g.moveTo(...ring[0]);for(const p of ring.slice(1))g.lineTo(...p);g.closePath()
+    }
+    g.fillStyle='#19776f';g.fill('evenodd')
+   }
+   g.strokeStyle='#ffd463';
+   for(const [n,l,x,y,a,d,t] of b.traces)if(n===net&&l===signalHit.layer){
+    g.lineWidth=t;g.beginPath();g.moveTo(x,y);g.lineTo(a,d);g.stroke()
+   }
+  }
+  g.lineWidth=4/zoom;
+  for(const [a,d] of signalHit.lines){
+   g.strokeStyle='#ff6287';g.beginPath();g.moveTo(...a);g.lineTo(...d);g.stroke()
+  }
+  if(signalHit.neighbor){
+   g.strokeStyle='#50e6fe';
+   for(const [n,l,x,y,a,d] of b.traces)if(n===signalHit.other&&l===signalHit.layer){
+    g.beginPath();g.moveTo(x,y);g.lineTo(a,d);g.stroke()
+   }
+  }
+ }
  const dec=b.decoupling?.[ref];
  if(dec?.trace.length){
   g.strokeStyle='#ff60da';g.lineWidth=3/zoom;
@@ -137,6 +164,7 @@ function draw(){
 }
 function table(cols,rows){return '<table><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.join('')+'</table>'}
 function show(){
+ signalHit=null;
  $('legend').hidden=!$('group').value;
  const f=b.parts[ref],d=b.drc,p=b.pairs[ref],prev=data.base;
  $('totals').innerHTML=(b.verified?'<p class="ok">'+(b.stage?'Первый этап · ':'')+'Проверено закреплённых цепей · '+b.verified+'</p>':'')+'<div class="row"><strong>'+number(b.length)+' мм</strong> · '+b.vias.length+' переходных</div>'+
@@ -154,6 +182,19 @@ function show(){
  (angles?'<small>Лучшее место для каждого допустимого угла, мм<br>'+entries(angles).map(([a,v])=>a+'° · '+number(v)).join('　')+'</small>':'')+
  '<details><summary>Площадки</summary>'+f.pads.map(q=>safe(q[0]+'　'+q[1])).join('<br>')+'</details>':'';
  let html='<h2>Разъёмы и фиксированные детали</h2><div class="row">'+Object.keys({...data.fixed,...data.active.cables}).map(n=>'<button data-id="'+safe(n)+'">'+safe(n)+'</button>').join('')+'</div>';
+ if(b.signals){
+  const r=b.signals;
+  html+='<h2>Сигналы · Signals</h2><p>Земля · '+r.config.ground.map(safe).join(', ')+' · без заливки '+number(r.uncovered_mm)+' / '+number(r.checked_mm)+' мм</p>';
+  html+='<p style="font-size:13px">Выберите строку. <span style="color:#ff7898">Розовый</span> · участок проверки, <span style="color:#50e6fe">голубой</span> · цифровая дорожка, <span style="color:#46c8b5">зелёный</span> · заливка земли.</p>';
+  if(r.missing.length)html+='<p>Нет дорожек · '+r.missing.map(safe).join(', ')+'</p>';
+  for(const [layer,mm] of entries(r.unreferenced))html+='<p>'+safe(layer)+' · нет соседней заливки земли · '+number(mm)+' мм</p>';
+  html+='<details open><summary>Соседство · '+r.near.length+' · &lt; '+r.config.gap_mm+' мм</summary>';
+  html+=r.comparable?table(['Sensitive','Digital','Layer','Gap','mm'],r.near.map((h,i)=>
+    '<tr data-hit="near" data-index="'+i+'"><td>'+safe(h.net)+'</td><td>'+safe(h.other)+'</td><td>'+safe(h.layer)+'</td><td>'+h.gap.toFixed(3)+'</td><td>'+(h.mm<.001?'&lt;0.001':h.mm.toFixed(3))+'</td></tr>')):'<p>Нет двух групп дорожек для сравнения</p>';
+  html+='</details><details open><summary>Просветы · '+r.gaps.length+' · ≥ '+r.config.min_mm+' мм</summary>';
+  html+=table(['Net','Layer','Ground','mm'],r.gaps.map((h,i)=>
+    '<tr data-hit="gaps" data-index="'+i+'"><td>'+safe(h.net)+(h.via?' · via':'')+'</td><td>'+safe(h.layer)+'</td><td>'+safe(h.ref)+'</td><td>'+number(h.mm)+'</td></tr>'))+'</details>';
+ }
  if(prev && prev.vias.length>data.active.vias.length){
   const delta=entries(prev.nets).map(([n,v])=>[n,v[1],data.active.nets[n]?.[1]??0]).filter(([,x,y])=>x!==y);
   html+='<h2>Переходы · Vias · '+prev.vias.length+' → '+data.active.vias.length+'</h2>'+
@@ -181,7 +222,15 @@ function show(){
 }
 function choose(n,focus=true){if(!Object.hasOwn(b.parts,n))return;$('group').value='';ref=n;side=b.parts[n].side;net=b.decoupling?.[n]?.net||b.pairs[n]?.net||'';$('search').value=n;show();if(focus)fit(b.parts[n])}
 function selectNet(n){$('group').value='';net=n;copper=true;show();fit()}
-$('results').onclick=e=>{const segment=e.target.closest('[data-segment]');
+$('results').onclick=e=>{const rowHit=e.target.closest('[data-hit]');
+ if(rowHit){
+  signalHit=b.signals[rowHit.dataset.hit][rowHit.dataset.index];
+  net=signalHit.net;side=signalHit.layer==='B.Cu'?'B':'F';copper=true;$('group').value='';$('nets').value=net;
+  const pts=signalHit.focus||signalHit.lines.flat(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  for(const tr of $('results').querySelectorAll('[data-hit]'))tr.classList.toggle('on',tr===rowHit);
+  fit({box:[Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)+1,Math.max(...ys)+1]});return
+ }
+ const segment=e.target.closest('[data-segment]');
  if(segment){
   const s=b.power[net].segments[segment.dataset.segment],[x,y,a,d]=s.xy;
   side=s.layer==='B.Cu'?'B':'F';copper=true;

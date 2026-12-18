@@ -46,6 +46,8 @@ def preview(src):
                 shutil.copyfile(f,copy.with_suffix(ext))
         b=load(copy)
         data=view(b,{})
+        data['zone_nets']=sorted({z.GetNetname() for z in b.Zones()
+                                  if not z.GetIsRuleArea() and z.GetNetname()})
         data['net_classes']={t.GetNetname():t.GetNetClassName() for t in b.GetTracks()
                              if t.GetClass()=='PCB_TRACK' and t.GetNetname()}
         project=copy.with_suffix('.kicad_pro')
@@ -231,6 +233,10 @@ def execute(root):
             rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
+    if 'signal_check' in spec:
+        if any(spec.get(k) for k in ('repair','edits','place','route','adaptive','race','area','optimize','power_mode')):
+            raise ValueError('Signal audit requires an unchanged source copy')
+        cfg['signal_check']=spec['signal_check']
     power_mode=spec.get('power_mode')
     if power_mode:
         from power import validate

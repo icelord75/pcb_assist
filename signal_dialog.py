@@ -1,0 +1,89 @@
+"""Explicit net roles for the read-only signal check."""
+from PyQt6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,
+    QTableWidget,QTableWidgetItem,QAbstractItemView,QDoubleSpinBox,QLineEdit,QPushButton)
+from signal_check import validate,suggest
+
+
+class SignalDialog(QDialog):
+    def __init__(self,parent,frame,rules,settings):
+        super().__init__(parent)
+        t=parent.t
+        self.setWindowTitle(t('Сигналы · проверка копии','Signals · audit a copy'))
+        self.resize(720,560)
+        box=QVBoxLayout(self)
+        names=dict.fromkeys(frame.get('zone_nets',[]),'—')
+        names.update(frame['net_classes'])
+        cfg=validate(settings) if settings is not None else suggest(names,rules)
+        roles={name:key for key in ('analog','digital','ground') for name in cfg[key]}
+        note=QLabel(t('Проверьте назначение цепей. Для обеих групп сигналов проверяется заливка земли на соседних слоях.',
+                      'Review net roles. Both signal groups are checked against ground fills on adjacent layers.'))
+        note.setWordWrap(True)
+        box.addWidget(note)
+        fields=QHBoxLayout()
+        box.addLayout(fields)
+        self.limits={}
+        for key,title in [('gap_mm',t('Зазор меньше, мм','Clearance below, mm')),
+                          ('min_mm',t('Просвет от, мм','Min. opening, mm'))]:
+            fields.addWidget(QLabel(title))
+            field=QDoubleSpinBox()
+            field.setDecimals(4)
+            field.setRange(.0001 if key=='gap_mm' else 0,10000)
+            field.setSingleStep(.05)
+            field.setValue(cfg[key])
+            fields.addWidget(field)
+            self.limits[key]=field
+        search=QLineEdit()
+        search.setPlaceholderText(t('Поиск · скрытые цепи сохраняют роль','Filter · hidden nets retain their role'))
+        box.addWidget(search)
+        nets=sorted(set(names)|set(roles),key=lambda n:(roles.get(n,'z'),n))
+        table=QTableWidget(len(nets),3)
+        table.setHorizontalHeaderLabels(t(['Цепь','Класс KiCad','Роль'],['Net','KiCad class','Role']))
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setColumnWidth(0,300)
+        table.setColumnWidth(1,145)
+        table.horizontalHeader().setStretchLastSection(True)
+        table.verticalHeader().setDefaultSectionSize(36)
+        table.verticalHeader().hide()
+        box.addWidget(table)
+        self.roles={}
+        for i,n in enumerate(nets):
+            table.setItem(i,0,QTableWidgetItem(n))
+            table.setItem(i,1,QTableWidgetItem(names.get(n,'—')))
+            combo=QComboBox()
+            for key,title in [('', '—'),('analog',t('Чувствительная','Sensitive')),
+                              ('digital',t('Цифровая','Digital')),('ground',t('Земля','Ground'))]:
+                combo.addItem(title,key)
+            combo.setCurrentIndex(combo.findData(roles.get(n,'')))
+            self.roles[n]=combo
+            table.setCellWidget(i,2,combo)
+        def filtering(text):
+            for i,n in enumerate(nets):
+                table.setRowHidden(i,text.casefold() not in n.casefold())
+        search.textChanged.connect(filtering)
+        footer=QHBoxLayout()
+        box.addLayout(footer)
+        summary=QLabel()
+        footer.addWidget(summary)
+        footer.addStretch()
+        self.run=QPushButton(t('Проверить','Audit'))
+        cancel=QPushButton(t('Отмена','Cancel'))
+        for btn in (self.run,cancel):
+            footer.addWidget(btn)
+            btn.setAutoDefault(False)
+        self.run.clicked.connect(self.accept)
+        cancel.clicked.connect(self.reject)
+        def update():
+            a,d,g=[len(self.values()[k]) for k in ('analog','digital','ground')]
+            summary.setText(t(f'Чувств. {a} · Цифр. {d} · Земля {g}',f'Sensitive {a} · Digital {d} · Ground {g}'))
+            self.run.setEnabled(bool((a and d) or ((a or d) and g)))
+        for c in self.roles.values():
+            c.currentIndexChanged.connect(update)
+        update()
+
+    def values(self):
+        result=dict(analog=[],digital=[],ground=[])
+        for n,combo in self.roles.items():
+            if combo.currentData():
+                result[combo.currentData()].append(n)
+        result.update({k:v.value() for k,v in self.limits.items()})
+        return result
