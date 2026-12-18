@@ -1,0 +1,10 @@
+{
+  "origin": [134, 90],
+  "width_mm": 0.1,
+  "gap_mm": 0.2,
+  "via_mm": 0.5,
+  "drill_mm": 0.2,
+  "edge_mm": 0.24,
+  "passes": 350,
+  "offsets": {"U$1.MODE": [-0.78, 0], "U$1.PRGM": [-0.78, 0]}
+}

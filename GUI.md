@@ -1,0 +1,119 @@
+# PCB Assist Desktop · RU / EN
+
+[English](#english) · [Конфигурация](REFERENCE.md) · [Первый проект](GETTING_STARTED.md)
+
+Запуск из корневой папки репозитория
+
+```bash
+python3 -B gui.py
+python3 -B gui.py "/путь к проекту/board.kicad_pcb"
+```
+
+Проверено с Linux, PyQt6 6.10, KiCad 10, Python с pcbnew, kicad-cli и g++ с C++17. Нужна версия PyQt6 с QProcess.UnixProcessFlag.CreateNewSession. Выбор RU/EN вверху сохраняется в настройках Qt. Системные диалоги, исходные сообщения инструментов, имена цепей и существующие HTML-отчёты сохраняют собственный язык.
+
+## Первый запуск
+
+1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/PCB-Assist/runs.
+2. Для своего проекта нажмите «Открыть плату» (Ctrl+O) или перетащите сохранённый файл .kicad_pcb в окно. Сохраните изменения в KiCad до открытия. Перечитайте плату после внешних правок.
+3. В «Файлы и папка…» проверьте автоматически найденные документы. Их можно указать вручную или очистить поле. Для каждого запуска создаётся новый подкаталог в pcb-assist-runs рядом с исходником или в выбранной папке. Используйте доступную для записи папку вне библиотек .pretty.
+4. Выберите этапы. Если снять расстановку и трассировку, помощник проверит копию платы. Контроль KiCad выполняется автоматически. Значение seed задаёт порядок поиска движка.
+5. Колесо меняет масштаб, перетаскивание сдвигает плату. Двойной щелчок возвращает общий вид. Введите обозначение детали и нажмите Enter для центрирования. Подстрока имени цепи подсвечивает её медь. Нижняя сторона показана зеркально. Список замечаний позволяет перейти к координатам объектов. Наведите курсор на строку, чтобы увидеть описание.
+
+<a id="outline"></a>
+## Микрозазоры Edge.Cuts
+
+При открытии сохранённой платы GUI проверяет геометрию на копии. Если зазор можно устранить однозначно, на плате появляются красные метки, а в разделе «Этапы» — включённый флажок **Замкнуть на копии**. Рядом указаны количество и размеры в микрометрах. Координаты каждого исправляемого стыка видны в журнале.
+
+- Порог составляет 0,05 мм включительно (50 мкм). Погрешности округления до 2 нм пропускаются. Для исправления нужны два свободных конца, у которых нет других соседних вершин в пределах допуска. Меняется конец незаблокированного прямого отрезка длиной более 0,10 мм. Из двух подходящих отрезков выбирается более короткий. У дуги сохраняются все точки. В контуре внутри посадочного места блокировка позиции компонента сохраняется, учитывается блокировка самой линии.
+- Замыкание выполняется только при запуске. Помощник проверяет весь контур с вырезами, сохраняет отдельный файл, перечитывает его через KiCad и сравнивает геометрию, позиции, площадки и медь. Если восстановить весь контур безопасно не удалось, размещение и трассировка не продолжаются. Проверьте проблемные места вручную. При отключении исправления для проблемного контура доступен аудит без расстановки и трассировки.
+- В папке запуска остаются исходная копия `input/`, исправленная `corrected/` при выполненном замыкании и журнал `outline.json`. Поле `applied` показывает, применены ли изменения. В `fixes` указаны UUID линий, номер конца (0 — начало, 1 — конец), координаты в нм и расстояния в мм. Перед изготовлением проверьте стыки в KiCad. Предел 0,05 мм относится к разрыву линии, а не к допуску производителя.
+- Для отдельно добавленной `icesio/original/icesio_V2.kicad_pcb` используется `examples/icesio-grid2.json`, если рядом отсутствует grid2.json. Это даёт смещения MODE и PRGM. При переносе платы в другую папку укажите настройки сетки вручную. Для повторения опыта откройте оригинал, оставьте «Замкнуть на копии», включите «Трассировка» и «Переразвести копию».
+
+## Входы и ограничения
+
+- Для расстановки нужен profile.json с правилами place и плата без дорожек. Запертые и уже стоящие на плате компоненты защищены. Выносите предназначенные для размещения детали за контур на копии. При отключении поворотов сохраняется исходный разрешённый угол, обмены групп отключаются.
+- Проверка выходов выполняется при расстановке. Приоритет имеет поле escape в профиле. Если поля нет, используются выбранные настройки сетки. Для согласованной проверки задавайте одинаковые правила. Отклонённые позиции отмечаются в журнале. В итоговом списке они помечены ↷ и относятся к пробным координатам.
+- На двух слоях работает grid2.py. Параметры берутся из grid2.json. Для платы с существующими дорожками нужно явно выбрать «Переразвести копию». С защищённой медью эта операция недоступна.
+- На четырёх слоях работает grid.py. Нужна зона GND на In1.Cu. Проверьте grid.json и ограничения в справочнике. Для чистой платы partial должен быть пустым. Если есть незакреплённые дорожки или переходные, включите «Трассировка» и «Переразвести копию». Исходник сохраняется в input/. В stage/ остаётся закреплённая медь. Для полностью защищённых цепей нужен critical.json, для частично защищённых — partial в grid.json. Если зона из routing.json уже есть на указанном слое для той же цепи, GUI использует её без дублирования.
+- Для проверенного файла Pro v0.6 при отсутствии локального grid.json автоматически выбирается examples/pro-v06-grid.json по SHA-256 платы. После изменения платы проверьте привязки U1 и выберите настройки вручную.
+- Если файл сетки не выбран, для трассировки используются параметры из escape при наличии, иначе стандартные значения движка. На четырёх слоях без конфигурации классы цепей пусты. Правила движка могут отличаться от ограничений фабрики и KiCad. Не пропускайте аудит. Freerouting, генераторы проектов и ручное редактирование профилей остаются отдельными инструментами.
+
+## Как читать результат
+
+GUI показывает снимки после проходов. На быстрых платах промежуточные кадры могут проскочить между обновлениями. График показывает конфликтующие точки сетки, под ним указано число затронутых цепей. Число проходов делится на установленный предел. Это не оценка оставшегося времени. Статистика справа относится ко всей текущей плате, даже когда в центре выбран вид «До».
+
+Во время поиска видна пробная медь. Процент после трассировки основан на числе обрывов до и после этапа. Если исходного отчёта нет, процент показывается только при нуле обрывов. Даже 100% могут сопровождаться ошибками DRC. Контуры площадок берутся из KiCad отдельно для каждого слоя. Продолговатые сверления показаны с учётом поворота. В режиме «Все слои» нижние площадки полупрозрачны. В окне показана полная форма площадки, включая выступ за кромку платы. Заливки зон не отображаются. Старые автономные HTML-отчёты сохраняют прежний рисунок. Чтобы обновить вид, откройте плату заново и запустите только проверку. Для проверки используйте KiCad.
+
+«Остановить» прерывает группу процессов текущего задания. Копия и журнал остаются для диагностики. Файл live.paths предназначен для просмотра, он может содержать конфликты. Открывайте готовую плату через «Открыть в KiCad». HTML-отчёт сравнивает вход и выход соответствующего этапа, в самом окне «До» показывает исходную плату. Каталог запуска содержит job.json, input/, run.log и в зависимости от этапов placement/ и route/. При сбое загляните в route/passes.log.
+
+<a id="english"></a>
+## English
+
+When you open a board, the GUI checks Edge.Cuts and marks repairable gaps in red. **Close gaps on copy** is enabled by default when the entire outline can be repaired. The limit is 0.05 mm (50 µm) inclusive. Only unambiguous endpoint pairs with a movable straight segment longer than 0.10 mm qualify. Arcs and footprint positions stay fixed. Locked lines do not move. The worker reopens the corrected board in KiCad, verifies geometry and copper, and records the changes in `outline.json`. The original snapshot remains in `input/`. The verified copy is in `corrected/`. If the outline cannot be repaired or you disable the checkbox, run an audit only or fix the outline manually. Review the adjusted edges before fabrication.
+
+Run `python3 -B gui.py` from the repository root. Use the RU/EN selector in the top right. The UI remembers your choice. Tool diagnostics, generated reports and native dialogs retain their own language.
+
+1. Try the demo first. Enable Placement, Rotations, Pad escape check and Routing, then press Run. The demo writes to ~/PCB-Assist/runs.
+2. Open a saved .kicad_pcb with Ctrl+O or drop it onto the window. Use Files and folder to select the profile, grid configuration and output directory. Each run creates a new folder. Turn off both Placement and Routing for a KiCad audit only.
+3. Placement needs a profile with place rules. Locked and on-board parts stay fixed. Move parts intended for placement outside the outline on an unrouted copy. The escape check uses the profile's escape field first, then the grid file. Rejected candidates appear as ↷ entries.
+4. Two-layer boards use grid2.json. Reroute copy requires unlocked copper. For four layers, enable Routing and Reroute copy to replace unlocked tracks and vias. The input/ snapshot stays intact. The stage/ copy retains locked tracks and vias. Use a GND plane on In1.Cu, critical.json for fully frozen nets and grid.json partial for partially locked nets. Existing zones matching the routing.json net and layer are reused. The verified Pro v0.6 file selects examples/pro-v06-grid.json by SHA-256 when no local grid.json exists. Recheck U1 connections after editing the board. Verify grid rules against KiCad and your fabricator.
+5. Zoom with the wheel, drag to pan, double-click to fit. Search a reference and press Enter to centre it. Select a finding to locate it. Bottom view is mirrored. The conflict graph counts grid collisions per pass. Live copper is provisional. Stop terminates this run and keeps the logs.
+6. Compare Before and After, open the audited copy in KiCad, or open the HTML report. Zero open connections does not imply a clean DRC. Pad outlines follow their actual copper layers. Slots retain their dimensions and rotation. Re-run an audit to refresh older HTML reports. Inspect filled zones in KiCad.
+
+## Оптимизация меди на четырёх слоях
+
+1. Откройте плату с проложенными дорожками. Проверьте выбор profile.json и critical.json, если проект их использует. Для платы из папки route/ ранее сохранённого запуска выберите профиль из корня запуска и critical.json из stage/ вручную, если они не подставились.
+2. Включите «Оптимизация меди». Оставьте «Трассировка» выключенной для работы с готовой разводкой. Чтобы сначала получить новую разводку, включите «Трассировка», при необходимости «Переразвести копию», затем укажите seed. Для сравнения с опытом Pro v0.6 используйте 42.
+3. Откройте optimized/report/index.html. «До» в этом отчёте показывает вход оптимизатора после трассировки, «После» — результат. В главном окне «До» всегда показывает исходник. Итоговая плата и drc.json лежат в optimized/report/. Остальные рабочие каталоги могут содержать отвергнутые варианты.
+4. В optimized/summary.json смотрите число отрезков, переходов, длину и power_mm — суммарную длину незакреплённых дорожек класса Power по ширинам в мм. short считает незакреплённые отрезки длиной до 0,15 мм включительно. accepted указывает принятый вариант.
+
+Помощник пробует прямые линии и обходы с поворотом 45°, проверяет возможность убрать одиночные и парные смены слоя на сигнальных цепях, затем повторяет выпрямление. Для класса Power ширина берётся из track_width соседнего .kicad_pro. После первого выпрямления помощник сдвигает повороты в пределах участка без увеличения длины. Короткое окончание можно сместить внутри площадки или незакреплённого перехода с сохранением контакта. Площадки и отверстия не двигаются. Шаг подбора ширины — 0,05 мм. В узких местах сохраняется проходящая ширина, исходные дорожки не сужаются. Зафиксированная медь остаётся на месте. Для CLI можно повторять --power-class с названиями нужных классов вместо Power.
+
+Для длинных отрезков помощник отдельно проверяет участки от 0,25 мм по большей оси. Смежные участки одинаковой ширины объединяются, в точках ответвлений могут сохраняться стыки. Поэтому увеличение числа прямолинейных сегментов не обязательно означает дополнительные повороты. В summary.json этап bends отвечает за повороты, terminals — за окончания, width — за непрерывные отрезки, necks — за локальные расширения, precise — за итоговую проверку увеличения ширины в KiCad. Поле accepted указывает последний принятый этап.
+
+В optimized/power.csv перечислены незакреплённые участки ниже целевой ширины, их координаты и препятствия, обнаруженные при пробном расширении. Координаты и размеры указаны в мм, разделитель — точка с запятой. Пробные расширения идут пакетами до восьми шагов, поэтому в список могут попасть соседние дорожки, которые расширялись одновременно. Пустое поле не гарантирует свободный проход. Зафиксированная медь исключена из этой статистики. Эта проверка не рассчитывает падение напряжения и нагрев.
+
+После каждого этапа проверяются заливки, связность, DRC, расстановка и фиксация. Если есть схема, проверяется соответствие ей. Цепи с новыми нарушениями исключаются из попытки. После пяти неудачных попыток сохраняется последний прошедший проверку вариант. Проверяйте узкие места питания, возвратные пути и согласование отдельно. Оптимизатор рассчитан на прямолинейные отрезки сеточного движка и сквозные переходы.
+
+В grid.json параметр via_limit задаёт желаемый максимум всех переходных отверстий, включая закреплённые. Для основной Pro v0.6 это 328. При отсутствии параметра повторная трассировка берёт число переходов исходной платы, если оно ненулевое. Превышение отмечается в GUI и HTML, результат сохраняется для проверки. Это отдельный критерий качества. Оптимизатор не добавляет переходных отверстий.
+
+Пример для готового запуска из каталога pcb_assist
+
+```bash
+python3 -B optimize.py "$RUN/route/p13live-pro.kicad_pcb" "$RUN/optimized-cli" \
+  --profile "$RUN/profile.json" --frozen "$RUN/stage/critical.json"
+```
+
+## Four-layer copper optimization
+
+Enable **Optimize copper** alone on a routed board, or together with **Routing** to refine a new route. Check profile.json and critical.json in the file selector. For a previous route/ output, select the run profile and stage/critical.json if needed. Review optimized/report/index.html for the immediate before/after comparison and optimized/report/ for the final board and DRC. Other folders may contain rejected trials.
+
+The optimizer shortens straight and 45° paths, removes eligible signal layer changes, and widens unlocked Power tracks towards the KiCad class width in 0.05 mm steps where clearances permit. Inspect remaining necks in optimized/summary.json. Each stage refills zones and checks DRC, connectivity, locked copper, footprints and schematic parity when available. The optional grid.json via_limit counts locked vias too. Exceeding it flags the result for review. The optimizer never increases the via count.
+
+
+The bends and terminals stages adjust corners and shorten exits inside pads or unlocked vias without moving them. Longer power tracks can use different widths along a straight line. The precise stage probes extra 0.05 mm increments in KiCad, up to eight passes. Read the final accepted stage in summary.json. The semicolon-separated power.csv lists unlocked below-target segments, coordinates in mm and obstacles seen in batch trials. These include possible interactions between simultaneous expansions. Check current capacity separately.
+
+## Повторный поиск и ход оптимизации
+
+На двух и четырёх слоях помощник начинает с seed, выбранного в окне. После последнего прохода с конфликтами он автоматически пробует ещё до двух разных значений. На четырёх слоях берутся первые два отличающихся от начального из 42, 7, 62. На двух — из 7, 42, 61. При остановке, ошибках сборки, геометрии, недоступном выводе и замечаниях аудита повторов нет. График сбрасывается при смене seed. Папки failed-N-seed-S сохраняют журналы и последний пробный кадр. Итог остаётся в route/, использованный seed — в route-seed.json. Этот файл фиксирует завершение трассировки даже при замечаниях аудита.
+
+При успешном завершении без ошибок, обрывов, нарушений профиля, расхождений со схемой и превышения via_limit GUI запоминает seed в локальных настройках по полному пути платы. Предупреждение о библиотечном посадочном месте этому не мешает. При следующем открытии можно вручную изменить значение. Перенесённая копия получает собственную настройку.
+
+Для оптимизации показываются номер и название текущего этапа из 11. Полоса отражает завершённые этапы. Время этапов различается. На плате отображается последняя принятая геометрия. На этапе smooth помощник ищет пары противоположных поворотов на расстоянии до 0,8 мм, включая дорожки без коротких отрезков. В summary.json поле teeth считает такие пары на незакреплённых участках между ответвлениями, переходами и изменениями ширины. Сравнивайте terminals и smooth до расширения питания. Это геометрическая оценка, в неё могут попадать необходимые обходы.
+
+## Automatic seed retries and progress
+
+Both routers try up to three distinct seeds only after reaching the pass limit with unresolved conflicts. The first seed comes from the window. Fallback pools are 42, 7, 62 for four layers and 7, 42, 61 for two. Prior attempts stay in failed-N-seed-S folders. route-seed.json records the completed routing attempt. The GUI remembers the last successful seed for each absolute board path after final checks, including the via budget. You can override it before starting. Failed or cancelled runs do not replace the saved value.
+
+During optimization the window displays the current stage out of 11 and the last accepted copper. The progress bar counts completed stages. Compare terminals and smooth in summary.json. The teeth metric counts consecutive opposite turns up to 0.8 mm apart within unlocked chains. Some turns are required to avoid obstacles.
+
+## Оптимизация меди на двух слоях
+
+- Чтобы сгладить готовую разводку, откройте файл из route/ и включите только «Оптимизация меди». Для новой трассировки включите также «Трассировка». На уже разведённой плате для замены дорожек нужна галочка «Переразвести копию».
+- Шесть этапов включают входной DRC, выпрямление, перенос поворотов, упрощение выходов с площадок, устранение зубцов и итоговый DRC. Ширины и переходные отверстия сохраняются. Параметры зазоров берутся из grid2.json и правил платы. Отчёт с переключателем «До / После» находится в optimized/report/index.html.
+- При обрывах или нарушениях профиля оптимизация не запускается. Исходные замечания DRC и расхождения со схемой видны в отчёте. Новые нарушения отклоняются. Для полигонов маски посадочных мест с solder_mask_bridge KiCad может менять пары объектов между проверками. Помощник защищает медь в прямоугольнике полигона с запасом 0,35 мм, сверяет геометрию заливки внутри прямоугольника и общее число таких замечаний. У остальных замечаний сверяются конкретные объекты и позиции.
+- 100% показывает связность. Статус «Есть замечания» требует проверки до производства. На iCESIO отдельно проверьте F.Mask у U$1 и соответствие схемы. Для запуска через командную строку передайте optimize.py параметр --grid2 с путём к grid2.json, а также --profile и --frozen. Промежуточные варианты могут содержать нарушения. Используйте только проверенный результат из optimized/report/.
+
+## Two-layer copper optimization
+
+Select **Optimize copper** alone to smooth an already routed board, or combine it with **Routing** and optionally **Reroute copy**. Six stages preserve track widths and via positions. Review optimized/report/index.html and the DRC results. Open connections and profile violations block optimization. Existing findings remain visible. New violations cause rollback. For footprint mask polygons with unstable DRC pair selection, the optimizer protects nearby copper and checks local fill geometry and the grouped violation count. A 100% connectivity score does not certify a clean DRC.

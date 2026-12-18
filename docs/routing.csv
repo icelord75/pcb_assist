@@ -1,0 +1,9 @@
+name,engine,start,opens,closed_percent,errors,warnings,parity,length,vias,seconds
+ice-pcbassist,pcb_assist,111,0,100.0,224,73,236,975.99,95,270
+ice-free,Freerouting 2.6.0,111,30,72.97,233,73,236,681.99,62,285
+ice-fast,FastRoute 0.2.0,111,33,70.27,231,73,236,823.74,60,540
+ice-krt,KiCadRoutingTools 0.24.18,111,19,82.88,339,94,236,970.35,158,660
+pro-pcbassist,pcb_assist,320,0,100.0,0,0,0,2800.13,319,515
+pro-free-one,Freerouting 2.6.0,320,68,78.75,18,0,0,1625.55,178,186
+pro-fast,FastRoute 0.2.0,320,28,91.25,199,0,0,2556.36,238,541
+pro-krt,KiCadRoutingTools 0.24.18,320,300,6.25,0,50,0,798.69,42,660

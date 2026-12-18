@@ -1,0 +1,72 @@
+{
+  "via_limit": 328,
+  "origin": [
+    -19,
+    -48
+  ],
+  "power": [
+    "GND",
+    "+3V3",
+    "+3V3A",
+    "+5V_SENS",
+    "+1V1",
+    "+B_IN",
+    "+5V_ECU",
+    "VIN",
+    "VBUS",
+    "/BUCK_SW",
+    "/VREG_LX"
+  ],
+  "digital": [
+    "/SD_SCK",
+    "/SD_CS",
+    "/SD_MOSI",
+    "/SD_MISO",
+    "/SD_DAT1",
+    "/SD_DAT2",
+    "/QSPI_SCLK",
+    "/BUZZER_G",
+    "/I2C_SCL"
+  ],
+  "sensitive": [
+    "/KNOCK_ADC",
+    "/KNOCK_OUT",
+    "/KS_EXT_N",
+    "/KS_EXT_P",
+    "/KS_N",
+    "/KS_N_AC",
+    "/KS_P",
+    "/KS_P_AC",
+    "/KS_STOCK",
+    "/OPA_N",
+    "/OPA_P",
+    "/VMID",
+    "/VMID_RAW"
+  ],
+  "pair": [
+    "/USB_DP",
+    "/USB_DM",
+    "/RP_DP",
+    "/RP_DM"
+  ],
+  "partial": [
+    "+1V1",
+    "GND"
+  ],
+  "mounts": [
+    "J2.MP",
+    "J5.MP"
+  ],
+  "connected": [
+    "U1.81",
+    "U1.62",
+    "U1.10",
+    "U1.32",
+    "U1.51",
+    "U1.65"
+  ],
+  "start": [
+    "U",
+    "L2"
+  ]
+}

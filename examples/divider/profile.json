@@ -1,0 +1,21 @@
+{
+  "title": "Делитель • 20 × 14 мм",
+  "step": 0.1,
+  "gap": 0.2,
+  "fixed": {
+    "J1": {
+      "xy": [102, 54], "side": "F", "angle": 0,
+      "pins": {"1": "/VIN", "2": "/RET"}
+    }
+  },
+  "place": {
+    "C1": {
+      "side": "F", "pair": ["1", "J1", "1"],
+      "area": [104.1, 50.5, 109, 62],
+      "angles": [0, 90, 180, 270], "max_mm": 4
+    }
+  },
+  "watch": ["/VIN", "/MID", "/RET"],
+  "highlights": {"Вход": ["/VIN", "/RET"]},
+  "no_smd_drill": true
+}

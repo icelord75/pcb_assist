@@ -1,0 +1,11 @@
+board,name,rotations,side_changes,outside,bbox_pairs,errors,warnings,parity,mst_mm,cap_mean_mm,cap_exceeded,pad_changes,seconds
+iCESIO V2,Контроль,24,0,0,3,226,73,236,683.69,1.66,0,0,—
+iCESIO V2,pcb_assist,26,0,0,0,226,104,236,698.02,3.13,0,0,0.94
+iCESIO V2,KiCadRoutingTools · 5k,26,0,3,14,270,89,236,922.32,6.25,0,0,100.59
+iCESIO V2,Vulcan’s Trials,24,2,29,0,235,36,239,1826.82,16.58,2,10,27.87
+P13Live Pro v0.6,Контроль,119,0,0,7,0,0,0,2422.56,1.45,0,0,—
+P13Live Pro v0.6,pcb_assist · опыт 2,115,0,0,0,0,37,0,2303.24,1.78,0,0,11.42
+P13Live Pro v0.6,pcb_assist · опыт 1,115,0,0,0,0,37,0,2303.83,2.12,2,0,12.12
+P13Live Pro v0.6,KiCadRoutingTools · 25k,89,0,0,7,28,29,0,2859.66,8.51,18,0,118.83
+P13Live Pro v0.6,KiCadRoutingTools · 5k,103,0,0,5,31,25,0,3656.47,13.44,26,0,42.97
+P13Live Pro v0.6,Vulcan’s Trials,76,2,0,62,315,162,110,4395.08,18.65,32,55,50.81

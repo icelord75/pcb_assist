@@ -1,0 +1,10 @@
+{
+  "power": ["GND", "+3V3"],
+  "digital": ["/SD_SCK"],
+  "sensitive": ["/KNOCK_ADC"],
+  "pair": ["/USB_DP", "/USB_DM"],
+  "mounts": ["J2.MP"],
+  "start": ["U"],
+  "partial": [],
+  "connected": []
+}

@@ -1,0 +1,68 @@
+# PCB Assist
+
+**English** · [Русский](README.ru.md) · [Desktop guide](GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md)
+
+PCB Assist is a local placement and routing tool for **KiCad 10 on Linux**. Open a board, choose the stages to run, and compare the result with the original. Each run gets its own directory with a KiCad project copy, DRC findings and an offline HTML report.
+
+![PCB Assist in English showing the routed four-layer P13Live Pro v0.6](docs/screenshots/pro-en.png)
+
+*P13Live Pro v0.6, zoomed in. The desktop is auditing a saved four-layer result. The seed field controls the next search.*
+
+## Try it
+
+Use a Python interpreter that can import KiCad’s `pcbnew` bindings. The desktop uses PyQt6 with `QProcess.UnixProcessFlag.CreateNewSession` (tested with PyQt6 6.10). The built-in routers need g++ with C++17. Java is only needed for the optional Freerouting workflow.
+
+```bash
+git clone https://github.com/icelord75/pcb_assist.git
+cd pcb_assist
+kicad-cli version
+python3 -c 'import pcbnew, PyQt6.QtWidgets'
+g++ --version
+python3 -B gui.py
+```
+
+The desktop opens a voltage divider with a rounded outline and a cutout. Select **EN** or **RU**, leave placement and rotation enabled, enable pad escape checks and routing, then click **Run**. Use the mouse wheel to zoom, drag to pan and double-click to fit. The language switch covers the desktop controls. KiCad messages and parts of the reports retain their own language.
+
+For a headless two-layer run from the repository root, use a fresh output directory.
+
+```bash
+python3 -B grid2.py examples/divider/divider.kicad_pcb runs/divider --seed 7
+```
+
+Open `runs/divider/report/index.html` in a browser. For your own board, start with a saved project and keep the matching schematic, project settings, rules and libraries together. Review external library paths and hierarchical sheets separately.
+
+## What it does
+
+- **Placement.** Keep connectors and other fixed parts in place. Specify movable parts, candidate angles, admissible areas and proximity targets in a JSON profile. Probe pad escape paths before committing to a position.
+- **Routing.** Grid 2 routes both copper layers including ground. Grid 4 expects a ground plane on In1.Cu and routes on F.Cu, In2.Cu and B.Cu. Both use a 0.05 mm grid and derive the work area from Edge.Cuts, including arcs and cutouts.
+- **Review.** Inspect live routing passes, compare before and after, and check opens, DRC and schematic parity. Temporary routing frames may still contain conflicts. Validate power paths, return currents, matching, clearances and mechanics before fabrication.
+- **Experimental CLI.** Protect shared contact windows and try a local clearance repair with a via budget. [Commands and limitations](docs/DETOUR.md).
+
+## How did other routers do?
+
+These are **individual fixed-placement runs** on two boards. Each cell shows **remaining opens / total DRC errors** after zone refill. Schematic discrepancies are counted separately. The inputs started with 111 and 320 opens respectively.
+
+| Router | iCESIO V2 · 2 layers | P13Live Pro v0.6 · 4 layers |
+|---|---:|---:|
+| PCB Assist | **0 / 224** | **0 / 0** |
+| Freerouting 2.6.0 | 30 / 233 | 68 / 18 |
+| FastRoute 0.2.0 | 33 / 231 | 28 / 199 |
+| KiCadRoutingTools 0.24.18 · intermediate files | 19 / 339 | 300 / 0 |
+
+iCESIO already had 226 DRC errors and 236 schematic discrepancies. Pro started with zero DRC errors. PCB Assist had project-specific routing hints. The runs had different time limits, and only one Freerouting pass on Pro produced a usable output. **Zero opens alone does not establish fabrication readiness.** See the [conditions, placement comparison and caveats](docs/BENCHMARKS.md) and [routing data](docs/routing.csv).
+
+## A separate experiment on iCESIO
+
+![English desktop auditing the iCESIO V2 board with 98 vias and two edge clearance findings](docs/screenshots/icesio-en.png)
+
+A later run used a corrected project and protected the LCD and keypad contact windows. With seed 7, smoothing left one new clearance error near a mounting hole. The experimental CLI rerouted SCL through the opposite side, used one extra via and finished with **98 vias, 0 opens and 0 schematic discrepancies**. Both original edge clearance errors and one footprint library warning remain. The screenshot shows this later audit.
+
+The repository includes [small teaching boards](examples/). The two benchmark designs are shown in screenshots only. The [Russian reference](REFERENCE.md) covers the JSON fields and the [walkthrough](GETTING_STARTED.md) covers a complete KiCad project.
+
+## Tests
+
+```bash
+python3 -B -m pytest -q -rs -p no:cacheprovider
+```
+
+Several tests use the standard KiCad footprint libraries. Tests requiring external board fixtures skip when those files are absent.

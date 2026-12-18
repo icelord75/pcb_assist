@@ -1,0 +1,278 @@
+"""Isolate KiCad and child commands from the Qt event loop. Run only on snapshots."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+import sys
+
+import pcbnew as k
+from assist import snapshot, view
+from outline_repair import inspect_edges, corrected_copy
+
+HERE = Path(__file__).resolve().parent
+
+
+def read(path):
+    return json.loads(Path(path).read_text()) if path else {}
+
+
+def save(path,data):
+    with path.open('x') as f:
+        json.dump(data,f,ensure_ascii=False,indent=2)
+
+
+def event(name, **data):
+    print('@pcb '+json.dumps(dict(event=name,**data)),flush=True)
+
+
+def load(pcb):
+    b=k.LoadBoard(str(pcb))
+    if not b:
+        raise ValueError('KiCad: invalid board')
+    return b
+
+
+def preview(src):
+    # Even project sidecars produced by KiCad must stay off the user's project.
+    with TemporaryDirectory(prefix='pcb-assist-read-') as temp:
+        copy=Path(temp)/src.name
+        for ext in ('.kicad_pcb','.kicad_pro','.kicad_dru'):
+            f=src.with_suffix(ext)
+            if f.is_file():
+                shutil.copyfile(f,copy.with_suffix(ext))
+        b=load(copy)
+        data=view(b,{})
+        data['sha256']=hashlib.sha256(copy.read_bytes()).hexdigest()
+        data['edges']=inspect_edges(b)
+    data['layers']=b.GetCopperLayerCount()
+    data['locked']=sum(t.IsLocked() for t in b.GetTracks())
+    data['net_count']=len({p[1] for v in data['parts'].values() for p in v['pads'] if p[1]})
+    event('preview',data=data)
+
+
+def via_limit(rules,count,reroute):
+    limit=rules.get('via_limit',count if count and reroute else None)
+    if limit is not None and (type(limit) is not int or limit<0):
+        raise ValueError('via_limit must be a non-negative integer')
+    return limit
+
+
+def seed_order(first,layers):
+    pool=(42,7,62) if layers==4 else (7,42,61)
+    return list(dict.fromkeys((first,*pool)))[:3]
+
+
+def exhausted(folder,limit):
+    log=folder/'passes.log'
+    if not log.is_file() or (folder/'paths').exists():
+        return False
+    lines=log.read_text(errors='replace').splitlines()
+    row=lines[-1].split() if lines else []
+    return (len(row)>=3 and row[0]==str(limit-1) and
+            all(x.isdecimal() and int(x)>0 for x in row[1:3]))
+
+
+def execute(root):
+    spec=read(root/'job.json')
+    optimize=spec.get('optimize',False)
+    source=Path(spec['board'])
+    inputs=root/'input'
+    inputs.mkdir()
+    pcb=snapshot(source,inputs)
+    if spec.get('sha256') and hashlib.sha256(pcb.read_bytes()).hexdigest()!=spec['sha256']:
+        raise ValueError('Board changed since preview. Reopen the project.')
+    for pattern in ('*.kicad_sym','*.kicad_wks'):
+        for f in source.parent.glob(pattern):
+            if not (inputs/f.name).exists():
+                shutil.copy2(f,inputs/f.name)
+    b=load(pcb)
+    scan=inspect_edges(b)
+    scan['applied']=False
+    if spec.get('repair') and scan['status']=='ready':
+        if spec.get('fixes')!=scan['fixes']:
+            raise ValueError('Edge.Cuts changed. Reopen the board.')
+        previous=view(b,{})
+        folder=root/'corrected'
+        shutil.copytree(inputs,folder,ignore=shutil.ignore_patterns(pcb.name),symlinks=True)
+        pcb=folder/pcb.name
+        b=corrected_copy(b,scan,pcb)
+        after=view(b,{})
+        for key in ('parts','traces','vias','via_sizes','pad_shapes'):
+            if previous[key]!=after[key]:
+                raise ValueError('KiCad round trip changed '+key)
+        scan['applied']=True
+        event('corrected',rings=after['contours'],count=len(scan['fixes']))
+    save(root/'outline.json',scan)
+    if not scan['applied'] and scan['status']!='ok' and (spec['place'] or spec['route'] or optimize):
+        raise ValueError('Edge.Cuts: check the open ends or enable repair on a copy')
+    layers=b.GetCopperLayerCount()
+    cfg=read(spec['profile'])
+    rules=read(spec['grid']) if spec['route'] or spec['escape'] or optimize else {}
+    if not isinstance(cfg,dict) or not isinstance(rules,dict):
+        raise ValueError('Expected JSON objects for profile and grid')
+    if layers!=spec['layers']:
+        raise ValueError('Board changed. Reopen the project.')
+    if spec['place'] and spec['route'] and cfg.get('no_vias'):
+        raise ValueError('Grid does not support no_vias keepouts')
+    if spec['place']:
+        if 'place' not in cfg:
+            raise ValueError('profile.json: missing place')
+        if not spec['rotate']:
+            for ref,rule in cfg['place'].items():
+                fp=b.FindFootprintByReference(ref)
+                if not fp:
+                    raise ValueError('Missing footprint '+ref)
+                angle=fp.GetOrientationDegrees()%360
+                if angle not in [a%360 for a in rule.get('angles',[0,90,180,270])]:
+                    raise ValueError(f'{ref}: current angle forbidden by profile')
+                rule['angles']=[angle]
+            cfg['groups']=[]
+        if spec['escape']:
+            cfg.setdefault('escape',rules)
+        else:
+            cfg.pop('escape',None)
+    if not spec['grid'] and isinstance(cfg.get('escape'),dict):
+        rules=cfg['escape']
+    if layers==4 and (spec['route'] or optimize):
+        count=sum(t.GetClass()=='PCB_VIA' for t in b.GetTracks())
+        limit=via_limit(rules,count,spec.get('reroute',False))
+        if limit is not None:
+            cfg['via_limit']=limit
+    if layers==2 and optimize:
+        cfg['no_smd_drill']=True
+    profile=root/'profile.json'
+    save(profile,cfg)
+    grid=root/('grid2.json' if layers==2 else 'grid.json')
+    if spec['route'] and layers==4:
+        from freeze import capture,verify
+        from grid import export
+        from io import StringIO
+        for key in 'power digital sensitive pair partial mounts connected start'.split():
+            rules.setdefault(key,[])
+        frozen=read(spec['critical']) if spec['critical'] else capture(b,[])
+        from reroute4 import prepare, verify_locks, existing_pour
+        reroute=spec.get('reroute',False)
+        if reroute and spec['place']:
+            raise ValueError('Rerouting requires fixed placement')
+        locks=prepare(b,rules,frozen,reroute)
+        routing=read(spec['routing'])
+        reuse='pour' in routing and existing_pour(b,routing['pour'])
+        if reroute:
+            before=view(b,{})
+            folder=root/'stage'
+            shutil.copytree(pcb.parent,folder,ignore=shutil.ignore_patterns(pcb.name),symlinks=True)
+            pcb=folder/pcb.name
+            for zone in b.Zones():
+                zone.UnFill()
+            k.SaveBoard(str(pcb),b,True)
+            b=load(pcb)
+            verify(b,frozen)
+            verify_locks(b,locks)
+            after=view(b,{})
+            if before['parts']!=after['parts'] or before['pad_shapes']!=after['pad_shapes']:
+                raise ValueError('Footprints changed on stage copy')
+            save(root/'locked.json',locks)
+            event('retained',count=len(locks),reuse=reuse,
+                  copper={key:after[key] for key in ('traces','vias','via_sizes','length')})
+    save(grid,rules)
+    env=dict(os.environ,PYTHONUNBUFFERED='1',PCB_ASSIST_EVENTS='1')
+    env.pop('PCB_ASSIST_FRAME',None)
+
+    def command(script,args,report,limit=None):
+        result=subprocess.run([sys.executable,'-u','-B',HERE/script,*args],env=env,
+                              stderr=subprocess.PIPE if limit else None)
+        status=result.returncode
+        if limit and result.stderr:
+            message=result.stderr.decode(errors='replace')
+            if (status==1 and 'Routing failed (1)' in message
+                    and exhausted(report.parent,limit)):
+                (report.parent/'failure.log').write_text(message)
+                return None
+            print(message,file=sys.stderr,flush=True)
+        if not (report/'metrics.json').exists():
+            raise RuntimeError(f'{script} exit {status}, no audit')
+        m=read(report/'metrics.json')['active']
+        if status not in (0,2):
+            raise RuntimeError(f'{script} exit {status}')
+        return m
+
+    if spec['place'] or not (spec['route'] or optimize):
+        out=root/'placement'
+        event('place' if spec['place'] else 'audit')
+        data=command('assist.py',[pcb,out,'--profile',profile]+(['--place'] if spec['place'] else []),out)
+        pcb=out/pcb.name
+        for f in inputs.glob('*.kicad_sym'):
+            if not (out/f.name).exists():
+                shutil.copy2(f,out/f.name)
+        event('snapshot',folder='placement')
+        if spec['route'] and data['issues']:
+            raise ValueError('Placement: '+str(data['issues'][:4]))
+        report=out
+    if spec['route']:
+        out=root/'route'
+        report=out/'report'
+        args=[pcb,out,'--seed',str(spec['seed'])]
+        if layers==2:
+            script='grid2.py'
+            args+=['--profile',profile,'--config',grid]
+            if spec['reroute']:
+                args+=['--reroute']
+        elif layers==4:
+            script='grid.py'
+            export(load(pcb),rules,StringIO())
+            for key,value in [('grid',rules),('profile',cfg),('critical',frozen),('routing',routing)]:
+                save(pcb.parent/(key+'.json'),value)
+            if reuse or 'pour' not in routing:
+                args+=['--no-pour']
+        else:
+            raise ValueError('Only 2 or 4 layers supported')
+        limit=rules.get('passes',350) if layers==2 else 550
+        seeds=seed_order(spec['seed'],layers)
+        for attempt,seed in enumerate(seeds,1):
+            args[3]=str(seed)
+            env['PCB_ASSIST_FRAME']=str(root/'live.paths')
+            event('route',limit=limit,seed=seed,attempt=attempt,total=len(seeds))
+            data=command(script,args,report,limit)
+            if data is not None:
+                save(root/'route-seed.json',dict(seed=seed,attempt=attempt))
+                break
+            if attempt==len(seeds):
+                raise ValueError(f'Pass limit reached for seeds {seeds}. See route/passes.log')
+            failed=root/f'failed-{attempt}-seed-{seed}'
+            out.rename(failed)
+            live=root/'live.paths'
+            if live.exists():
+                live.rename(failed/live.name)
+        pcb=out/pcb.name
+    if optimize and spec['route'] and (data['issues'] or data['drc']['opens'] or
+            (layers==4 and (data['drc']['errors'] or data['drc']['parity']))):
+        event('done',folder=str(report.relative_to(root)),pcb=str(pcb.relative_to(root)))
+        return
+    if optimize:
+        if layers not in (2,4):
+            raise ValueError('Optimization requires two or four layers')
+        from freeze import capture
+        protected=root/'protected.json'
+        save(protected,frozen if spec['route'] and layers==4 else
+             (read(spec['critical']) if spec['critical'] else capture(b,[])))
+        out=root/'optimized'
+        report=out/'report'
+        args=[pcb,out,'--profile',profile,'--frozen',protected]
+        if layers==2:
+            args+=['--grid2',grid]
+            event('optimize',stages=['baseline','straight','bends','terminals','smooth','final'])
+        else:
+            event('optimize')
+        command('optimize.py',args,report)
+        pcb=report/pcb.name
+    event('done',folder=str(report.relative_to(root)),pcb=str(pcb.relative_to(root)))
+
+
+if __name__=='__main__':
+    if sys.argv[1]=='preview':
+        preview(Path(sys.argv[2]))
+    elif sys.argv[1]=='run':
+        execute(Path(sys.argv[2]))
