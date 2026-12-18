@@ -8,7 +8,7 @@
 ![Linux](https://img.shields.io/badge/Platform-Linux-555555)
 ![RU / EN](https://img.shields.io/badge/Language-RU%20%2F%20EN-6758A5)
 
-**English** · [Русский](README.ru.md) · [Desktop guide](GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md)
+**English** · [Русский](README.ru.md) · [Desktop guide](GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md) · [Roadmap](ROADMAP.md)
 
 PCB Assist is a local placement and routing tool for **KiCad 10 on Linux**. Open a board, choose the stages to run, and compare the result with the original. Each run gets its own directory with a KiCad project copy, DRC findings and an offline HTML report.
 

@@ -1,0 +1,120 @@
+# PCB Assist · План развития / Roadmap
+
+[Русский README](README.ru.md) · [English README](README.md)
+
+65 предложений в шести разделах. У каждого пункта один номер и общий статус для обоих языков. Некоторые функции уже доступны частично или через CLI. Отметка ✓ означает, что описанный сценарий реализован и проверен.
+
+65 proposals in six sections. Each item has one ID and a shared status across both languages. Some features are already available in part or through the CLI. A ✓ means the described workflow has been implemented and verified.
+
+**Сложность / Complexity**　🟢 Низкая / Low · 🟡 Средняя / Medium · 🔴 Высокая / High
+
+## Первые десять задач / First ten priorities
+
+Предлагаемый порядок работы / Suggested implementation order
+
+[2](#item-2) → [3](#item-3) → [1](#item-1) → [21](#item-21) → [22](#item-22) → [10](#item-10) → [19](#item-19) → [20](#item-20) → [29](#item-29) → [54](#item-54)
+
+## 1. Интерфейс / Desktop interface
+
+| № | Готово / Done | Русский | English | Сложность / Complexity |
+|---:|:---:|---|---|:---:|
+| <a id="item-1"></a>1 | ☐ | Настраивать проект в GUI без ручной правки JSON | Edit project settings in the GUI without editing JSON by hand | 🟡 |
+| <a id="item-2"></a>2 | ☐ | Фиксировать компоненты щелчком мыши | Lock components with a click | 🟢 |
+| <a id="item-3"></a>3 | ☐ | Перетаскивать и поворачивать компоненты мышью | Drag and rotate components with the mouse | 🟡 |
+| <a id="item-4"></a>4 | ☐ | Рисовать запрещённые области на плате | Draw keepout areas on the board | 🟡 |
+| <a id="item-5"></a>5 | ☐ | Подсвечивать цепь по щелчку на дорожке или площадке | Click a track or pad to highlight its net | 🟢 |
+| <a id="item-6"></a>6 | ☐ | Показывать историю проектов и последних запусков | Show project history and recent runs | 🟢 |
+| <a id="item-7"></a>7 | ☐ | Сохранять и загружать профили настроек | Save and load settings profiles | 🟢 |
+| <a id="item-8"></a>8 | ☐ | Очищать временные файлы из интерфейса | Clean up temporary files from the GUI | 🟢 |
+| <a id="item-9"></a>9 | ☐ | Переключать светлую и тёмную темы | Switch between light and dark themes | 🟢 |
+| <a id="item-10"></a>10 | ☐ | Добавить в GUI защиту контактных окон и автоматический обход препятствий из CLI | Bring contact window protection and automatic detours from the CLI to the GUI | 🟡 |
+
+## 2. Автоматическая расстановка / Automatic placement
+
+| № | Готово / Done | Русский | English | Сложность / Complexity |
+|---:|:---:|---|---|:---:|
+| <a id="item-11"></a>11 | ☐ | Распознавать назначение компонентов по схеме | Infer component roles from the schematic | 🔴 |
+| <a id="item-12"></a>12 | ☐ | Группировать компоненты по функциональным узлам | Group components into functional blocks | 🔴 |
+| <a id="item-13"></a>13 | ☐ | Сопоставлять развязывающие конденсаторы с выводами питания | Match decoupling capacitors to supply pins | 🟡 |
+| <a id="item-14"></a>14 | ☐ | Автоматически ориентировать разъёмы к краю платы | Automatically orient connectors toward the board edge | 🟡 |
+| <a id="item-15"></a>15 | ☐ | Резервировать место для кабелей и подключения разъёмов | Reserve clearance for cables and connector mating | 🟡 |
+| <a id="item-16"></a>16 | ☐ | Подбирать сторону установки каждого компонента | Choose the mounting side for each component | 🔴 |
+| <a id="item-17"></a>17 | ☐ | Показывать тепловую карту плотности размещения | Display a placement density heatmap | 🟡 |
+| <a id="item-18"></a>18 | ☐ | Прогнозировать загруженность каналов трассировки | Predict routing congestion | 🔴 |
+| <a id="item-19"></a>19 | ☐ | Пробовать трассировку сложных участков во время расстановки | Trial-route difficult areas during placement | 🔴 |
+| <a id="item-20"></a>20 | ☐ | Сдвигать мешающие компоненты при неудачной трассировке и повторять попытку | Move obstructing components and retry failed routes | 🔴 |
+
+## 3. Трассировка / Routing
+
+| № | Готово / Done | Русский | English | Сложность / Complexity |
+|---:|:---:|---|---|:---:|
+| <a id="item-21"></a>21 | ☐ | Сравнивать результаты нескольких seed и выбирать лучший вариант | Compare runs across multiple seeds and select the best result | 🟡 |
+| <a id="item-22"></a>22 | ☐ | Запускать варианты трассировки параллельно на нескольких ядрах CPU | Run routing attempts in parallel across CPU cores | 🟡 |
+| <a id="item-23"></a>23 | ☐ | Автоматически сокращать число переходных отверстий | Automatically reduce the via count | 🔴 |
+| <a id="item-24"></a>24 | ☐ | Убирать лишние изгибы и выпрямлять дорожки | Smooth unnecessary bends and straighten tracks | 🟡 |
+| <a id="item-25"></a>25 | ☐ | Расширять силовые дорожки там, где позволяют зазоры | Widen power tracks where clearance permits | 🟡 |
+| <a id="item-26"></a>26 | ☐ | Трассировать обе линии дифференциальной пары совместно | Route differential pairs as coupled traces | 🔴 |
+| <a id="item-27"></a>27 | ☐ | Выравнивать длины дорожек | Match trace lengths | 🔴 |
+| <a id="item-28"></a>28 | ☐ | Автоматически расставлять переходные отверстия для сшивки земли | Automatically place ground stitching vias | 🟡 |
+| <a id="item-29"></a>29 | ☐ | Переразводить только выделенную область | Reroute a selected area | 🔴 |
+| <a id="item-30"></a>30 | ☐ | Улучшать готовую разводку с сохранением удачных участков | Improve an existing layout while preserving good routes | 🔴 |
+| <a id="item-31"></a>31 | ☐ | Учитывать приоритеты групп цепей при трассировке | Route net groups in priority order | 🟡 |
+| <a id="item-32"></a>32 | ☐ | Поддержать шести- и восьмислойные платы | Support six- and eight-layer boards | 🔴 |
+| <a id="item-33"></a>33 | ☐ | Автоматически подбирать параметры сетки | Automatically tune routing grid settings | 🟡 |
+| <a id="item-34"></a>34 | ☐ | Приостанавливать расчёт, сохранять состояние и продолжать позже | Pause routing, save progress and resume later | 🟡 |
+
+## 4. Инженерный анализ / Engineering analysis
+
+| № | Готово / Done | Русский | English | Сложность / Complexity |
+|---:|:---:|---|---|:---:|
+| <a id="item-35"></a>35 | ☐ | Строить тепловую карту токовой нагрузки | Map current loading across the board | 🔴 |
+| <a id="item-36"></a>36 | ☐ | Рассчитывать падение напряжения на дорожках | Calculate voltage drop along tracks | 🟡 |
+| <a id="item-37"></a>37 | ☐ | Находить узкие места в цепях питания | Find power distribution bottlenecks | 🟡 |
+| <a id="item-38"></a>38 | ☐ | Проверять пути возвратного тока | Check return current paths | 🔴 |
+| <a id="item-39"></a>39 | ☐ | Находить цифровые дорожки рядом с чувствительными аналоговыми цепями | Flag digital tracks near sensitive analog nets | 🟡 |
+| <a id="item-40"></a>40 | ☐ | Оценивать размещение развязывающих конденсаторов по длине пути по меди | Evaluate decoupling capacitor placement using routed copper length | 🟡 |
+| <a id="item-41"></a>41 | ☐ | Проверять размещение и разводку кварцевых генераторов | Check crystal oscillator placement and routing | 🟡 |
+| <a id="item-42"></a>42 | ☐ | Встроить калькулятор импеданса в интерфейс | Integrate an impedance calculator into the GUI | 🟡 |
+| <a id="item-43"></a>43 | ☐ | Находить разрывы опорной земли под сигнальными линиями | Detect ground plane discontinuities beneath signal tracks | 🔴 |
+| <a id="item-44"></a>44 | ☐ | Оценивать риск перекрёстных помех на параллельных участках | Assess crosstalk risk along parallel traces | 🔴 |
+| <a id="item-45"></a>45 | ☐ | Проверять токовые контуры импульсных преобразователей | Check switching converter current loops | 🔴 |
+| <a id="item-46"></a>46 | ☐ | Проверять число и расположение земляных переходных отверстий | Review ground via count and placement | 🟡 |
+
+## 5. Подготовка к производству / Manufacturing preparation
+
+| № | Готово / Done | Русский | English | Сложность / Complexity |
+|---:|:---:|---|---|:---:|
+| <a id="item-47"></a>47 | ☐ | Добавить профили Резонита, PCBWay и JLCPCB | Add fabrication profiles for Rezonit, PCBWay and JLCPCB | 🟡 |
+| <a id="item-48"></a>48 | ☐ | Редактировать стек платы графически | Edit the board stackup visually | 🟡 |
+| <a id="item-49"></a>49 | ☐ | Проверять технологичность платы (DFM) | Run design for manufacturability checks (DFM) | 🔴 |
+| <a id="item-50"></a>50 | ☐ | Проверять доступ к компонентам для ручной пайки | Check component accessibility for hand soldering | 🟡 |
+| <a id="item-51"></a>51 | ☐ | Автоматически формировать Gerber и файлы сверловки | Generate Gerber and drill files automatically | 🟢 |
+| <a id="item-52"></a>52 | ☐ | Формировать перечень компонентов и координаты установки (BOM и Pick & Place) | Generate a bill of materials and pick-and-place files | 🟡 |
+| <a id="item-53"></a>53 | ☐ | Проверять комплектность и согласованность производственных файлов | Check fabrication files for completeness and consistency | 🟡 |
+| <a id="item-54"></a>54 | ☐ | Экспортировать проект в помощник по пайке | Export the project to the soldering assistant | 🟢 |
+| <a id="item-55"></a>55 | ☐ | Создавать сборочный чертёж в PDF | Generate a PDF assembly drawing | 🟡 |
+
+## 6. Визуализация и интеграция / Visualization and integration
+
+| № | Готово / Done | Русский | English | Сложность / Complexity |
+|---:|:---:|---|---|:---:|
+| <a id="item-56"></a>56 | ☐ | Встроить 3D-просмотр платы | Add a built-in 3D board viewer | 🔴 |
+| <a id="item-57"></a>57 | ☐ | Проверять столкновения компонентов между собой и с корпусом | Check for collisions between components and with the enclosure | 🔴 |
+| <a id="item-58"></a>58 | ☐ | Визуально сравнивать две произвольные разводки | Visually compare any two layouts | 🟡 |
+| <a id="item-59"></a>59 | ☐ | Показывать расстановку компонентов в движении | Animate component placement | 🟡 |
+| <a id="item-60"></a>60 | ☐ | Показывать карту конфликтов трассировки в реальном времени | Display a live routing conflict map | 🟡 |
+| <a id="item-61"></a>61 | ☐ | Запускать PCB Assist из KiCad через плагин | Launch PCB Assist from a KiCad plugin | 🟡 |
+| <a id="item-62"></a>62 | ☐ | Устанавливать помощник одной командой | Install PCB Assist with a single command | 🟡 |
+| <a id="item-63"></a>63 | ☐ | Добавить поддержку Windows | Support Windows | 🔴 |
+| <a id="item-64"></a>64 | ☐ | Автоматически проверять наличие обновлений | Check for updates automatically | 🟢 |
+| <a id="item-65"></a>65 | ☐ | Встроить демонстрационные проекты в GUI | Include demo projects in the GUI | 🟢 |
+
+## Проверка результатов / Validation
+
+- **iCESIO, 2 слоя.** Проверять связность и защиту контактных окон. Сравнивать число переходных с результатом в 98 отверстий на той же входной плате.
+- **Pro v0.6, 4 слоя.** Проверять закреплённую медь, доступ к разъёмам, опорную землю USB и зазоры цепей детонации. Сравнивать результаты для одной ревизии и одного набора правил.
+- **Выбор варианта.** Сначала проверять связность, сохранность защищённых участков, новые нарушения DRC и расхождения со схемой. Среди прошедших проверку вариантов сравнивать длину, число переходных и изгибов. Указывать исходные данные и допущения инженерных расчётов.
+
+- **iCESIO, two layers.** Check connectivity and contact window protection. Compare via count against the 98-via result on the same input board.
+- **Pro v0.6, four layers.** Check locked copper, connector access, the USB ground reference and knock-sensor clearances. Compare runs using the same revision and rules.
+- **Selection.** Check connectivity, protected geometry, new DRC violations and schematic discrepancies first. Compare track length, via count and bends among candidates that pass. Document inputs and assumptions for engineering calculations.
