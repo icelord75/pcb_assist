@@ -2,6 +2,7 @@
 """Local PCB Assist desktop. KiCad is loaded only by gui_worker.py."""
 import copy
 from manual import draft, pose
+from net_pick import candidates as net_hits, pad_path
 import hashlib
 from datetime import datetime
 import json
@@ -111,6 +112,11 @@ class Board(QWidget):
         self.data=None
         self.layer='*'
         self.find=''
+        self.exact=''
+        self.press=None
+        self.diff=None
+        self.offset=(0.,0.)
+        self.pair=None
         self.hot=''
         self.mark=[]
         self.zoom=1.
@@ -122,17 +128,27 @@ class Board(QWidget):
         self.setMinimumSize(320,215)
         self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
 
+    def sync_view(self):
+        if self.pair:
+            self.pair.zoom=self.zoom
+            self.pair.pan=QPointF(self.pan)
+            self.pair.update()
+        self.update()
+
     def fit(self):
         self.zoom=1.
         self.pan=QPointF()
-        self.update()
+        self.sync_view()
 
     def transform(self):
         x,y,w,h=self.app.base['bounds']
         margin=146 if hasattr(self,'editor') else 50
         self.scale=min((self.width()-margin)/max(.01,w),(self.height()-margin)/max(.01,h))*self.zoom
         self.sign=-1 if self.layer=='B.Cu' else 1
-        self.mid=QPointF(x+w/2,y+h/2)
+        if self.pair:
+            self.scale=min((min(self.width(),self.pair.width())-margin)/max(.01,w),
+                           (min(self.height(),self.pair.height())-margin)/max(.01,h))*self.zoom
+        self.mid=QPointF(x+w/2+self.offset[0],y+h/2+self.offset[1])
         self.center=QPointF(self.width()/2,self.height()/2)+self.pan
 
     def model(self,pt):
@@ -145,14 +161,14 @@ class Board(QWidget):
             delta=pt-QPointF(self.width()/2,self.height()/2)
             self.pan=delta-(delta-self.pan)*(z/self.zoom)
         self.zoom=z
-        self.update()
+        self.sync_view()
 
     def focus(self,x,y):
         if self.data:
             self.zoom=4
             self.transform()
             self.pan=QPointF((self.mid.x()-x)*self.sign,self.mid.y()-y)*self.scale
-            self.update()
+            self.sync_view()
 
     def wheelEvent(self,e):
         self.magnify(1.18**(e.angleDelta().y()/120),e.position())
@@ -253,7 +269,25 @@ class Board(QWidget):
             self.app.region=coords
         self.update()
 
+    def pick(self,e):
+        self.transform()
+        pt=self.model(e.position())
+        hits=net_hits(self.data,self.layer,pt.x(),pt.y(),self.scale)
+        if len(hits)>1:
+            menu=QMenu(self)
+            for net,where in hits.items():
+                menu.addAction((net+'  ·  '+where).replace('&','&&')).setData(net)
+            action=menu.exec(e.globalPosition().toPoint())
+            menu.deleteLater()
+            if action is None:
+                return
+            name=action.data()
+        else:
+            name=next(iter(hits),'')
+        self.app.select_net(name)
+
     def mousePressEvent(self,e):
+        self.press=None
         if hasattr(self,'editor'):
             self.transform()
             if e.button()==Qt.MouseButton.RightButton:
@@ -264,6 +298,11 @@ class Board(QWidget):
                 self.anchor=self.model(e.position())
             else:
                 self.drag=e.position()
+            return
+        if self.pair:
+            self.drag=e.position()
+            if e.button()==Qt.MouseButton.LeftButton:
+                self.press=e.position()
             return
         if self.app.zone.isChecked() and not self.app.proc and self.data:
             if e.button()==Qt.MouseButton.RightButton:
@@ -297,6 +336,9 @@ class Board(QWidget):
                 self.moving=(ref,self.model(e.position()),self.data['parts'][ref]['xy'])
                 self.setCursor(Qt.CursorShape.SizeAllCursor)
                 return
+        if (e.button()==Qt.MouseButton.LeftButton and not self.app.edit.isChecked()
+                and not self.app.zone.isChecked() and self.data):
+            self.press=e.position()
         self.drag=e.position()
         self.setCursor(Qt.CursorShape.ClosedHandCursor)
 
@@ -320,8 +362,12 @@ class Board(QWidget):
         if self.moving and e.button()==Qt.MouseButton.LeftButton:
             self.move_part(e.position())
             self.moving=None
+        click=self.press is not None and (e.position()-self.press).manhattanLength()<4
+        self.press=None
         self.drag=None
         self.unsetCursor()
+        if click and self.data and e.button()==Qt.MouseButton.LeftButton:
+            self.pick(e)
 
     def mouseDoubleClickEvent(self,e):
         self.fit()
@@ -332,9 +378,12 @@ class Board(QWidget):
         elif self.moving:
             self.move_part(e.position())
         elif self.drag is not None:
+            if self.press is not None and (e.position()-self.press).manhattanLength()<4:
+                return
+            self.press=None
             self.pan+=e.position()-self.drag
             self.drag=e.position()
-            self.update()
+            self.sync_view()
         elif self.data:
             self.transform()
             a=self.model(e.position())
@@ -378,21 +427,34 @@ class Board(QWidget):
                 p.drawLine(QPointF(*a),QPointF(*b))
         p.setBrush(Qt.BrushStyle.NoBrush)
         query=self.find.upper()
-        for index,(net,layer,x,y,u,v,w) in enumerate(d['traces']):
+        def matches(name):
+            return name==self.exact if self.exact else bool(query and query in name.upper())
+        changed=self.diff is not None
+        traces=enumerate(d['traces'])
+        if self.exact:
+            traces=sorted(traces,key=lambda item:item[1][0]==self.exact)
+        for index,(net,layer,x,y,u,v,w) in traces:
             if self.layer not in ('*',layer):
                 continue
             col=QColor(COLORS.get(layer,'#c59aff'))
             if self.app.region and d is self.app.base and index in self.app.region_colors:
                 col=QColor(self.app.region_colors[index])
-            if query:
-                col=QColor('#fff070' if query in net.upper() else '#304c50')
+            if changed:
+                col=QColor('#466469')
+            if query or self.exact:
+                col=QColor('#fff070' if matches(net) else '#284547')
             p.setPen(QPen(col,max(.7/s,w),Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
             p.drawLine(QPointF(x,y),QPointF(u,v))
+        if changed:
+            for net,layer,x,y,u,v,w in self.diff['traces']:
+                if self.layer in ('*',layer) and (not self.exact or matches(net)):
+                    p.setPen(QPen(QColor(self.tint),max(1.6/s,w),Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
+                    p.drawLine(QPointF(x,y),QPointF(u,v))
         labels=[]
         holes=[]
         for ref,c in d['parts'].items():
             visible=self.layer in ('*',c['side']+'.Cu')
-            hit=ref==self.hot or (query and query==ref.upper())
+            hit=not self.exact and (ref==self.hot or (query and query==ref.upper()))
             x,y,r,b=c['box']
             if visible:
                 p.setPen(QPen(QColor('#ffe480' if hit else '#648f90'),(2 if hit else 1)/s))
@@ -415,22 +477,17 @@ class Board(QWidget):
                         continue
                 elif not (visible or hole):
                     continue
-                selected=hit or (query and query in net.upper())
+                selected=hit or matches(net)
                 col=QColor('#ffee77' if selected else '#efba71' if num=='1' else
                            '#8bbce7' if layer=='B.Cu' else '#a6c6bc')
+                if not selected and (self.exact or changed):
+                    col=QColor('#426266')
                 if self.layer=='*' and layer=='B.Cu' and not selected and not hole:
                     col.setAlpha(150)
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(col)
                 if geom is not None:
-                    path=QPainterPath()
-                    for ring in layers[layer]:
-                        if ring:
-                            path.moveTo(*ring[0])
-                            for pt in ring[1:]:
-                                path.lineTo(*pt)
-                            path.closeSubpath()
-                    p.drawPath(path)
+                    p.drawPath(pad_path(layers[layer]))
                 else:
                     p.save()
                     p.translate(a,t)
@@ -440,10 +497,18 @@ class Board(QWidget):
         p.setPen(Qt.PenStyle.NoPen)
         sizes=d.get('via_sizes',[])
         for idx,(net,x,y) in enumerate(d['vias']):
+            if self.layer!='*' and d.get('via_layers') and idx<len(d['via_layers']) and self.layer not in d['via_layers'][idx]:
+                continue
             diameter,drill=sizes[idx] if idx<len(sizes) else (.45,.20)
             color='#f5d58a'
             if self.app.region and d is self.app.base:
                 color=self.app.via_colors.get(idx,color)
+            if changed:
+                color='#597579'
+            if query or self.exact:
+                color='#fff070' if matches(net) else '#304c50'
+            if changed and idx in self.diff['vias'] and (not self.exact or matches(net)):
+                color=self.tint
             p.setBrush(QColor(color))
             p.drawEllipse(QPointF(x,y),diameter/2,diameter/2)
             holes.append((x,y,0,drill,drill))
@@ -462,7 +527,7 @@ class Board(QWidget):
             p.drawEllipse(QPointF(x,y),10/s,10/s)
         for a,b in self.mark:
             p.drawEllipse(QPointF(a,b),max(.38,8/s),max(.38,8/s))
-        if self.app.edit.isChecked():
+        if not self.pair and self.app.edit.isChecked():
             for ref,c in d['parts'].items():
                 if self.layer not in ('*',c['side']+'.Cu'):
                     continue
@@ -635,6 +700,7 @@ class Window(QWidget):
         self.language.setCurrentText(self.lang)
         self.language.currentTextChanged.connect(self.switch)
         top.addWidget(self.language)
+        self.compare_btn=self.button(top,'Сравнить…','Compare…',self.compare_layouts)
         self.open_btn=self.button(top,'＋  Открыть плату','＋  Open board',self.choose)
         main=row(outer)
         main.setSpacing(10)
@@ -957,6 +1023,7 @@ class Window(QWidget):
         ready=idle and bool(self.base)
         copper=bool(self.base and (self.base['traces'] or self.base['vias']))
         self.open_btn.setEnabled(idle)
+        self.compare_btn.setEnabled(ready)
         self.config_btn.setEnabled(ready)
         self.rules_btn.setEnabled(ready and self.layers in (2,4))
         self.rules_btn.setText(self.t('Настройки','Settings')+(' •' if self.rule_set else ''))
@@ -1081,7 +1148,18 @@ class Window(QWidget):
         self.canvas.layer=self.side.currentData() or '*'
         self.canvas.update()
 
+    def compare_layouts(self):
+        from layout_dialog import Comparison
+        Comparison(self,Board,HOME).exec()
+
+    def select_net(self,name):
+        self.search.setText(name)
+        self.canvas.exact=name
+        self.canvas.hot=''
+        self.canvas.update()
+
     def search_change(self,text):
+        self.canvas.exact=''
         self.canvas.find=text.strip()
         self.canvas.update()
 

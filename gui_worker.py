@@ -46,6 +46,27 @@ def preview(src):
                 shutil.copyfile(f,copy.with_suffix(ext))
         b=load(copy)
         data=view(b,{})
+        data['stack']=[b.GetLayerName(l) for l in b.GetEnabledLayers().CuStack()]
+        from layout_diff import arc_points
+        paths=[]
+        locked=[]
+        spans=[]
+        data['has_arcs']=False
+        for t in b.GetTracks():
+            if t.GetClass()=='PCB_VIA':
+                spans.append([b.GetLayerName(l) for l in b.GetEnabledLayers().CuStack() if t.IsOnLayer(l)])
+                continue
+            points=[tuple(k.ToMM(t.GetStart())),tuple(k.ToMM(t.GetEnd()))]
+            if t.GetClass()=='PCB_ARC':
+                data['has_arcs']=True
+                points=arc_points(points[0],tuple(k.ToMM(t.GetMid())),points[1],tuple(k.ToMM(t.GetCenter())))
+            for a,c in zip(points,points[1:]):
+                if t.IsLocked():
+                    locked.append(len(paths))
+                paths.append([t.GetNetname(),b.GetLayerName(t.GetLayer()),*a,*c,k.ToMM(t.GetWidth())])
+        data['traces']=paths
+        if any(span!=data['stack'] for span in spans):
+            data['via_layers']=spans
         data['zone_nets']=sorted({z.GetNetname() for z in b.Zones()
                                   if not z.GetIsRuleArea() and z.GetNetname()})
         data['net_classes']={t.GetNetname():t.GetNetClassName() for t in b.GetTracks()
@@ -54,8 +75,7 @@ def preview(src):
         if project.exists():
             data['class_widths']={c['name']:c.get('track_width',0)
                 for c in read(project).get('net_settings',{}).get('classes',[])}
-        data['area_locks']=[i for i,t in enumerate(
-            t for t in b.GetTracks() if t.GetClass()!='PCB_VIA') if t.IsLocked()]
+        data['area_locks']=locked
         data['via_locks']=[i for i,t in enumerate(
             t for t in b.GetTracks() if t.GetClass()=='PCB_VIA') if t.IsLocked()]
         if b.GetCopperLayerCount()==2:

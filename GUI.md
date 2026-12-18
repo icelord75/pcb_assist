@@ -392,3 +392,26 @@ Keepouts here constrain component placement. Copper rules are separate. The 2D c
 3. **Clearance below** filters same-layer edge gaps. **Min. opening** filters connected track centreline sections outside adjacent ground fills. Both default to 0.5 mm for screening. A single signal group can be checked against ground alone. Leave ground empty to check proximity only.
 4. Click **Audit** and select a finding to zoom. In HTML, select a pair to see the sensitive section in pink and the digital net in cyan. Select an opening to see actual ground fill in green, the track in yellow and its uncovered section in pink. A via label indicates contact with a via centre.
 5. Review layers without adjacent ground fill separately. Check power planes, polygon connections, antipads and return paths manually. Findings are advisory and do not change DRC counts. The run folder saves settings in profile.json.
+
+<a id="layout-comparison"></a>
+## Выбор цепи и сравнение разводок / Net selection and layout comparison
+
+### Русский
+
+1. В обычном режиме просмотра щёлкните левой кнопкой по дорожке, площадке или переходному отверстию. Жёлтым выделится цепь с точным именем. При наложении разных цепей выберите нужную в меню. Учитываются видимый слой и зеркальный вид снизу.
+2. Щелчок в пустом месте снимает выделение. В основном окне можно также очистить поле поиска. Ручной ввод по-прежнему ищет по части имени. При перетаскивании сдвигается вид. В режимах правки и выделения области кнопки мыши сохраняют свои функции.
+3. Откройте плату и нажмите **Сравнить…**. Слева появится открытый исходник A без черновых правок. Справа автоматически откроется сохранённый результат B текущего запуска, если он есть. Кнопки A и B позволяют независимо выбрать любые два файла .kicad_pcb. Полные пути показаны во всплывающих подсказках.
+4. Слой, выбор цепи, масштаб колесом, перетаскивание и **Вписать** общие для обеих панелей. В начале списка стоят изменённые цепи с отметкой Δ. Для сравнения при разных началах координат включите **Совместить контуры**. Совмещаются верхние левые углы габаритов без поворота и растяжения. Если габариты изменились, проверьте совмещение по общим деталям.
+5. В режиме **Отличия** коралловым отмечено присутствующее только в A, бирюзовым — только в B. Общие дорожки серые, выбранная цепь жёлтая. Снимите флажок для обычных цветов слоёв. В заголовках указана длина дорожек и число переходов по всем слоям для всей платы либо выбранной цепи. «Только A/B» показывает длину несовпадающих участков и число несовпадающих переходов на соответствующей стороне.
+
+Сравниваются имя цепи, слой, ширина и осевая геометрия дорожек, а также цепь, положение, диаметр, сверление и слои переходов. Координаты округляются до нанометра. Разбивка прямой на сегменты и направление обхода не влияют на результат. Дуги в предпросмотре разбиваются на хорды с отклонением до 0,001 мм. Изменение ширины учитывается с обеих сторон. Заливки, площадки и детали не входят в счётчики различий. Сравнение не запускает DRC и не сохраняет платы.
+
+### English
+
+1. In the normal viewer, left-click a track, pad or via to highlight its exact net in yellow. Choose from a menu when nets overlap. Hit testing respects the visible layer and mirrored bottom view.
+2. Click empty space to clear the selection. You can also clear the main search field. Typing still searches by substring. Drag to pan. Editing and area selection keep their original mouse controls.
+3. Open a board and choose **Compare…**. A shows the opened source without draft edits. B loads the saved result of the current run when available. Use the A and B buttons to load any two .kicad_pcb files independently. Hover over a button for the full path.
+4. Layer, selected net, wheel zoom, panning and **Fit** are synchronized. Changed nets appear first with a Δ. Use **Align bounds** for different coordinate origins. It matches the top left of each bounding box without rotation or scaling. Check alignment against shared footprints if the dimensions changed.
+5. With **Differences** on, coral indicates A only and mint indicates B only. Common tracks are grey and the selected net is yellow. Turn differences off for layer colours. Headers show track length and via count across all layers for the board or selected net. Only A/B measures unmatched length and via count on each side.
+
+The comparison uses track net, layer, width and centreline geometry, plus via net, position, diameter, drill and layer span. Coordinates are rounded to nanometres. Splitting straight tracks and reversing endpoints have no effect. Preview arcs use chords with up to 0.001 mm deviation. Width changes count on both sides. Fills, pads and components are excluded from the difference totals. Comparison does not run DRC or save boards.

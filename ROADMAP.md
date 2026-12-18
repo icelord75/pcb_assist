@@ -24,6 +24,16 @@
 | 4 | [23](#item-23) | Сокращение числа переходных отверстий | Reduce via count | Pro v0.6, iCESIO |
 | 5 | [39](#item-39) → [43](#item-43) | Соседство аналоговых и цифровых цепей, разрывы опорной земли | Analog and digital proximity, ground plane discontinuities | Pro v0.6 |
 
+## Третья десятка / Third set of ten priorities
+
+| Этап / Stage | Задачи / Items | Цель | Goal | Проверка / Validation |
+|---:|---|---|---|---|
+| 1 | [5](#item-5) → [58](#item-58) | Выбор цепи мышью и визуальное сравнение двух разводок | Pick a net and visually compare two layouts | iCESIO, Pro v0.6 |
+| 2 | [24](#item-24) → [30](#item-30) | Убирать лишние изгибы и локально улучшать готовую разводку | Remove excess bends and refine routed boards locally | iCESIO, Pro v0.6 |
+| 3 | [44](#item-44) → [31](#item-31) | Оценивать риск перекрёстных помех и учитывать приоритеты цепей | Assess crosstalk risk and route by net group priority | Pro v0.6, iCESIO |
+| 4 | [38](#item-38) → [46](#item-46) → [28](#item-28) | Проверять возвратные пути и земляные переходы, добавлять сшивку земли | Review return paths and ground vias, add ground stitching | Pro v0.6, iCESIO |
+| 5 | [26](#item-26) | Совместно трассировать линии дифференциальных пар | Route differential pairs together | Pro v0.6 USB |
+
 ## 1. Интерфейс / Desktop interface
 
 | № | Готово / Done | Русский | English | Сложность / Complexity |
@@ -32,7 +42,7 @@
 | <a id="item-2"></a>2 | ✓ | Фиксировать компоненты щелчком мыши | Lock components with a click | 🟢 |
 | <a id="item-3"></a>3 | ✓ | Перетаскивать и поворачивать компоненты мышью | Drag and rotate components with the mouse | 🟡 |
 | <a id="item-4"></a>4 | ✓ | Рисовать запрещённые области на плате | Draw keepout areas on the board | 🟡 |
-| <a id="item-5"></a>5 | ☐ | Подсвечивать цепь по щелчку на дорожке или площадке | Click a track or pad to highlight its net | 🟢 |
+| <a id="item-5"></a>5 | ✓ | Подсвечивать цепь по щелчку на дорожке или площадке | Click a track or pad to highlight its net | 🟢 |
 | <a id="item-6"></a>6 | ☐ | Показывать историю проектов и последних запусков | Show project history and recent runs | 🟢 |
 | <a id="item-7"></a>7 | ☐ | Сохранять и загружать профили настроек | Save and load settings profiles | 🟢 |
 | <a id="item-8"></a>8 | ☐ | Очищать временные файлы из интерфейса | Clean up temporary files from the GUI | 🟢 |
@@ -110,7 +120,7 @@
 |---:|:---:|---|---|:---:|
 | <a id="item-56"></a>56 | ☐ | Встроить 3D-просмотр платы | Add a built-in 3D board viewer | 🔴 |
 | <a id="item-57"></a>57 | ☐ | Проверять столкновения компонентов между собой и с корпусом | Check for collisions between components and with the enclosure | 🔴 |
-| <a id="item-58"></a>58 | ☐ | Визуально сравнивать две произвольные разводки | Visually compare any two layouts | 🟡 |
+| <a id="item-58"></a>58 | ✓ | Визуально сравнивать две произвольные разводки | Visually compare any two layouts | 🟡 |
 | <a id="item-59"></a>59 | ☐ | Показывать расстановку компонентов в движении | Animate component placement | 🟡 |
 | <a id="item-60"></a>60 | ☐ | Показывать карту конфликтов трассировки в реальном времени | Display a live routing conflict map | 🟡 |
 | <a id="item-61"></a>61 | ☐ | Запускать PCB Assist из KiCad через плагин | Launch PCB Assist from a KiCad plugin | 🟡 |
