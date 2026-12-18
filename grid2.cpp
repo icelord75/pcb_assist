@@ -2,6 +2,7 @@
 // Keep the same path format as the two-layer prototype: F=0, B=2, via=3.
 #include <bits/stdc++.h>
 #include "grid_outline.h"
+#include "area.h"
 using namespace field;
 using namespace std;
 constexpr double pitch=.05, eps=1e-6;
@@ -177,7 +178,9 @@ int run(int argc,char**argv){
     dist0.resize(M); pre.resize(M); goal.resize(M); mark.resize(M);
     bool retry=false, planar=false;
     string cmd;
+    RouteArea region;
     while(cin>>cmd){
+        if(cmd=="area"){if(!region.read(cin))return 3;continue;}
         if(cmd=="ring"){if(!contour::read(cin))return 3;}
         else if(cmd=="planar"){ planar=true; }
         else if(cmd=="contact_retry"){ retry=true; }
@@ -226,6 +229,10 @@ int run(int argc,char**argv){
     if(planar)for(int p=3*N;p<4*N;++p)grid[p].stop=-1;
     init();
     contour::apply({edge+radius},edge+viaRadius,[](int,int p,bool via){
+        if(via)grid[p+3*N].stop=-1;
+        else for(int l:{0,2})grid[p+l*N].stop=-1;
+    });
+    region.mask({radius},viaRadius,[](int,int p,bool via){
         if(via)grid[p+3*N].stop=-1;
         else for(int l:{0,2})grid[p+l*N].stop=-1;
     });

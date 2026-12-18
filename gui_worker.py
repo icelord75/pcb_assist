@@ -46,6 +46,10 @@ def preview(src):
                 shutil.copyfile(f,copy.with_suffix(ext))
         b=load(copy)
         data=view(b,{})
+        data['area_locks']=[i for i,t in enumerate(
+            t for t in b.GetTracks() if t.GetClass()!='PCB_VIA') if t.IsLocked()]
+        data['via_locks']=[i for i,t in enumerate(
+            t for t in b.GetTracks() if t.GetClass()=='PCB_VIA') if t.IsLocked()]
         if b.GetCopperLayerCount()==2:
             import contacts
             boxes=data['contact_windows']={}
@@ -219,6 +223,18 @@ def execute(root):
         raise ValueError('Expected JSON objects for profile and grid')
     if layers!=spec['layers']:
         raise ValueError('Board changed. Reopen the project.')
+    if 'area' in spec:
+        import area
+        if (spec.get('edits') or spec.get('race') or scan['status']!='ok' or not spec['route']
+                or any(spec.get(key) for key in ('reroute','place','optimize','detour','adaptive','repair'))):
+            raise ValueError('Area routing requires a separate run with an intact outline')
+        save(root/'profile.json',cfg)
+        save(root/('grid2.json' if layers==2 else 'grid.json'),rules)
+        event('audit')
+        report,final=area.run(pcb,root/'area',spec['area'],rules,cfg,
+                              read(spec.get('critical')),spec['seed'],event,board=b)
+        event('done',folder=str(report.relative_to(root)),pcb=str(final.relative_to(root)))
+        return
     edits = spec.get('edits', {})
     if edits:
         pcb,b = apply_manual(root,pcb,b,cfg,edits)

@@ -260,3 +260,24 @@ Select **Optimize copper** alone to smooth an already routed board, or combine i
 **Selection.** Each probe uses up to three passes with the same grid and seed. The search checks up to two nearby or electrically related parts and six alternatives per part using the profile step. Strict improvements are ranked by reachability, conflicting net count and conflict points. Candidates adding DRC errors or warnings are rejected. The limit is three accepted changes. Full runs reserve two changes for retries. Trial routing costs time and cannot guarantee fewer vias, shorter routes or connectivity.
 
 **Files.** See `placement/adaptive.json` for tests, moves and scores. The score contains a failure flag, conflicting net count and conflict points. The last two fields are placeholders on hard failures. Trial paths stay off the board. Further placements appear under `placement-2/` and later folders. Previous failed rounds appear under `round-1/` and later folders. For exhausted searches inspect `@fault` records in `passes.log`. Review the final board and KiCad audit. Disable trials on an unrouted board to restore the original workflow.
+
+<a id="area-routing"></a>
+## Переразводка в рамке / Reroute a selection
+
+### Русский
+
+1. Откройте разведённую плату с замкнутым контуром, одноимённой схемой и исходными настройками сетки. Сначала сохраните заливки в KiCad. Нужны полная связность и соответствие схеме.
+2. Включите **В рамке**. Зажмите левую кнопку и протяните прямоугольник. Правая кнопка или **Сброс** очищает выделение. На виде снизу рамка учитывает зеркальное отображение. Выбор слоя меняет только вид. Поиск охватывает все сигнальные слои.
+3. Бирюзовым показаны внутренние кандидаты, оранжевым — закреплённые объекты и медь у границы. Наведите курсор на размеры рамки для списка цепей. Это предварительный отбор. Движок дополнительно проверяет профиль, ширину, сетку, ответвления, контактные окна и критические цепи.
+4. Выберите seed и нажмите **Запустить**. Это отдельный режим без расстановки, ручных правок, соревнования и общей оптимизации. Для сравнения откройте HTML-отчёт. В `area/area.json` записаны координаты в миллиметрах и решение по каждому участку.
+
+Сегмент, касающийся рамки или пересекающий её, сохраняется целиком. Подключение возможно к его внутреннему концу. Новая медь должна помещаться внутри с учётом ширины и диаметра переходных. При сравнении сначала учитывается число переходных, затем длина и число элементов. Алгоритм пропускает варианты, меняющие заливку снаружи. После сохранения он заново проверяет сохранённые объекты, заливки, связность, схему и новые нарушения DRC. Прежние замечания остаются в отчёте. Если улучшений нет, итоговая плата не выдаётся. Попробуйте расширить рамку до соседних поворотов или проверьте начало сетки.
+
+### English
+
+1. Open a routed board with a closed outline, its matching schematic and the original grid settings. Refill and save zones in KiCad first. The board must be fully connected and match the schematic.
+2. Enable **In selection** and drag a rectangle with the left mouse button. Right-click or choose **Clear** to reset. The selection follows the mirrored bottom view. The layer filter controls the display only. Routing considers all signal layers.
+3. Turquoise marks interior candidates. Orange marks locked or boundary copper. Hover over the dimensions for the net list. The engine also checks the profile, widths, grid, branches, contact windows and critical nets.
+4. Choose a seed and click **Run**. This mode runs independently of placement, manual edits, seed races and global optimization. Compare results in the HTML report. See `area/area.json` for the rectangle in millimetres and each routing decision.
+
+Segments touching or crossing the boundary stay whole. Their interior endpoints can serve as connections. Track widths and via diameters must fit strictly inside. The engine prioritizes via count, then length and item count. It skips changes that affect exterior fills. After saving, it checks retained objects, fills, connectivity, schematic parity and new DRC violations. Existing issues remain visible. If no safe improvement is found, no final board is offered. Try including nearby bends or checking the grid origin.

@@ -1,5 +1,6 @@
 #include <bits/stdc++.h>
 #include "grid_outline.h"
+#include "area.h"
 using namespace field;
 using namespace std;
 // Coordinates in 50 um ticks. 0..2 trace layers, 3 through vias.
@@ -166,7 +167,9 @@ int run(int argc,char**argv){
     viaMask.resize(N);
     dist0.resize(M); pre.resize(M); goal.resize(M); mark.resize(M);
  int id,k,l,rect,special;double x,y,u,v,r;string cmd;
- while(cin>>cmd){
+ RouteArea region;
+    while(cin>>cmd){
+        if(cmd=="area"){if(!region.read(cin))return 3;continue;}
   if(cmd=="ring"){if(!contour::read(cin))return 3;}
         else if(cmd=="plane" && (trialMode||string(argv[1])=="--escape")){
             if(!contour::read(cin))return 3;
@@ -183,6 +186,10 @@ int run(int argc,char**argv){
  for(auto &n:nets)if(n.pads.empty())return 3;
  init();
     contour::apply({.30,.325,.30},.475,[](int k,int p,bool via){
+        if(via)map0[k][p+3*N].stop=-1;
+        else for(int l:{0,1,2})map0[k][p+l*N].stop=-1;
+    });
+    region.mask({radius[0],radius[1],radius[2]},.225,[](int k,int p,bool via){
         if(via)map0[k][p+3*N].stop=-1;
         else for(int l:{0,1,2})map0[k][p+l*N].stop=-1;
     });

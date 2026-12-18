@@ -56,7 +56,7 @@
 | <a id="item-26"></a>26 | ☐ | Трассировать обе линии дифференциальной пары совместно | Route differential pairs as coupled traces | 🔴 |
 | <a id="item-27"></a>27 | ☐ | Выравнивать длины дорожек | Match trace lengths | 🔴 |
 | <a id="item-28"></a>28 | ☐ | Автоматически расставлять переходные отверстия для сшивки земли | Automatically place ground stitching vias | 🟡 |
-| <a id="item-29"></a>29 | ☐ | Переразводить только выделенную область | Reroute a selected area | 🔴 |
+| <a id="item-29"></a>29 | ✓ | Переразводить только выделенную область | Reroute a selected area | 🔴 |
 | <a id="item-30"></a>30 | ☐ | Улучшать готовую разводку с сохранением удачных участков | Improve an existing layout while preserving good routes | 🔴 |
 | <a id="item-31"></a>31 | ☐ | Учитывать приоритеты групп цепей при трассировке | Route net groups in priority order | 🟡 |
 | <a id="item-32"></a>32 | ☐ | Поддержать шести- и восьмислойные платы | Support six- and eight-layer boards | 🔴 |

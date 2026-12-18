@@ -116,6 +116,7 @@ class Board(QWidget):
         self.zoom=1.
         self.pan=QPointF()
         self.moving=None
+        self.anchor=None
         self.drag=None
         self.setMouseTracking(True)
         self.setMinimumSize(320,215)
@@ -240,7 +241,23 @@ class Board(QWidget):
                 self.refresh_draft()
         menu.deleteLater()
 
+    def resize_area(self,pos):
+        self.transform()
+        q=self.model(pos)
+        rect=QRectF(self.anchor,q).normalized()
+        self.app.region=[round(x,6) for x in rect.getCoords()]
+        self.update()
+
     def mousePressEvent(self,e):
+        if self.app.zone.isChecked() and not self.app.proc and self.data:
+            if e.button()==Qt.MouseButton.RightButton:
+                self.app.clear_region()
+                return
+            if e.button()==Qt.MouseButton.LeftButton:
+                self.transform()
+                self.anchor=self.model(e.position())
+                self.setCursor(Qt.CursorShape.CrossCursor)
+                return
         if self.moving:
             return
         if self.app.edit.isChecked() and self.data:
@@ -277,6 +294,10 @@ class Board(QWidget):
         self.app.coords.setText(f'{ref}   X {point[0]:.3f}   Y {point[1]:.3f} mm')
 
     def mouseReleaseEvent(self,e):
+        if self.anchor is not None and e.button()==Qt.MouseButton.LeftButton:
+            self.resize_area(e.position())
+            self.anchor=None
+            self.app.preview_region()
         if self.moving and e.button()==Qt.MouseButton.LeftButton:
             self.move_part(e.position())
             self.moving=None
@@ -287,7 +308,9 @@ class Board(QWidget):
         self.fit()
 
     def mouseMoveEvent(self,e):
-        if self.moving:
+        if self.anchor is not None:
+            self.resize_area(e.position())
+        elif self.moving:
             self.move_part(e.position())
         elif self.drag is not None:
             self.pan+=e.position()-self.drag
@@ -336,10 +359,12 @@ class Board(QWidget):
                 p.drawLine(QPointF(*a),QPointF(*b))
         p.setBrush(Qt.BrushStyle.NoBrush)
         query=self.find.upper()
-        for net,layer,x,y,u,v,w in d['traces']:
+        for index,(net,layer,x,y,u,v,w) in enumerate(d['traces']):
             if self.layer not in ('*',layer):
                 continue
             col=QColor(COLORS.get(layer,'#c59aff'))
+            if self.app.region and d is self.app.base and index in self.app.region_colors:
+                col=QColor(self.app.region_colors[index])
             if query:
                 col=QColor('#fff070' if query in net.upper() else '#304c50')
             p.setPen(QPen(col,max(.7/s,w),Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
@@ -397,7 +422,10 @@ class Board(QWidget):
         sizes=d.get('via_sizes',[])
         for idx,(net,x,y) in enumerate(d['vias']):
             diameter,drill=sizes[idx] if idx<len(sizes) else (.45,.20)
-            p.setBrush(QColor('#f5d58a'))
+            color='#f5d58a'
+            if self.app.region and d is self.app.base:
+                color=self.app.via_colors.get(idx,color)
+            p.setBrush(QColor(color))
             p.drawEllipse(QPointF(x,y),diameter/2,diameter/2)
             holes.append((x,y,0,drill,drill))
         # Drill after all copper, including overlapping pads in thermal arrays.
@@ -451,6 +479,20 @@ class Board(QWidget):
                 p.setBrush(QColor(255,100,194,48))
                 p.drawRect(QRectF(x,y,r-x,bottom-y))
                 p.restore()
+        if self.app.region:
+            x,y,r,b=self.app.region
+            box=QRectF(x,y,r-x,b-y)
+            shade=QPainterPath()
+            shade.addRect(p.transform().inverted()[0].mapRect(QRectF(self.rect())))
+            shade.addRect(box)
+            p.fillPath(shade,QColor(3,10,19,120))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(QColor('#082335'),4/s))
+            p.drawRect(box)
+            p.setPen(QPen(QColor('#70ffdc'),2/s,Qt.PenStyle.DashLine))
+            p.drawRect(box)
+            for corner in (box.topLeft(),box.topRight(),box.bottomLeft(),box.bottomRight()):
+                p.fillRect(QRectF(corner.x()-3/s,corner.y()-3/s,6/s,6/s),QColor('#e9fff9'))
         p.resetTransform()
         p.setFont(QFont('DejaVu Sans',8,QFont.Weight.Bold))
         drawn=[]
@@ -519,6 +561,10 @@ class Window(QWidget):
         self.lang=self.settings.value('lang','RU')
         self.labels=[]
         self.edits={}
+        self.region=None
+        self.region_info=(0,0)
+        self.region_colors={}
+        self.via_colors={}
         self.race=None
         self.standings=None
         self.results_dialog=None
@@ -589,6 +635,12 @@ class Window(QWidget):
         self.escape=self.checkbox(left,'Проверка выходов','Pad escape check')
         self.adaptive=self.checkbox(left,'Пробная трассировка','Trial routing')
         self.route=self.checkbox(left,'Трассировка','Routing')
+        area_row=row(left)
+        self.zone=self.checkbox(area_row,'В рамке','In selection')
+        self.clear_zone=self.button(area_row,'Сброс','Clear',self.clear_region)
+        self.area_note=label(left,'','muted')
+        self.area_note.setWordWrap(True)
+        self.zone.toggled.connect(self.area_mode)
         self.reroute=self.checkbox(left,'Переразвести копию','Reroute copy')
         self.optimize=self.checkbox(left,'Оптимизация меди','Optimize copper')
         self.contact_refs=[]
@@ -746,7 +798,7 @@ class Window(QWidget):
         self.enable()
 
     def stats(self):
-        states={'race':('Соревнование','Seed race'),'no_winner':('Нет победителя','No winner'),
+        states={'area':('В рамке','Area routing'),'race':('Соревнование','Seed race'),'no_winner':('Нет победителя','No winner'),
                 'detour':('Автообход','Auto detour'),'optimize':('Оптимизация меди','Optimizing copper'),'empty':('Выберите плату','Choose board'),'preview':('Чтение','Loading'),
                 'ready':('Готов к запуску','Ready'),'place':('Расстановка','Placing'),
                 'route':('Трассировка','Routing'),'audit':('Проверка','Checking'),
@@ -790,6 +842,9 @@ class Window(QWidget):
             finished=sum(r['state'] in ('ok','review','failed') for r in rows)
             head=f'{finished} / {len(rows)}'
             detail=self.t('Варианты','Attempts')+' · '+self.t('процессы ','workers ')+str(self.standings['workers'])
+        elif self.phase=='area':
+            head=self.area_progress
+            detail=self.last_part
         elif self.phase=='detour':
             head=self.t('Автообход','Auto detour')
             detail=self.t('Проверка вариантов в KiCad','Checking candidates in KiCad')
@@ -814,6 +869,55 @@ class Window(QWidget):
         self.stage.setText(detail)
         self.pass_note.setText((f'{self.passes[-1][0]} '+self.t('точек','points')+
                                f'  ·  {self.passes[-1][1]} '+self.t('цепей','nets')) if self.passes else '—')
+
+    def clear_region(self):
+        self.region=None
+        self.region_colors={}
+        self.via_colors={}
+        self.area_note.setToolTip('')
+        self.canvas.anchor=None
+        self.canvas.update()
+        self.enable()
+
+    def area_mode(self,checked):
+        if checked:
+            self.edit.setChecked(False)
+            self.show_board(True)
+        self.clear_region()
+
+    def preview_region(self):
+        self.region_colors={}
+        if not self.region:
+            return self.enable()
+        x,y,r,b=self.region
+        if r-x<.1 or b-y<.1:
+            return self.clear_region()
+        self.show_board(True)
+        base=self.base
+        locked=set(base.get('area_locks',[]))
+        names=set()
+        held=0
+        for i,(net,layer,a,c,d,e,w) in enumerate(base['traces']):
+            if max(a,d)+w/2<x or min(a,d)-w/2>r or max(c,e)+w/2<y or min(c,e)-w/2>b:
+                continue
+            if i in locked or min(min(a,d)-x,r-max(a,d),min(c,e)-y,b-max(c,e))<=w/2:
+                self.region_colors[i]='#ffac77'
+                held+=1
+            else:
+                self.region_colors[i]='#71f8dc'
+                names.add(net)
+        self.via_colors={}
+        locked_vias=set(base.get('via_locks',[]))
+        for i,(net,a,c) in enumerate(base['vias']):
+            radius=base['via_sizes'][i][0]/2
+            if a+radius<x or a-radius>r or c+radius<y or c-radius>b:
+                continue
+            keep=i in locked_vias or min(a-x,r-a,c-y,b-c)<=radius
+            self.via_colors[i]='#ffac77' if keep else '#71f8dc'
+        self.region_info=(len(names),held)
+        self.area_note.setToolTip(', '.join(sorted(names)))
+        self.enable()
+        self.canvas.update()
 
     def enable(self):
         idle=self.proc is None
@@ -897,6 +1001,31 @@ class Window(QWidget):
         outline_ok=status=='ok' or (status=='ready' and self.repair.isChecked())
         audit_only=not any(w.isChecked() and w.isEnabled() for w in (self.route,self.place,self.optimize))
         self.go.setEnabled(ready and (outline_ok or audit_only) and not (self.route.isChecked() and need_copy and not (self.reroute.isEnabled() and self.reroute.isChecked())))
+        local=self.zone.isChecked()
+        self.zone.setVisible(copper and self.layers in (2,4))
+        self.zone.setEnabled(bool(ready and copper and not self.edits and status=='ok' and
+                                  self.src.with_suffix('.kicad_sch').is_file()))
+        self.zone.setToolTip(self.t('Требуется схема, замкнутый контур и отсутствие ручных правок.',
+                                    'Requires a schematic, closed outline and no pending manual edits.'))
+        self.clear_zone.setVisible(local)
+        self.clear_zone.setEnabled(ready and bool(self.region))
+        self.area_note.setVisible(local)
+        if local:
+            for control in (self.route,self.reroute,self.optimize,self.adaptive,self.place,self.rotate,
+                            self.escape,self.race_btn,self.edit,self.detour,self.budget):
+                control.setEnabled(False)
+            self.reroute.hide()
+            self.seed.setEnabled(ready)
+            self.go.setEnabled(bool(self.zone.isEnabled() and self.region and self.region_info[0]))
+            if self.region:
+                x,y,r,b=self.region
+                nets,held=self.region_info
+                self.area_note.setText(f'{r-x:.2f} × {b-y:.2f} mm · '+self.t('все слои','all layers')+
+                    self.t(f'\nЦепей внутри {nets} · защищено отрезков {held}',
+                           f'\nNets inside {nets} · retained segments {held}'))
+            else:
+                self.area_note.setText(self.t('Выделите рамку ЛКМ. ПКМ — сброс. Все слои.',
+                                              'Drag to select. Right-click to clear. All layers.'))
         self.stop_btn.setEnabled(not idle and not self.stopping and not self.previewing)
         self.before.setEnabled(bool(self.base))
         self.after.setEnabled(bool(self.base))
@@ -1110,6 +1239,7 @@ class Window(QWidget):
     def load_board(self,path):
         if self.proc:
             return
+        self.zone.setChecked(False)
         self.edits.clear()
         self.race=None
         self.rule_set=None
@@ -1198,7 +1328,10 @@ class Window(QWidget):
         self.job['adaptive']=self.job['place'] and self.adaptive.isChecked()
         if self.budget.isEnabled():
             self.job.update(detour=True,optimize=True,via_limit=None if self.budget.value()<0 else self.budget.value())
-        if self.race and self.job['route']:
+        if self.zone.isChecked():
+            self.job.update(area=list(self.region),route=True,reroute=False,optimize=False,place=False,
+                            adaptive=False,escape=False,repair=False)
+        elif self.race and self.job['route']:
             self.job['race']=dict(self.race)
         try:
             root=self.output/(self.src.stem+'-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
@@ -1298,6 +1431,17 @@ class Window(QWidget):
             if self.after.isChecked():
                 self.canvas.hot=self.last_part
                 self.canvas.update()
+        elif kind=='area_summary':
+            self.log.appendPlainText(self.t('Изменено участков','Changed runs')+f" · {event['changed']}"+
+                                     self.t(' · Сохранено объектов меди',' · Retained copper items')+
+                                     f" · {event['retained']}")
+        elif kind=='area_skip':
+            self.log.appendPlainText(self.t('Без изменений. Увеличьте рамку или проверьте начало сетки.',
+                                             'No change. Enlarge the selection or check the grid origin.'))
+        elif kind=='area' and not self.stopping:
+            self.phase='area'
+            self.area_progress=f"{event['step']} / {event['total']}"
+            self.last_part=event['net']
         elif kind=='adaptive':
             if self.stopping:
                 return
@@ -1567,7 +1711,7 @@ class Window(QWidget):
                 review=review or count>limit
                 self.log.appendPlainText(self.t('Переходные','Vias')+f' · {count} / {limit}'+
                     (self.t(' · превышение',' · over limit') if count>limit else ''))
-            if self.job['route'] and not review:
+            if self.job['route'] and not review and 'area' not in self.job:
                 self.settings.setValue(self.seed_key,self.seed.value())
                 self.settings.sync()
                 self.log.appendPlainText(self.t('Сохранён seed','Saved seed')+f' · {self.seed.value()}')
