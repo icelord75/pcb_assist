@@ -720,6 +720,7 @@ class Window(QWidget):
         analysis=row(left)
         self.signals_btn=self.button(analysis,'Сигналы…','Signals…',self.signals)
         self.power_btn=self.button(analysis,'Питание…','Power…',self.power)
+        self.smooth_btn=self.button(left,'Сгладить…','Straighten…',self.straighten)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
         left.addSpacing(6)
@@ -1117,6 +1118,9 @@ class Window(QWidget):
                                   self.src.with_suffix('.kicad_sch').is_file()))
         self.zone.setToolTip(self.t('Требуется схема, замкнутый контур и отсутствие ручных правок.',
                                     'Requires a schematic, closed outline and no pending manual edits.'))
+        self.smooth_btn.setVisible(copper and self.layers in (2,4))
+        self.smooth_btn.setEnabled(bool(ready and copper and not self.edits and status=='ok'
+                                        and (not local or self.region)))
         self.clear_zone.setVisible(local)
         self.clear_zone.setEnabled(ready and bool(self.region))
         self.area_note.setVisible(local)
@@ -1511,8 +1515,37 @@ class Window(QWidget):
         self.log.appendPlainText(self.t('Работаем на копии. Выберите этапы и нажмите «Запустить».',
                                         'Working on a copy. Choose steps and press Run.'))
 
-    def start(self,power_mode=None,signals=None):
-        if not (self.power_btn if power_mode or signals else self.go).isEnabled():
+    def straighten(self):
+        dialog=QDialog(self)
+        dialog.setWindowTitle(self.t('Сглаживание дорожек','Straighten tracks'))
+        box=QVBoxLayout(dialog)
+        frame=self.region if self.zone.isChecked() else None
+        scope=self.t('Вся плата','Entire board') if not frame else self.t('Рамка','Selection')+' · '+', '.join(f'{v:.2f}' for v in frame)+' mm'
+        box.addWidget(QLabel(scope+self.t(' · все слои',' · all layers')))
+        combo=QComboBox()
+        combo.addItem(self.t('Все подходящие цепи','All eligible nets'),'')
+        for name in sorted({t[0] for t in self.base['traces'] if t[0]}):
+            combo.addItem(name,name)
+        combo.setCurrentIndex(max(0,combo.findData(self.canvas.exact)))
+        box.addWidget(combo)
+        note=QLabel(self.t('Копия открытого исходника. Сохраняются переходы, слои, ширины и участки на границе рамки. Защищённые цепи пропускаются.',
+                           'Copy of the opened source. Vias, layers, widths and boundary segments stay fixed. Protected nets are skipped.'))
+        note.setWordWrap(True)
+        box.addWidget(note)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        box.addWidget(buttons)
+        if dialog.exec():
+            selection={'rect':list(frame)} if frame else {}
+            if combo.currentData():
+                selection['net']=combo.currentData()
+            self.start(straighten=selection)
+        dialog.deleteLater()
+
+    def start(self,power_mode=None,signals=None,straighten=None):
+        button=self.smooth_btn if straighten is not None else self.power_btn if power_mode or signals else self.go
+        if not button.isEnabled():
             return
         self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
         if self.rule_set:
@@ -1528,7 +1561,10 @@ class Window(QWidget):
             obj=getattr(self,key)
             self.job[key]=obj.isEnabled() and obj.isChecked()
         self.job['adaptive']=self.job['place'] and self.adaptive.isChecked()
-        if signals:
+        if straighten is not None:
+            self.job.update(straighten=straighten,place=False,rotate=False,route=False,adaptive=False,
+                            repair=False,escape=False,reroute=False,optimize=False)
+        elif signals:
             self.job.update(signal_check=signals,place=False,rotate=False,route=False,adaptive=False,
                             repair=False,escape=False,reroute=False,optimize=False)
         elif power_mode:
@@ -1537,7 +1573,7 @@ class Window(QWidget):
                             reroute=False,optimize=power_mode=='widen')
         elif self.budget.isEnabled():
             self.job.update(detour=True,optimize=True,via_limit=None if self.budget.value()<0 else self.budget.value())
-        if not signals and not power_mode and self.zone.isChecked():
+        if straighten is None and not signals and not power_mode and self.zone.isChecked():
             self.job.update(area=list(self.region),route=True,reroute=False,optimize=False,place=False,
                             adaptive=False,escape=False,repair=False)
         elif self.race and self.job['route']:
@@ -1608,6 +1644,12 @@ class Window(QWidget):
         kind=event.pop('event')
         if kind=='preview':
             self.loaded(event['data'])
+        elif kind=='straightened':
+            a,b=event['before'],event['after']
+            self.log.appendPlainText(self.t('Улучшено участков','Improved paths')+f" · {event['count']}"+
+                self.t('   Зубцы','   Teeth')+f" {a['teeth']} → {b['teeth']}"+
+                self.t('   Короткие','   Short')+f" {a['short']} → {b['short']}"+
+                self.t('   Отклонено попыток','   Rejected trials')+f" · {event['declined']}")
         elif kind=='retained':
             self.initial_copper=event['copper']
             self.active.update(self.initial_copper)

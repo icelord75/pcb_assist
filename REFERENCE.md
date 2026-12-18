@@ -508,3 +508,17 @@ python3 assist.py board.kicad_pcb signal-run --profile profile.json
 Use exact, disjoint net lists. The default analog and digital lists are empty and ground defaults to GND. Clearance must be strictly below positive gap_mm. Opening length must reach nonnegative min_mm. Selected tracks must consist of straight segments. Track arcs require separate review.
 
 In signals.json, near has one row per pair and layer. gap is the minimum edge clearance. mm sums sensitive track length within threshold after merging overlapping intervals. The clearance test excludes pads and vias. gaps joins uncovered spans at common endpoints on the same net, signal layer and reference layer. checked_mm and uncovered_mm count each layer pair before length filtering. unreferenced lists lengths without adjacent ground fill separately. missing lists nets without tracks. KiCad refills zones in memory. The audit does not simulate coupling, currents or electrical continuity of reference planes.
+
+## Straighten / Сглаживание
+
+В `job.json` поле `"straighten": {}` задаёт всю плату. Пример выбора цепи в рамке — `"straighten": {"net": "/SEG29", "rect": [139, 103, 159, 115]}`. Оба параметра независимы. Имя цепи точное, координаты двух углов заданы в мм. Это отдельный запуск на копии без перемещения компонентов и повторной трассировки. Поддерживаются прямые сегменты и сквозные переходы. Требуются связность и совпадение со схемой при её наличии.
+
+Сохраняются переходные отверстия, ширины, слои, разветвления, закреплённая медь и пересекающие рамку отрезки целиком. Исключаются цепи заливок, распознанное питание и группы power, sensitive, pair, partial из правил. Проверяются контактные окна, заливки вне рамки и новые замечания KiCad после записи. Исходные нарушения остаются видимыми.
+
+В `smoothed/summary.json` записаны отбор, показатели всей платы, принятые изменения и отклонённые попытки. Зубец — два последовательных разнонаправленных поворота на расстоянии до 0,8 мм. Короткий сегмент — незакреплённый отрезок до 0,15 мм включительно. Счётчики служат для сравнения геометрии. Некоторые зубцы нужны для обхода препятствий.
+
+In `job.json`, use `"straighten": {}` for the entire board or `"straighten": {"net": "/SEG29", "rect": [139, 103, 159, 115]}` for a net within a rectangle. Both fields are optional. Use the exact net name and two corners in mm. This independent pass on a copy preserves placement and works on straight segments and through vias. Connectivity and schematic parity (when available) must pass first.
+
+Vias, widths, layers, junctions, locked copper and entire boundary segments stay fixed. Zone nets, recognized supply nets and the power, sensitive, pair and partial rule groups are excluded. The saved board is checked for changes to contact windows, external fills and new KiCad findings. Existing violations remain visible.
+
+`smoothed/summary.json` records scope, board-wide metrics, accepted changes and rejected attempts. A tooth is a pair of successive opposite turns at most 0.8 mm apart. A short segment is an unlocked track at most 0.15 mm long. Some teeth are necessary to clear obstacles.

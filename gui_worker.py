@@ -249,7 +249,7 @@ def execute(root):
     else:
         cfg=read(spec['profile'])
         rules={}
-        if layers==2 or spec['route'] or spec['escape'] or spec.get('adaptive') or optimize:
+        if layers==2 or spec['route'] or spec['escape'] or spec.get('adaptive') or optimize or 'straighten' in spec:
             rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
@@ -289,6 +289,18 @@ def execute(root):
             cfg.setdefault("step",.1)
     if layers!=spec['layers']:
         raise ValueError('Board changed. Reopen the project.')
+    if 'straighten' in spec:
+        import straighten
+        if (scan['status']!='ok' or not isinstance(spec['straighten'],dict)
+                or any(spec.get(key) for key in ('area','edits','race','place','route','reroute',
+                                                 'power_mode','adaptive','detour','repair','optimize'))):
+            raise ValueError('Straightening requires a separate run and closed outline')
+        save(root/'profile.json',cfg)
+        save(root/('grid2.json' if layers==2 else 'grid.json'),rules)
+        report,final=straighten.run(pcb,root/'smoothed',spec['straighten'],rules,cfg,
+                                    read(spec.get('critical')),event,b)
+        event('done',folder=str(report.relative_to(root)),pcb=str(final.relative_to(root)))
+        return
     if 'area' in spec:
         import area
         if (spec.get('edits') or spec.get('race') or scan['status']!='ok' or not spec['route']

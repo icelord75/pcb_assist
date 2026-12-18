@@ -415,3 +415,16 @@ Keepouts here constrain component placement. Copper rules are separate. The 2D c
 5. With **Differences** on, coral indicates A only and mint indicates B only. Common tracks are grey and the selected net is yellow. Turn differences off for layer colours. Headers show track length and via count across all layers for the board or selected net. Only A/B measures unmatched length and via count on each side.
 
 The comparison uses track net, layer, width and centreline geometry, plus via net, position, diameter, drill and layer span. Coordinates are rounded to nanometres. Splitting straight tracks and reversing endpoints have no effect. Preview arcs use chords with up to 0.001 mm deviation. Width changes count on both sides. Fills, pads and components are excluded from the difference totals. Comparison does not run DRC or save boards.
+
+<a id="straighten"></a>
+## Сглаживание готовой разводки / Straightening a routed board
+
+1. Откройте разведённую плату на 2 или 4 слоя с замкнутым контуром. Если нужен результат предыдущего запуска, откройте его файл платы. Сохраните заполненные зоны в KiCad.
+2. Для локальной правки включите **В рамке** и протяните прямоугольник левой кнопкой мыши. Для всей платы выключите **В рамке**.
+3. Нажмите **Сгладить…**. Уточните цепь в списке или оставьте **Все подходящие цепи**. Щелчок по дорожке заранее выбирает её цепь. Рамка действует на всех слоях. Обычная кнопка запуска в режиме рамки выполняет переразводку.
+4. Сравните **До** и **После**. В журнале видны число улучшенных участков, зубцы и короткие сегменты. В папке запуска откройте `smoothed/report/index.html` или плату рядом с ним. Если безопасного улучшения нет, результат сохраняет исходную геометрию.
+
+1. Open a connected two- or four-layer board with a closed outline. To refine a previous result, open its PCB file. Save filled zones in KiCad first.
+2. For a local change, enable **In selection** and drag a rectangle with the left mouse button. Clear the checkbox to use the entire board.
+3. Click **Straighten…**. Choose a single net or **All eligible nets**. Clicking a track beforehand preselects its net. The rectangle covers all layers. The regular start button in selection mode reroutes the area.
+4. Compare **Before** and **After**. The log shows improved paths, teeth and short segments. Open `smoothed/report/index.html` or the PCB alongside it. When no safe improvement is found, the result retains the original geometry.

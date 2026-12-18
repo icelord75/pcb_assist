@@ -71,13 +71,13 @@
 | <a id="item-21"></a>21 | ✓ | Сравнивать результаты нескольких seed и выбирать лучший вариант | Compare runs across multiple seeds and select the best result | 🟡 |
 | <a id="item-22"></a>22 | ✓ | Запускать варианты трассировки параллельно на нескольких ядрах CPU | Run routing attempts in parallel across CPU cores | 🟡 |
 | <a id="item-23"></a>23 | ✓ | Автоматически сокращать число переходных отверстий | Automatically reduce the via count | 🔴 |
-| <a id="item-24"></a>24 | ☐ | Убирать лишние изгибы и выпрямлять дорожки | Smooth unnecessary bends and straighten tracks | 🟡 |
+| <a id="item-24"></a>24 | ✓ | Убирать лишние изгибы и выпрямлять дорожки | Smooth unnecessary bends and straighten tracks | 🟡 |
 | <a id="item-25"></a>25 | ✓ | Расширять силовые дорожки там, где позволяют зазоры | Widen power tracks where clearance permits | 🟡 |
 | <a id="item-26"></a>26 | ☐ | Трассировать обе линии дифференциальной пары совместно | Route differential pairs as coupled traces | 🔴 |
 | <a id="item-27"></a>27 | ☐ | Выравнивать длины дорожек | Match trace lengths | 🔴 |
 | <a id="item-28"></a>28 | ☐ | Автоматически расставлять переходные отверстия для сшивки земли | Automatically place ground stitching vias | 🟡 |
 | <a id="item-29"></a>29 | ✓ | Переразводить только выделенную область | Reroute a selected area | 🔴 |
-| <a id="item-30"></a>30 | ☐ | Улучшать готовую разводку с сохранением удачных участков | Improve an existing layout while preserving good routes | 🔴 |
+| <a id="item-30"></a>30 | ✓ | Улучшать готовую разводку с сохранением удачных участков | Improve an existing layout while preserving good routes | 🔴 |
 | <a id="item-31"></a>31 | ☐ | Учитывать приоритеты групп цепей при трассировке | Route net groups in priority order | 🟡 |
 | <a id="item-32"></a>32 | ☐ | Поддержать шести- и восьмислойные платы | Support six- and eight-layer boards | 🔴 |
 | <a id="item-33"></a>33 | ☐ | Автоматически подбирать параметры сетки | Automatically tune routing grid settings | 🟡 |
