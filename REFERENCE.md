@@ -578,3 +578,38 @@ Omit stitch for analysis only. Set signal_check in profile.json for a standalone
 The check uses filled KiCad polygons and actual connected layers. Each branch leaving a signal via is sampled for adjacent reference copper up to 1.5 mm or a junction. In signals.json, returns reports shared (common island), near or far (suitable bridge inside or outside return_mm), missing (no direct bridge between islands), or unknown (insufficient data). The default return_mm is 2.5 mm. ground_vias reports connected layers, fills under the center, nearest same-net spacing and incomplete status. This geometric screen does not model currents, impedance, decoupling or power-plane returns.
 
 Through vias are placed where existing same-net pours overlap. The full annulus must lie in copper with electrical connections on at least two layers. Candidates respect the outline, pads, traces, keepouts and protected contact windows. Conservative bounding boxes and discrete sampling may miss available space. Checks cover original copper, filled geometry, refill, DRC and schematic parity when available. See summary.json for skip reasons.
+
+## № 26 · diff_pair
+
+Фрагмент job.json для тестовой копии Pro v0.6 Резонит / GUI job excerpt for the Pro v0.6 Rezonit test copy
+
+```json
+{
+  "diff_pair": {
+    "plus": "/USB_DP",
+    "minus": "/USB_DM",
+    "layer": "F.Cu",
+    "width_mm": 0.150,
+    "gap_mm": 0.175,
+    "skew_mm": 1.05,
+    "min_percent": 75
+  }
+}
+```
+
+| Поле / Field | Русский | English |
+|---|---|---|
+| plus, minus | Точные имена двух разных цепей | Two distinct exact net names |
+| layer | Один доступный медный слой | One enabled copper layer |
+| width_mm | Ширина каждой линии, 0,01–5 мм | Width per trace, 0.01–5 mm |
+| gap_mm | Минимальный зазор между новыми линиями, 0,01–5 мм | Minimum edge gap between new traces, 0.01–5 mm |
+| skew_mm | Предел разницы длин новых участков, 0–100 мм | Max difference between new span lengths, 0–100 mm |
+| min_percent | Минимальное перекрытие, 1–100 % | Minimum coupled coverage, 1–100% |
+
+Поиск перебирает общие направления от одного до четырёх сегментов на линию, с поворотами на 45°. Положение второй дорожки вычисляется по нормали с учётом диагоналей. Покрытие равно сумме перекрытий соответствующих параллельных отрезков с отклонением от заданного зазора до 0,001 мм, делённой на большую из двух длин. На краях допускается расхождение линий. Предел разницы длин и метрики применяются к новым участкам. Это геометрические ограничения, без расчёта импеданса и задержек.
+
+Поддерживаются однозначные концы и прямолинейные дорожки. Перебор ограничен, без перестановки препятствий, добавления переходных и автоматического выравнивания меандрами. Неудача поиска не доказывает невозможность прокладки. Проверка сравнивает сохранившуюся медь по UUID и геометрии, заливки в контактных окнах, профиль, схему при наличии, DRC и обрывы. Обе выбранные цепи должны замкнуться. Если все элементы цепи закреплены, она входит в новый critical.json. Группа pair в правилах Grid сохраняет прежний смысл и сама по себе не запускает совместный поиск.
+
+The search enumerates one to four shared headings with 45° turns. Normal offsets account for diagonal pitch. Coupled coverage sums projected overlaps of corresponding parallel segments within 0.001 mm of the target gap, divided by the longer new span. Ends may fan out. Skew and measurements cover new segments only. These geometry limits do not calculate impedance or delay.
+
+The bounded search requires unambiguous terminals and straight tracks. It does not move obstacles, add vias or tune length with meanders. Failure does not establish that routing is impossible. Checks include retained copper UUIDs and geometry, contact window fills, profile, schematic parity when available, DRC and open connections. Both selected nets must close. Fully locked nets of the pair enter the new critical.json. The Grid pair group keeps its previous semantics and does not invoke this search.

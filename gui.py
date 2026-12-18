@@ -728,7 +728,9 @@ class Window(QWidget):
         analysis=row(left)
         self.signals_btn=self.button(analysis,'Сигналы…','Signals…',self.signals)
         self.power_btn=self.button(analysis,'Питание…','Power…',self.power)
-        self.smooth_btn=self.button(left,'Сгладить…','Straighten…',self.straighten)
+        pair_row=row(left)
+        self.pair_btn=self.button(pair_row,'Пара…','Pair…',self.pair_route)
+        self.smooth_btn=self.button(pair_row,'Сгладить…','Straighten…',self.straighten)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
         left.addSpacing(6)
@@ -1126,6 +1128,8 @@ class Window(QWidget):
                                   self.src.with_suffix('.kicad_sch').is_file()))
         self.zone.setToolTip(self.t('Требуется схема, замкнутый контур и отсутствие ручных правок.',
                                     'Requires a schematic, closed outline and no pending manual edits.'))
+        self.pair_btn.setEnabled(bool(ready and self.layers in (2,4) and status=='ok' and not self.edits
+                                       and not self.base.get('has_arcs') and not local))
         self.smooth_btn.setVisible(copper and self.layers in (2,4))
         self.smooth_btn.setEnabled(bool(ready and copper and not self.edits and status=='ok'
                                         and (not local or self.region)))
@@ -1523,6 +1527,13 @@ class Window(QWidget):
         self.log.appendPlainText(self.t('Работаем на копии. Выберите этапы и нажмите «Запустить».',
                                         'Working on a copy. Choose steps and press Run.'))
 
+    def pair_route(self):
+        from pair_dialog import PairDialog
+        dialog=PairDialog(self,self.base)
+        if dialog.exec():
+            self.start(pair=dialog.values())
+        dialog.deleteLater()
+
     def straighten(self):
         dialog=QDialog(self)
         dialog.setWindowTitle(self.t('Сглаживание дорожек','Straighten tracks'))
@@ -1551,8 +1562,8 @@ class Window(QWidget):
             self.start(straighten=selection)
         dialog.deleteLater()
 
-    def start(self,power_mode=None,signals=None,straighten=None,stitch=None):
-        button=self.smooth_btn if straighten is not None else self.power_btn if power_mode or signals else self.go
+    def start(self,power_mode=None,signals=None,straighten=None,stitch=None,pair=None):
+        button=self.pair_btn if pair else self.smooth_btn if straighten is not None else self.power_btn if power_mode or signals else self.go
         if not button.isEnabled():
             return
         self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
@@ -1569,7 +1580,10 @@ class Window(QWidget):
             obj=getattr(self,key)
             self.job[key]=obj.isEnabled() and obj.isChecked()
         self.job['adaptive']=self.job['place'] and self.adaptive.isChecked()
-        if straighten is not None:
+        if pair:
+            self.job.update(diff_pair=pair,place=False,rotate=False,route=False,adaptive=False,
+                            repair=False,escape=False,reroute=False,optimize=False)
+        elif straighten is not None:
             self.job.update(straighten=straighten,place=False,rotate=False,route=False,adaptive=False,
                             repair=False,escape=False,reroute=False,optimize=False)
         elif signals:
@@ -1583,7 +1597,7 @@ class Window(QWidget):
                             reroute=False,optimize=power_mode=='widen')
         elif self.budget.isEnabled():
             self.job.update(detour=True,optimize=True,via_limit=None if self.budget.value()<0 else self.budget.value())
-        if straighten is None and not signals and not power_mode and self.zone.isChecked():
+        if not pair and straighten is None and not signals and not power_mode and self.zone.isChecked():
             self.job.update(area=list(self.region),route=True,reroute=False,optimize=False,place=False,
                             adaptive=False,escape=False,repair=False)
         elif self.race and self.job['route']:
@@ -1654,6 +1668,10 @@ class Window(QWidget):
         kind=event.pop('event')
         if kind=='preview':
             self.loaded(event['data'])
+        elif kind=='paired':
+            a,b=event['length_mm']
+            self.log.appendPlainText(self.t('Пара · новые участки','Pair · new spans')+
+              f" · {a:.3f} / {b:.3f} mm · Δ {event['skew_mm']:.3f} mm · ∥ {event['percent']:.1f}% · g {event['gap_mm']:.3f} mm")
         elif kind=='stitched':
             msg={'single':self.t('Нужны две заливки на разных слоях','Need pours on two layers'),
                  'limit':self.t('Лимит переходов исчерпан','Via limit reached'),
@@ -1851,6 +1869,13 @@ class Window(QWidget):
                 self.issues.addItem(f"{flag} {net} · {seg['layer']} · {seg['width']:g} < {row['target']:g} mm")
                 self.findings.append([((x+a)/2,(y+b)/2),(x,y),(a,b)])
 
+        if 'diff_pair' in data:
+            summary=data['diff_pair']
+            cfg,measure=summary['settings'],summary['result']
+            for key,path,length in zip(('plus','minus'),measure['paths'],measure['length_mm']):
+                self.issues.addItem(f"∥ {cfg[key]} · {length:.3f} mm · {cfg['layer']}")
+                points=[[x/1e6,y/1e6] for x,y in path]
+                self.findings.append([[sum(v)/len(points) for v in zip(*points)],*points])
         if 'signals' in data:
             r=data['signals']
             log=self.log.appendPlainText

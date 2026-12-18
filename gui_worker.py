@@ -249,7 +249,7 @@ def execute(root):
     else:
         cfg=read(spec['profile'])
         rules={}
-        if layers==2 or spec['route'] or spec['escape'] or spec.get('adaptive') or optimize or 'straighten' in spec or 'stitch' in spec:
+        if layers==2 or spec['route'] or spec['escape'] or spec.get('adaptive') or optimize or 'straighten' in spec or 'stitch' in spec or 'diff_pair' in spec:
             rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
@@ -289,6 +289,15 @@ def execute(root):
             cfg.setdefault("step",.1)
     if layers!=spec['layers']:
         raise ValueError('Board changed. Reopen the project.')
+    if 'diff_pair' in spec:
+        import diffpair
+        if (scan['status']!='ok' or layers not in (2,4) or
+                any(key in spec for key in ('area','race','signal_check','straighten','stitch','power_mode')) or
+                any(spec.get(key) for key in ('edits','reroute','route','place','adaptive','optimize','detour','repair'))):
+            raise ValueError('Pair routing requires an independent run on a closed board')
+        report,final=diffpair.run(pcb,root/'pair',spec['diff_pair'],rules,cfg,read(spec.get('critical')),event,b)
+        event('done',folder=str(report.relative_to(root)),pcb=str(final.relative_to(root)))
+        return
     if 'stitch' in spec:
         import stitch
         if ('signal_check' not in spec or scan['status']!='ok' or layers not in (2,4)

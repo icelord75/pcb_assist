@@ -44,6 +44,7 @@ Open `runs/divider/report/index.html` in a browser. For your own board, start wi
 - **Placement.** Keep connectors and other fixed parts in place. Specify movable parts, candidate angles, admissible areas and proximity targets in a JSON profile. Probe pad escape paths before committing to a position.
 - [Trial routing and placement retries](GUI.md#adaptive-placement) test competing paths, then try moving eligible SMD parts before repeating a single run or a whole seed race.
 - **[Reroute a selection](GUI.md#area-routing).** Drag a rectangle on a routed two- or four-layer board. Crossing segments stay whole and exterior fills are verified after saving.
+- **[Differential pair routing](GUI.md#diff-pair).** Connect two open nets together on one layer with gap, length difference and coupled coverage limits.
 - **[Return paths and stitching](GUI.md#ground).** Inspect ground vias at layer changes and stitch overlapping ground fills on a checked copy.
 - **[Routing priorities and crosstalk](GUI.md#priority).** Route selected nets first or last and inspect close parallel runs ranked by length and gap.
 - **[Straighten tracks](GUI.md#straighten).** Simplify existing copper on a copy of the board, within a rectangle or on a single net while keeping vias fixed.

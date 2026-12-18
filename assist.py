@@ -126,6 +126,7 @@ def main():
     p.add_argument('out',type=Path,help='New output directory')
     for name in ('profile','base','angles','routing','frozen'):
         p.add_argument('--'+name,type=Path)
+    p.add_argument('--pair-result',type=Path,help=argparse.SUPPRESS)
     p.add_argument('--jar',type=Path,default=Path.home()/'.local/share/freerouting/freerouting-2.6.0.jar')
     p.add_argument('--trial-settings',type=Path)
     p.add_argument('--strategy')
@@ -196,6 +197,8 @@ def main():
     saved=k.LoadBoard(str(pcb))
     result=view(saved,cfg)
     result['drc']=drc(pcb,'drc')
+    if args.pair_result:
+        result['diff_pair']=read(args.pair_result)
     overlay={}
     if 'signal_check' in cfg:
         from signal_check import audit as check_signals

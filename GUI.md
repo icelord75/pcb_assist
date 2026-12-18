@@ -460,3 +460,18 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 4. **●** rows list ground via coordinates and connected layers. **⚠** indicates fewer than two connected layers. Spacing is measured to the nearest via on the same ground net.
 5. To add vias, select exactly one ground net. Check diameter, drill, minimum center spacing and maximum additions. Click **Stitch ground on copy**. This is a board-wide operation. Profile and routing via caps still apply.
 6. **＋** marks added vias. Compare **Before** and **After** in HTML. The run contains `stitch/summary.json`, `stitch/report/index.html` and a KiCad board. With just one ground pour layer, as on Pro v0.6 with GND on In1.Cu, the board stays unchanged.
+
+<a id="diff-pair"></a>
+## Дифференциальная пара / Differential pair
+
+1. Откройте плату на два или четыре слоя. Для каждой линии нужен один разрыв и ровно два свободных конца на одном выбранном слое. Это могут быть площадки, свободные концы дорожек и существующие переходы. Отключите **В рамке** и завершите ручные правки. Цепи из critical.json защищены от изменений.
+2. Нажмите **Пара…**, выберите цепи + и − и слой. Для распространённых суффиксов помощник предлагает второе имя. Проверьте полярность и размеры по стеку проекта.
+3. Задайте ширину каждой линии, зазор между краями меди, максимально допустимую разницу новых длин и минимальный процент параллельного пути. Нажмите **Проложить пару**. Разница измеряется между свободными концами. Учитывайте отдельно уже существующие подводы.
+4. Откройте **HTML-отчёт** и сопоставьте **До** и **После**. Выберите строку каждой линии для подсветки. В папке запуска находятся `pair/summary.json` и `pair/report/`. Обе новые линии закрепляются. Если поиск или проверка не удались, частичная пара не выдаётся в качестве результата.
+5. Проверьте в KiCad оставшиеся соединения других цепей и опорную заливку. В разделе **Сигналы…** можно проверить просветы. Совместный поиск работает отдельно от обычного запуска Grid. Для следующего этапа откройте плату из отчёта.
+
+1. Open a two- or four-layer PCB. Each net needs one missing connection and exactly two free ends on the chosen layer. Pads, track ends and existing vias can serve as endpoints. Disable **In selection** and finish pending edits. Nets in critical.json are protected.
+2. Click **Pair…** and select +, − and the layer. Common suffixes suggest the other net. Check polarity and dimensions against the project stackup.
+3. Enter trace width, copper edge gap, maximum new length difference and minimum coupled percentage. Click **Route pair**. Lengths cover only the spans between free ends. Account for existing leads separately.
+4. Compare **Before** and **After** in the HTML report. Click a net row to highlight the trace. The run contains `pair/summary.json` and `pair/report/`. Both new routes are locked. An unsuccessful search or verification produces no accepted partial pair.
+5. Review remaining connections on other nets and the reference plane in KiCad. Use **Signals…** to screen for openings. Pair routing runs separately from Grid. Open the PCB in the report folder for the next stage.

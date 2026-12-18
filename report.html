@@ -189,6 +189,12 @@ function show(){
  (angles?'<small>Лучшее место для каждого допустимого угла, мм<br>'+entries(angles).map(([a,v])=>a+'° · '+number(v)).join('　')+'</small>':'')+
  '<details><summary>Площадки</summary>'+f.pads.map(q=>safe(q[0]+'　'+q[1])).join('<br>')+'</details>':'';
  let html='<h2>Разъёмы и фиксированные детали</h2><div class="row">'+Object.keys({...data.fixed,...data.active.cables}).map(n=>'<button data-id="'+safe(n)+'">'+safe(n)+'</button>').join('')+'</div>';
+ if(b.diff_pair){
+  const {settings:s,result:r}=b.diff_pair;
+  html+='<h2>Пара · Pair · '+safe(s.layer)+'</h2><p>Новые участки · New spans</p>'+
+   table(['Net','mm'],[s.plus,s.minus].map((n,i)=>'<tr data-net="'+safe(n)+'"><td>'+safe(n)+'</td><td>'+r.length_mm[i].toFixed(3)+'</td></tr>'))+
+   '<p>Δ '+r.skew_mm.toFixed(3)+' mm · ∥ '+r.coupled_mm.toFixed(3)+' mm ('+r.percent.toFixed(1)+'%)<br>W '+s.width_mm.toFixed(3)+' mm · min gap '+r.gap_mm.toFixed(3)+' mm</p>';
+ }
  if(b.signals){
   const r=b.signals;
   html+='<h2>Сигналы · Signals</h2><p>Земля · '+r.config.ground.map(safe).join(', ')+' · без заливки '+number(r.uncovered_mm)+' / '+number(r.checked_mm)+' мм</p>';

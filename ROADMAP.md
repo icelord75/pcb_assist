@@ -73,7 +73,7 @@
 | <a id="item-23"></a>23 | ✓ | Автоматически сокращать число переходных отверстий | Automatically reduce the via count | 🔴 |
 | <a id="item-24"></a>24 | ✓ | Убирать лишние изгибы и выпрямлять дорожки | Smooth unnecessary bends and straighten tracks | 🟡 |
 | <a id="item-25"></a>25 | ✓ | Расширять силовые дорожки там, где позволяют зазоры | Widen power tracks where clearance permits | 🟡 |
-| <a id="item-26"></a>26 | ☐ | Трассировать обе линии дифференциальной пары совместно | Route differential pairs as coupled traces | 🔴 |
+| <a id="item-26"></a>26 | ✓ | Трассировать обе линии дифференциальной пары совместно | Route differential pairs as coupled traces | 🔴 |
 | <a id="item-27"></a>27 | ☐ | Выравнивать длины дорожек | Match trace lengths | 🔴 |
 | <a id="item-28"></a>28 | ✓ | Автоматически расставлять переходные отверстия для сшивки земли | Automatically place ground stitching vias | 🟡 |
 | <a id="item-29"></a>29 | ✓ | Переразводить только выделенную область | Reroute a selected area | 🔴 |
