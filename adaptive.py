@@ -137,6 +137,7 @@ def engine(board,raw,out,seed,escape=None):
     from grid_rules import escape_rules
     layers=board.GetCopperLayerCount()
     rules=dict(raw) if len(board.GetTracks()) else escape_rules(raw,layers)
+    rules.update({key:raw[key] for key in ("first_nets","last_nets") if key in raw})
     if layers==2:
         from grid2 import export,settings
         rules=settings(rules)

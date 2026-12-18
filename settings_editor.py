@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog,
     QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QTabWidget,
     QVBoxLayout, QWidget)
-from grid_rules import DEFAULTS, settings, escape_rules
+from grid_rules import priorities, DEFAULTS, settings, escape_rules
 
 
 def write_bundle(folder, profile, grid, layers):
@@ -418,7 +418,8 @@ def net_groups(t,data,probe=False):
         if not probe:
             names.append(('partial','Частично разведены','Partially routed'))
     if not probe:
-        names.extend([('watch','Контроль в отчёте','Watch in report'),
+        names.extend([('first_nets','Первыми','Route first'),('last_nets','Последними','Route last'),
+                      ('watch','Контроль в отчёте','Watch in report'),
                       ('planes','Исключить из оценки групп','Exclude from group scoring')])
     return {k:(t(ru,en),nets) for k,ru,en in names}
 
@@ -478,6 +479,8 @@ class Settings(QDialog):
               'Grid 4 classes control routing. Partial nets must match locked copper.') if self.layers==4 else
             t('В Grid 2 ширина и зазор общие. Здесь выбираются цепи для отчёта и оценки групп расстановки.',
               'Grid 2 uses one width and clearance. Select nets for reports and placement group scoring here.')))
+        self.nets.layout().insertWidget(1,note(t('Первыми → обычные → последними. Внутри очереди порядок задаёт seed. Выбирайте одну очередь для каждой цепи.',
+            'First → normal → last. Seed shuffles within each tier. Assign each net to at most one tier.')))
         self.tabs.addTab(self.nets,t('Классы цепей','Net classes'))
         pane=QWidget()
         layout=QVBoxLayout(pane)
@@ -509,6 +512,7 @@ class Settings(QDialog):
         grid=self.grid.collect()
         for key in self.nets.groups:
             changed(profile if key in ('watch','planes') else grid,key,self.nets.values.get(key,[]),[])
+        priorities(grid)
         check_classes(grid)
         mode=self.mode.currentIndex()
         if mode:

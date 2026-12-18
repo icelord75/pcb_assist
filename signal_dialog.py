@@ -9,20 +9,21 @@ class SignalDialog(QDialog):
         super().__init__(parent)
         t=parent.t
         self.setWindowTitle(t('Сигналы · проверка копии','Signals · audit a copy'))
-        self.resize(720,560)
+        self.resize(900,560)
         box=QVBoxLayout(self)
         names=dict.fromkeys(frame.get('zone_nets',[]),'—')
         names.update(frame['net_classes'])
         cfg=validate(settings) if settings is not None else suggest(names,rules)
         roles={name:key for key in ('analog','digital','ground') for name in cfg[key]}
-        note=QLabel(t('Проверьте назначение цепей. Для обеих групп сигналов проверяется заливка земли на соседних слоях.',
-                      'Review net roles. Both signal groups are checked against ground fills on adjacent layers.'))
+        note=QLabel(t('Риск наводки оценивается по длине параллельного участка и зазору. Проверьте роли цепей. Для обеих групп сигналов проверяется заливка земли на соседних слоях.',
+                      'Review net roles. Parallel length and gap screen for crosstalk risk. Both signal groups are checked against ground fills on adjacent layers.'))
         note.setWordWrap(True)
         box.addWidget(note)
         fields=QHBoxLayout()
         box.addLayout(fields)
         self.limits={}
         for key,title in [('gap_mm',t('Зазор меньше, мм','Clearance below, mm')),
+                          ('parallel_mm',t('Параллельно от, мм','Min. parallel, mm')),
                           ('min_mm',t('Просвет от, мм','Min. opening, mm'))]:
             fields.addWidget(QLabel(title))
             field=QDoubleSpinBox()

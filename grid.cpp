@@ -15,7 +15,7 @@ int stamp,pass;
 struct Pad{int p;bool thru;string ref;};
 #include "trial.h"
 struct Net{
- int id,kind;string name;vector<Pad> pads;vector<int> tree,painted;vector<vector<int>> paths;
+ int id,kind;string name;int priority=0; vector<Pad> pads;vector<int> tree,painted;vector<vector<int>> paths;
  int score=0;
 };
 vector<Net> nets;
@@ -169,6 +169,12 @@ int run(int argc,char**argv){
  int id,k,l,rect,special;double x,y,u,v,r;string cmd;
  RouteArea region;
     while(cin>>cmd){
+        if(cmd=="priority"){
+            int rank;
+            if(nets.empty() || !(cin>>rank) || (rank!=-1 && rank!=1))return 3;
+            nets.back().priority=rank;
+            continue;
+        }
         if(cmd=="area"){if(!region.read(cin))return 3;continue;}
   if(cmd=="ring"){if(!contour::read(cin))return 3;}
         else if(cmd=="plane" && (trialMode||string(argv[1])=="--escape")){
@@ -222,6 +228,15 @@ int run(int argc,char**argv){
  for(pass=0;pass<limit;pass++){
   penalty=min(500,10+pass*4);
   shuffle(nets.begin(),nets.end(),rng);
+        if(any_of(nets.begin(),nets.end(),[](const Net& n){return n.priority!=0;})){
+            stable_sort(nets.begin(),nets.end(),[](const Net& a,const Net& b){return a.priority<b.priority;});
+            if(const char* path=getenv("PCB_ASSIST_ORDER")){
+                ofstream log(path,ios::app);
+                log<<pass;
+                for(const Net& n:nets)if(!pass||n.score)log<<" "<<n.priority<<":"<<n.name;
+                log<<"\n";
+            }
+        }
   for(auto &n:nets){
    if(pass&&n.score==0)continue;
    paint(n,-1);if(!route(n))return 2;paint(n,1);

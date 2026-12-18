@@ -78,7 +78,7 @@
 | <a id="item-28"></a>28 | ☐ | Автоматически расставлять переходные отверстия для сшивки земли | Automatically place ground stitching vias | 🟡 |
 | <a id="item-29"></a>29 | ✓ | Переразводить только выделенную область | Reroute a selected area | 🔴 |
 | <a id="item-30"></a>30 | ✓ | Улучшать готовую разводку с сохранением удачных участков | Improve an existing layout while preserving good routes | 🔴 |
-| <a id="item-31"></a>31 | ☐ | Учитывать приоритеты групп цепей при трассировке | Route net groups in priority order | 🟡 |
+| <a id="item-31"></a>31 | ✓ | Учитывать приоритеты групп цепей при трассировке | Route net groups in priority order | 🟡 |
 | <a id="item-32"></a>32 | ☐ | Поддержать шести- и восьмислойные платы | Support six- and eight-layer boards | 🔴 |
 | <a id="item-33"></a>33 | ☐ | Автоматически подбирать параметры сетки | Automatically tune routing grid settings | 🟡 |
 | <a id="item-34"></a>34 | ☐ | Приостанавливать расчёт, сохранять состояние и продолжать позже | Pause routing, save progress and resume later | 🟡 |
@@ -96,7 +96,7 @@
 | <a id="item-41"></a>41 | ☐ | Проверять размещение и разводку кварцевых генераторов | Check crystal oscillator placement and routing | 🟡 |
 | <a id="item-42"></a>42 | ☐ | Встроить калькулятор импеданса в интерфейс | Integrate an impedance calculator into the GUI | 🟡 |
 | <a id="item-43"></a>43 | ✓ | Находить разрывы опорной земли под сигнальными линиями | Detect ground plane discontinuities beneath signal tracks | 🔴 |
-| <a id="item-44"></a>44 | ☐ | Оценивать риск перекрёстных помех на параллельных участках | Assess crosstalk risk along parallel traces | 🔴 |
+| <a id="item-44"></a>44 | ✓ | Оценивать риск перекрёстных помех на параллельных участках | Assess crosstalk risk along parallel traces | 🔴 |
 | <a id="item-45"></a>45 | ☐ | Проверять токовые контуры импульсных преобразователей | Check switching converter current loops | 🔴 |
 | <a id="item-46"></a>46 | ☐ | Проверять число и расположение земляных переходных отверстий | Review ground via count and placement | 🟡 |
 

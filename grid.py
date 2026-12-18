@@ -36,6 +36,8 @@ def export(b, cfg, out, *, pending=None):
             type(v) in (int,float) and math.isfinite(v) for v in origin):
         raise ValueError('Expected origin [x,y]')
     emit(*(round(v-origin[i//2],6) for i,v in enumerate((min(xs),max(xs),min(ys),max(ys)))))
+    from grid_rules import priorities
+    ranks=priorities(cfg)
     outline.emit(origin, emit)
     if pending is not None:
         zones = list(b.Zones()) + [z for f in b.GetFootprints() for z in f.Zones()]
@@ -98,6 +100,8 @@ def export(b, cfg, out, *, pending=None):
         if any(c.isspace() for c in n):
             raise ValueError('Grid net names cannot contain whitespace')
         emit('n',v[0][0],kind(n),n)
+        if n in ranks:
+            emit('priority',ranks[n])
         if n in cfg['partial'] and n!='GND':
             # All existing vias on a partial supply are connected by its locked ring.
             roots=[i for i in v if i[-1]=='fixed']

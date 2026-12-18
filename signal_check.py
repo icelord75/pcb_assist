@@ -7,7 +7,7 @@ import re
 def suggest(classes,grid):
     sensitive=set(grid.get('sensitive',[]))
     digital=set(grid.get('digital',[]))|set(grid.get('pair',[]))
-    result=dict(analog=[],digital=[],ground=[],gap_mm=.5,min_mm=.5)
+    result=dict(analog=[],digital=[],ground=[],gap_mm=.5,min_mm=.5,parallel_mm=.5)
     for n,cls in sorted(classes.items()):
         leaf=n.split('/')[-1].upper()
         if leaf in ('GND','AGND','DGND'):
@@ -21,9 +21,9 @@ def suggest(classes,grid):
 
 
 def validate(cfg):
-    if not isinstance(cfg,dict) or set(cfg)-{'analog','digital','ground','gap_mm','min_mm'}:
+    if not isinstance(cfg,dict) or set(cfg)-{'analog','digital','ground','gap_mm','min_mm','parallel_mm'}:
         raise ValueError('Invalid signal_check options')
-    out=dict(analog=[],digital=[],ground=['GND'],gap_mm=.5,min_mm=.5)
+    out=dict(analog=[],digital=[],ground=['GND'],gap_mm=.5,min_mm=.5,parallel_mm=.5)
     out.update(cfg)
     used=set()
     for key in ('analog','digital','ground'):
@@ -32,7 +32,7 @@ def validate(cfg):
                 or len(set(names))!=len(names) or used.intersection(names)):
             raise ValueError('Invalid or overlapping signal_check nets: '+key)
         used.update(names)
-    for key in ('gap_mm','min_mm'):
+    for key in ('gap_mm','min_mm','parallel_mm'):
         x=out[key]
         if type(x) not in (float,int) or not math.isfinite(x) or x<0 or (key=='gap_mm' and x==0):
             raise ValueError('Invalid signal_check '+key)
@@ -91,6 +91,56 @@ def merge(intervals):
         else:
             result.append([lo,hi])
     return result
+
+
+def parallel(tracks,cfg):
+    """Merge contiguous collinear runs before measuring common projections."""
+    groups=defaultdict(lambda:defaultdict(list))
+    analog=set(cfg['analog'])
+    digital=set(cfg['digital'])
+    for name,layer,a,b,width in tracks:
+        if name not in analog and name not in digital:
+            continue
+        # Canonical integer direction makes opposite and split segments identical.
+        x,y,u,v=(round(t*1e6) for t in (*a,*b))
+        dx,dy=u-x,v-y
+        divisor=math.gcd(dx,dy)
+        if not divisor:
+            continue
+        if dx<0 or (dx==0 and dy<0):
+            divisor=-divisor
+        dx,dy=dx//divisor,dy//divisor
+        scale=math.hypot(dx,dy)*1e6
+        offset=dx*y-dy*x
+        ends=sorted(((x*dx+y*dy)/scale,(u*dx+v*dy)/scale))
+        groups[layer,dx,dy][name,offset,width].append(ends)
+
+    rows=[]
+    for (layer,dx,dy),runs in groups.items():
+        norm=math.hypot(dx,dy)
+        ux,uy=dx/norm,dy/norm
+        def line(lo,hi,h):
+            return [[ux*t-uy*h,uy*t+ux*h] for t in (lo,hi)]
+        halves=[[],[]]
+        for (name,offset,width),spans in runs.items():
+            halves[name in digital].append((name,offset/(norm*1e6),width,merge(spans)))
+        for name,h,w,first in halves[0]:
+            for other,k,v,second in halves[1]:
+                gap=abs(k-h)-(w+v)/2
+                if gap>=cfg['gap_mm']-1e-9:
+                    continue
+                for a,b in first:
+                    for c,d in second:
+                        lo,hi=max(a,c),min(b,d)
+                        mm=hi-lo
+                        if mm<=1e-9 or mm+1e-9<cfg['parallel_mm']:
+                            continue
+                        focus=line(lo,hi,h)
+                        neighbor=line(lo,hi,k)
+                        rows.append(dict(net=name,other=other,layer=layer,mm=mm,gap=gap,
+                                         ratio=mm/max(.001,gap),lines=[focus],neighbor=neighbor,
+                                         focus=focus+neighbor))
+    return sorted(rows,key=lambda r:(-r['ratio'],r['net'],r['other'],r['layer'],r['focus']))
 
 
 def proximity(tracks,cfg):
@@ -209,7 +259,7 @@ def audit(board,options,overlay=None):
         else:
             raise ValueError(f'{n}: signal_check requires straight segments')
     names={t[0] for t in tracks}
-    out=dict(config=cfg,missing=sorted(selected-names),near=proximity(tracks,cfg),
+    out=dict(config=cfg,missing=sorted(selected-names),near=proximity(tracks,cfg),parallel=parallel(tracks,cfg),
              gaps=[],layers={},unreferenced={},checked_mm=0,uncovered_mm=0,
              comparable=bool(names.intersection(cfg['analog']) and names.intersection(cfg['digital'])))
     stack=list(board.GetEnabledLayers().CuStack())

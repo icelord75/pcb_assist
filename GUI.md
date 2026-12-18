@@ -428,3 +428,18 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 2. For a local change, enable **In selection** and drag a rectangle with the left mouse button. Clear the checkbox to use the entire board.
 3. Click **Straighten…**. Choose a single net or **All eligible nets**. Clicking a track beforehand preselects its net. The rectangle covers all layers. The regular start button in selection mode reroutes the area.
 4. Compare **Before** and **After**. The log shows improved paths, teeth and short segments. Open `smoothed/report/index.html` or the PCB alongside it. When no safe improvement is found, the result retains the original geometry.
+
+<a id="priority"></a>
+## Очерёдность и перекрёстные помехи / Routing order and crosstalk
+
+1. Откройте **Настройки → Классы цепей → Первыми**. Найдите нужные цепи по имени и отметьте их. В категории **Последними** отметьте менее важные цепи. Все остальные попадут в среднюю очередь. У каждой цепи может быть только одна очередь.
+2. Нажмите **Применить** для текущей платы или **Сохранить как…** для повторного использования настроек. Для готовой платы включите переразводку копии. Приоритет меняет порядок поиска. Закреплённая медь и правила зазоров остаются прежними.
+3. Сравните результаты с тем же seed без приоритетов. Проверьте связность, DRC и переходные. Ранняя очередь может ухудшить результат для других цепей.
+4. Откройте нужный файл платы и нажмите **Сигналы…**. Укажите чувствительные и цифровые цепи. Задайте верхнюю границу зазора и минимальную длину в поле **Параллельно от, мм**. Для коротких участков на iCESIO попробуйте 0,1 мм при зазоре меньше 0,5 мм.
+5. Выберите строку **∥** в замечаниях. Помощник покажет слой, приблизит участок и выделит обе дорожки. Розовая линия обозначает чувствительную цепь, голубая — цифровую. В HTML откройте таблицу **Наводки**. Сначала смотрите строки с большим L/g. Проверьте роли цепей и просмотрите соседние слои. Даже при пустой таблице электрические наводки возможны.
+
+1. Open **Settings → Net classes → Route first**. Filter and check your critical nets. Use **Route last** for lower priority nets. All remaining nets are in the middle tier. Each net can belong to just one tier.
+2. Click **Apply** for this board or **Save as…** to reuse the settings. For existing copper enable rerouting on a copy. Priority changes the search order. Locked copper and clearances stay fixed.
+3. Compare with a run using the same seed and no priorities. Check connectivity, DRC and via count. Early routes may make other nets harder to route.
+4. Open the PCB file you want to inspect and click **Signals…**. Assign sensitive and digital roles. Set the maximum gap and **Min. parallel, mm**. For short runs on iCESIO try 0.1 mm with a gap below 0.5 mm.
+5. Click a **∥** finding to zoom to its layer and see both traces. Pink marks the sensitive trace and cyan the digital one. In HTML use the **Crosstalk** table. Review high L/g rows first. Check net roles and adjacent layers. An empty table cannot rule out electrical coupling.

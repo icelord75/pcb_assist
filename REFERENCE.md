@@ -522,3 +522,36 @@ In `job.json`, use `"straighten": {}` for the entire board or `"straighten": {"n
 Vias, widths, layers, junctions, locked copper and entire boundary segments stay fixed. Zone nets, recognized supply nets and the power, sensitive, pair and partial rule groups are excluded. The saved board is checked for changes to contact windows, external fills and new KiCad findings. Existing violations remain visible.
 
 `smoothed/summary.json` records scope, board-wide metrics, accepted changes and rejected attempts. A tooth is a pair of successive opposite turns at most 0.8 mm apart. A short segment is an unlocked track at most 0.15 mm long. Some teeth are necessary to clear obstacles.
+
+## № 31 · Grid 2 / Grid 4
+
+Пример полей для grid2.json или grid.json / Example fields for grid2.json or grid.json
+
+```json
+{
+  "first_nets": ["/SCL", "/SDA"],
+  "last_nets": ["/TX", "/RX"]
+}
+```
+
+Оба списка необязательны. Используются точные имена цепей без пробелов и повторений. Порядок внутри списка не задаёт ранг. После перемешивания на каждом проходе движок стабильно сортирует цепи по очереди. На повторных проходах обрабатываются только конфликтующие цепи. Имена, отсутствующие среди кандидатов, пропускаются. Без списков сохраняется прежний порядок по seed. При работе в рамке очереди задают порядок проверки участков. Приоритет не задаёт ширину, зазор или защиту от последующей переразводки.
+
+Both lists are optional. Use exact net names without whitespace or duplicates. List order carries no rank. A stable sort by tier follows each seeded shuffle. Subsequent passes revisit conflicting nets only. Names absent from routing candidates are ignored. Empty lists preserve the original seeded order. Area routing uses the tiers to order local attempts. Priority leaves widths and clearances unchanged and does not lock routes.
+
+## № 44 · signal_check
+
+```json
+{
+  "signal_check": {
+    "analog": ["/KS_EXT_P"],
+    "digital": ["/USB_DM", "/USB_DP"],
+    "ground": ["GND"],
+    "gap_mm": 0.5,
+    "parallel_mm": 0.1
+  }
+}
+```
+
+В signals.json поле parallel содержит отдельные участки. На одном слое сопоставляются прямые параллельные сегменты из двух групп. Соседние отрезки одной ширины на общей прямой объединяются. L — длина общей проекции без округлых концов. g — расстояние между осями за вычетом половин обеих ширин. Условия отбора — L ≥ parallel_mm (по умолчанию 0,5 мм) и g < gap_mm. Параметр min_mm относится к просветам земли. Сортировка по убыванию ratio = L / max(g, 0,001 мм) помогает выбрать, что проверить первым. Это геометрический показатель. Стек, фронты, направление передачи, токи и связь между слоями в расчёт не входят. Отдельная проверка сигналов не изменяет трассы и не участвует в выборе победителя seed.
+
+The parallel array in signals.json lists continuous runs. The screen pairs straight parallel segments from the two roles on the same layer. Touching collinear segments of equal width are merged. L is their projected overlap excluding rounded ends. g is centerline separation minus both half-widths. The filters are L ≥ parallel_mm (default 0.5 mm) and g < gap_mm. The min_mm field controls ground openings separately. Descending ratio = L / max(g, 0.001 mm) ranks runs for review. This geometric screen omits stackup, edge rates, propagation direction, currents and interlayer coupling. Signal checks leave copper and seed race scores unchanged.

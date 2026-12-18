@@ -143,7 +143,9 @@ function draw(){
   }
   if(signalHit.neighbor){
    g.strokeStyle='#50e6fe';
-   for(const [n,l,x,y,a,d] of b.traces)if(n===signalHit.other&&l===signalHit.layer){
+   if('ratio' in signalHit){
+    const [a,d]=signalHit.neighbor;g.beginPath();g.moveTo(...a);g.lineTo(...d);g.stroke()
+   }else for(const [n,l,x,y,a,d] of b.traces)if(n===signalHit.other&&l===signalHit.layer){
     g.beginPath();g.moveTo(x,y);g.lineTo(a,d);g.stroke()
    }
   }
@@ -188,6 +190,12 @@ function show(){
   html+='<p style="font-size:13px">Выберите строку. <span style="color:#ff7898">Розовый</span> · участок проверки, <span style="color:#50e6fe">голубой</span> · цифровая дорожка, <span style="color:#46c8b5">зелёный</span> · заливка земли.</p>';
   if(r.missing.length)html+='<p>Нет дорожек · '+r.missing.map(safe).join(', ')+'</p>';
   for(const [layer,mm] of entries(r.unreferenced))html+='<p>'+safe(layer)+' · нет соседней заливки земли · '+number(mm)+' мм</p>';
+  if(r.parallel){
+   html+='<details open><summary>Наводки · Crosstalk · '+r.parallel.length+'</summary><p>Геометрия · Geometry only · L ≥ '+r.config.parallel_mm+' mm · g &lt; '+r.config.gap_mm+' mm</p>';
+   html+=r.comparable?table(['Sensitive','Digital','Layer','L mm','g mm','L/g'],r.parallel.map((h,i)=>
+    '<tr data-hit="parallel" data-index="'+i+'"><td>'+safe(h.net)+'</td><td>'+safe(h.other)+'</td><td>'+safe(h.layer)+'</td><td>'+h.mm.toFixed(3)+'</td><td>'+h.gap.toFixed(3)+'</td><td>'+h.ratio.toFixed(1)+'</td></tr>')):'<p>Нужны обе группы · Select both groups</p>';
+   html+='</details>';
+  }
   html+='<details open><summary>Соседство · '+r.near.length+' · &lt; '+r.config.gap_mm+' мм</summary>';
   html+=r.comparable?table(['Sensitive','Digital','Layer','Gap','mm'],r.near.map((h,i)=>
     '<tr data-hit="near" data-index="'+i+'"><td>'+safe(h.net)+'</td><td>'+safe(h.other)+'</td><td>'+safe(h.layer)+'</td><td>'+h.gap.toFixed(3)+'</td><td>'+(h.mm<.001?'&lt;0.001':h.mm.toFixed(3))+'</td></tr>')):'<p>Нет двух групп дорожек для сравнения</p>';

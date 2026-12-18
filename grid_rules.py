@@ -14,12 +14,26 @@ def pair(value):
     return isinstance(value, list) and len(value) == 2 and all(map(number, value))
 
 
+def priorities(raw):
+    ranks={}
+    for key,rank in [('first_nets',-1),('last_nets',1)]:
+        group=raw.get(key,[])
+        if not isinstance(group,list):
+            raise ValueError(key+' must be a list')
+        for name in group:
+            if not isinstance(name,str) or not name or any(c.isspace() for c in name) or name in ranks:
+                raise ValueError(f'{key}: invalid or duplicate net {name!r}')
+            ranks[name]=rank
+    return ranks
+
+
 def settings(raw):
     if not isinstance(raw, dict):
         raise ValueError('Expected a grid2 JSON object')
-    extra = raw.keys() - DEFAULTS.keys() - {'origin'}
+    extra = raw.keys() - DEFAULTS.keys() - {'origin','first_nets','last_nets'}
     if extra:
         raise ValueError(f'Unknown grid2 options: {sorted(extra)}')
+    priorities(raw)
     cfg = {**DEFAULTS, **raw}
     for key, limit in [('width_mm', 2), ('gap_mm', 1), ('via_mm', 2),
                        ('drill_mm', 2), ('edge_mm', 2)]:
@@ -47,6 +61,7 @@ def settings(raw):
 
 
 def escape_rules(grid, layers):
+    grid={k:v for k,v in grid.items() if k not in ('first_nets','last_nets')}
     if layers == 2:
         settings(grid)
         return dict(grid)

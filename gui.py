@@ -119,6 +119,7 @@ class Board(QWidget):
         self.pair=None
         self.hot=''
         self.mark=[]
+        self.parallel_mark=(None,None)
         self.zoom=1.
         self.pan=QPointF()
         self.moving=None
@@ -525,8 +526,15 @@ class Board(QWidget):
         p.setPen(QPen(QColor('#ff656a'),2/s))
         for x,y in edge.get('points',[]):
             p.drawEllipse(QPointF(x,y),10/s,10/s)
-        for a,b in self.mark:
-            p.drawEllipse(QPointF(a,b),max(.38,8/s),max(.38,8/s))
+        markers,hit=self.parallel_mark
+        if markers is self.mark:
+            if self.layer in ('*',hit['layer']):
+                for line,color in [(hit['lines'][0],'#ff6287'),(hit['neighbor'],'#50e6fe')]:
+                    p.setPen(QPen(QColor(color),4/s))
+                    p.drawLine(QPointF(*line[0]),QPointF(*line[1]))
+        else:
+            for a,b in self.mark:
+                p.drawEllipse(QPointF(a,b),max(.38,8/s),max(.38,8/s))
         if not self.pair and self.app.edit.isChecked():
             for ref,c in d['parts'].items():
                 if self.layer not in ('*',c['side']+'.Cu'):
@@ -1804,6 +1812,7 @@ class Window(QWidget):
 
     def read_findings(self,data):
         drc=read(self.report/'drc.json')
+        self.parallel_hits={}
         self.findings=[]
         self.issues.clear()
         self.marker_timeout.stop()
@@ -1843,14 +1852,20 @@ class Window(QWidget):
                 log(self.t('Нет дорожек · ','No tracks · ')+', '.join(r['missing']))
             for layer,mm in r['unreferenced'].items():
                 log(layer+self.t(' · без соседней заливки земли',' · no adjacent ground fill')+f' · {mm:.2f} mm')
-            for hit in r['near']+r['gaps']:
-                a,b=hit.get('focus') or max(hit['lines'],key=lambda line:math.dist(*line))
+            parallel=r.get('parallel',[])
+            log(self.t('Параллельные участки','Parallel runs')+f' · {len(parallel)}')
+            for hit in parallel+r['near']+r['gaps']:
+                a,b=hit['lines'][0] if 'ratio' in hit else hit.get('focus') or max(hit['lines'],key=lambda line:math.dist(*line))
                 label=hit['net']+' · '+hit['layer']
                 if 'other' in hit:
                     label+=f" ↔ {hit['other']} · {hit['gap']:.3f} mm"
                 else:
                     label+=f" → {hit['ref']} · {hit['mm']:.3f} mm"+(' · via' if hit['via'] else '')
+                if 'ratio' in hit:
+                    label=f"∥ {hit['net']} ↔ {hit['other']} · {hit['layer']} · {hit['mm']:.2f} mm · g {hit['gap']:.3f} mm · L/g {hit['ratio']:.1f}"
+                    self.parallel_hits[len(self.findings)]=hit
                 self.issues.addItem(label)
+                self.issues.item(len(self.findings)).setToolTip(label)
                 self.findings.append([[(x+y)/2 for x,y in zip(a,b)],a,b])
 
     def locate(self,index):
@@ -1859,9 +1874,19 @@ class Window(QWidget):
         pts=self.findings[index]
         if pts:
             self.show_board(False)
-            self.side.setCurrentIndex(0)
+            hit=getattr(self,'parallel_hits',{}).get(index)
+            self.side.setCurrentIndex(max(0,self.side.findData(hit['layer'])) if hit else 0)
             self.canvas.mark=pts
-            self.canvas.focus(*pts[0])
+            if hit:
+                self.canvas.parallel_mark=(pts,hit)
+                center=[sum(v)/4 for v in zip(*hit['focus'])]
+                self.canvas.focus(*center)
+                canvas=self.canvas
+                spans=[max(v)-min(v)+1.5 for v in zip(*hit['focus'])]
+                scale=min(canvas.width()/spans[0],canvas.height()/spans[1])*.82
+                canvas.magnify(scale/canvas.scale,QPointF(canvas.width()/2,canvas.height()/2))
+            else:
+                self.canvas.focus(*pts[0])
 
     def clear_marks(self):
         self.canvas.mark=[]

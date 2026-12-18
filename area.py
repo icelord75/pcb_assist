@@ -281,6 +281,9 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
     if four:
         skip.update(['GND',*cfg['partial']])
     items=list(plans(board,rect,cfg,held,skip))
+    from grid_rules import priorities
+    ranks=priorities(cfg)
+    items.sort(key=lambda p:ranks.get(p["net"],0))
     log=dict(area_mm=selection,trials=items,accepted=False)
     def save():
         (out/'area.json').write_text(json.dumps(log,indent=2,ensure_ascii=False))

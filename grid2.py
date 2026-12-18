@@ -45,6 +45,8 @@ def export(board, cfg, stream, *, pending=()):
         print(*fields, file=stream)
 
     emit(limits[0], limits[2], limits[1], limits[3])
+    from grid_rules import priorities
+    ranks=priorities(cfg)
     outline.emit(origin, emit)
     if cfg.get('contact_retry'):
         emit('contact_retry')
@@ -90,6 +92,8 @@ def export(board, cfg, stream, *, pending=()):
     for name, pads in sorted(nets.items()):
         if len(pads) > 1:
             emit('n', pads[0][0], 0, name)
+            if name in ranks:
+                emit('priority',ranks[name])
             for _, x, y, z, ref in pads:
                 emit('p', x, y, z, ref)
 
