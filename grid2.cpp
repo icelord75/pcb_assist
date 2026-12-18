@@ -14,6 +14,7 @@ int oct(int p,int q){
 }
 struct Cell { int stop=0,used=0,hist=0; };
 struct Pad { int p; bool thru; string ref; };
+#include "trial.h"
 struct Net {
     int id, score=0;
     string name;
@@ -132,7 +133,7 @@ bool route(Net &n){
                &&none_of(n.painted.begin(),n.painted.end(),nearVia))
                 push(other,p,g+cost(grid[vp],penalty*6)+470);
         }
-        if(end<0){cerr<<"unreachable "<<n.name<<" "<<a.ref<<"\n";return false;}
+        if(end<0){conflict("unreachable",n.name,a.p,1,a.ref);cerr<<"unreachable "<<n.name<<" "<<a.ref<<"\n";return false;}
         vector<int> path;
         for(int p=end;p!=-1;p=pre[p]){
             path.push_back(p);
@@ -169,6 +170,8 @@ int run(int argc,char**argv){
     if(!(radius>0&&radius<=1&&gap>0&&gap<=1&&viaRadius>drillRadius
          &&drillRadius>0&&viaRadius<=1&&edge>=.05&&edge<=2&&passLimit>0))return 3;
     int halo = 2 + int(ceil((2*max(radius,viaRadius)+max(gap,.125))/pitch));
+    trialMode=string(argv[1])=="--trial";
+    diagnostics=trialMode||getenv("PCB_ASSIST_DIAG");
     field::setup(leftEdge,rightEdge,topEdge,bottomEdge,halo,4*(sizeof(Cell)+4*sizeof(int)));
     grid.resize(M);
     dist0.resize(M); pre.resize(M); goal.resize(M); mark.resize(M);
@@ -244,6 +247,7 @@ int run(int argc,char**argv){
     }
     for(auto &n:nets)for(auto &a:n.pads)
         if(grid[a.p].stop==-1){
+            conflict("blocked",n.name,a.p,1,a.ref);
             cerr<<"Blocked pad anchor "<<a.ref<<" on "<<n.name<<"\n";
             return 2;
         }
@@ -264,6 +268,7 @@ int run(int argc,char**argv){
         for(auto &n:nets){
             paint(n,-1);n.score=0;
             for(int p:n.painted)if(grid[p].used){
+                if(!n.score && pass+1==passLimit)conflict("congestion",n.name,p,1);
                 n.score++;grid[p].hist+=p/N==3?280:45;
                 for(int off:dirs)if(unsigned(p+off)<M)grid[p+off].hist+=p/N==3?45:9;
             }
@@ -276,12 +281,12 @@ int run(int argc,char**argv){
         if(count<=20)for(auto &n:nets)if(n.score)cerr<<" "<<n.name<<":"<<n.score;
         cerr<<"\n";
         // A viewer may sample complete passes. Never expose a half-written path file.
-        if(const char *dest=getenv("PCB_ASSIST_FRAME")){
+        if(!trialMode)if(const char *dest=getenv("PCB_ASSIST_FRAME")){
             string tmp=string(dest)+".part";
             output(tmp);
             if(rename(tmp.c_str(),dest)!=0)throw runtime_error("Cannot publish live paths");
         }
-        if(!total){output(argv[1]);return 0;}
+        if(!total){if(!trialMode)output(argv[1]);return 0;}
     }
     return 1;
 }

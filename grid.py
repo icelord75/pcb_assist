@@ -39,7 +39,11 @@ def export(b, cfg, out, *, pending=None):
     outline.emit(origin, emit)
     if pending is not None:
         zones = list(b.Zones()) + [z for f in b.GetFootprints() for z in f.Zones()]
-        if any(z.GetIsRuleArea() and (z.GetDoNotAllowVias() or z.GetDoNotAllowTracks())
+        # The enlarged mount obstacles below already protect these entire boxes.
+        mounts={tuple(box(p)) for fp in b.GetFootprints() if fp.GetReference() not in pending
+                for p in fp.Pads() if fp.GetReference()+'.'+p.GetNumber() in cfg['mounts']}
+        if any(z.GetIsRuleArea() and (z.GetDoNotAllowTracks() or
+               (z.GetDoNotAllowVias() and tuple(box(z)) not in mounts))
                for z in zones):
             raise ValueError('escape does not support track/via keepouts')
         planes = [z for z in b.Zones() if not z.GetIsRuleArea()

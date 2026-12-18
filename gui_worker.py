@@ -213,7 +213,7 @@ def execute(root):
     else:
         cfg=read(spec['profile'])
         rules={}
-        if layers==2 or spec['route'] or spec['escape'] or optimize:
+        if layers==2 or spec['route'] or spec['escape'] or spec.get('adaptive') or optimize:
             rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
@@ -225,6 +225,9 @@ def execute(root):
         if spec.get('critical'):
             from freeze import verify
             verify(b,read(spec['critical']))
+    adaptive=spec.get('adaptive',False)
+    if adaptive and (not spec['place'] or layers not in (2,4) or cfg.get('no_vias')):
+        raise ValueError('Adaptive placement requires Grid 2/4 placement without no_vias')
     if spec['place'] and spec['route'] and cfg.get('no_vias'):
         raise ValueError('Grid does not support no_vias keepouts')
     if spec['place']:
@@ -245,7 +248,7 @@ def execute(root):
                 cfg['escape']=escape_rules(rules,layers)
         else:
             cfg.pop('escape',None)
-    if layers==4 and (spec['route'] or optimize):
+    if layers==4 and (spec['route'] or optimize or adaptive):
         count=sum(t.GetClass()=='PCB_VIA' for t in b.GetTracks())
         limit=via_limit(rules,count,spec.get('reroute',False))
         if limit is not None:
@@ -263,7 +266,7 @@ def execute(root):
     profile=root/'profile.json'
     save(profile,cfg)
     grid=root/('grid2.json' if layers==2 else 'grid.json')
-    if spec['route'] and layers==4:
+    if (spec['route'] or adaptive) and layers==4:
         from freeze import capture,verify
         from grid import export
         from io import StringIO
@@ -297,6 +300,10 @@ def execute(root):
     save(grid,rules)
     env=dict(os.environ,PYTHONUNBUFFERED='1',PCB_ASSIST_EVENTS='1')
     env.pop('PCB_ASSIST_FRAME',None)
+    if adaptive:
+        scratch=root/'adaptive-tmp'
+        scratch.mkdir()
+        env.update(TMPDIR=str(scratch),TMP=str(scratch),TEMP=str(scratch))
 
     def command(script,args,report,limit=None):
         result=subprocess.run([sys.executable,'-u','-B',HERE/script,*args],env=env,
@@ -316,11 +323,30 @@ def execute(root):
             raise RuntimeError(f'{script} exit {status}')
         return m
 
+    original=pcb
+    if adaptive:
+        from seed_race import parse_seeds
+        from adaptive import feedback
+        env['PCB_ASSIST_DIAG']='1'
+        trial=dict(grid=rules,seed=parse_seeds(spec['race']['seeds'])[0] if spec.get('race') else spec['seed'],
+                   routing=spec['route'])
+    def place_copy(folder):
+        args=[original,folder,'--profile',profile]+(['--place'] if spec['place'] else [])
+        if adaptive:
+            request=root/(folder.name+'-trial.json')
+            save(request,trial)
+            args+=['--trial-settings',request]
+        return command('assist.py',args,folder)
+
     if spec['place'] or not (spec['route'] or optimize):
         out=root/'placement'
         event('place' if spec['place'] else 'audit')
-        data=command('assist.py',[pcb,out,'--profile',profile]+(['--place'] if spec['place'] else []),out)
+        data=place_copy(out)
         pcb=out/pcb.name
+        if adaptive and layers==4:
+            placed=load(pcb)
+            verify(placed,frozen)
+            verify_locks(placed,locks)
         for f in inputs.glob('*.kicad_sym'):
             if not (out/f.name).exists():
                 shutil.copy2(f,out/f.name)
@@ -328,8 +354,8 @@ def execute(root):
         if spec['route'] and data['issues']:
             raise ValueError('Placement: '+str(data['issues'][:4]))
         report=out
-    if spec['route']:
-        base=pcb
+    def route_once(pcb):
+        nonlocal attempt_seed
         out=root/'route'
         report=out/'report'
         args=[pcb,out,'--seed',str(spec['seed'])]
@@ -353,6 +379,7 @@ def execute(root):
             return compete(root,spec,pcb,script,args,cfg,env,event,limit)
         seeds=seed_order(spec['seed'],layers)
         for attempt,seed in enumerate(seeds,1):
+            attempt_seed=seed
             args[3]=str(seed)
             env['PCB_ASSIST_FRAME']=str(root/'live.paths')
             event('route',limit=limit,seed=seed,attempt=attempt,total=len(seeds))
@@ -367,7 +394,51 @@ def execute(root):
             live=root/'live.paths'
             if live.exists():
                 live.rename(failed/live.name)
-        pcb=out/pcb.name
+        return out/pcb.name,report,data
+
+    if spec['route']:
+        attempt_seed=spec['seed']
+        for iteration in range(4):
+            base=pcb
+            failure=None
+            try:
+                routed=route_once(base)
+            except (RuntimeError,ValueError) as exc:
+                if not adaptive:
+                    raise
+                failure=exc
+                routed=None
+            if routed is not None:
+                pcb,report,data=routed
+                break
+            retry=feedback(root,attempt_seed,layers) if adaptive else None
+            if retry:
+                previous=read(base.parent/'adaptive.json')['history']
+                if len(previous)<3 and iteration<3:
+                    trial.update(retry,history=previous)
+                    dest=root/f'placement-{iteration+2}'
+                    result=place_copy(dest)
+                    if layers==4:
+                        placed=load(dest/base.name)
+                        verify(placed,frozen)
+                        verify_locks(placed,locks)
+                    if (not result['issues'] and
+                            len(read(dest/'adaptive.json')['history'])>len(previous)):
+                        archive=root/f'round-{iteration+1}'
+                        archive.mkdir()
+                        for name in ('route','trials','race.json','race-frozen.json','live.paths'):
+                            if (root/name).exists():
+                                (root/name).rename(archive/name)
+                        for i,seed in enumerate(seed_order(spec['seed'],layers),1):
+                            failed=root/f'failed-{i}-seed-{seed}'
+                            if failed.exists():
+                                failed.rename(archive/failed.name)
+                        pcb=dest/base.name
+                        event('retry',folder=dest.name)
+                        continue
+            if failure:
+                raise failure
+            return
     if optimize and spec['route'] and (data['issues'] or data['drc']['opens'] or
             (layers==4 and (data['drc']['errors'] or data['drc']['parity']))):
         if edits:

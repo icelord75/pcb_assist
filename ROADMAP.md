@@ -41,8 +41,8 @@
 | <a id="item-16"></a>16 | ☐ | Подбирать сторону установки каждого компонента | Choose the mounting side for each component | 🔴 |
 | <a id="item-17"></a>17 | ☐ | Показывать тепловую карту плотности размещения | Display a placement density heatmap | 🟡 |
 | <a id="item-18"></a>18 | ☐ | Прогнозировать загруженность каналов трассировки | Predict routing congestion | 🔴 |
-| <a id="item-19"></a>19 | ☐ | Пробовать трассировку сложных участков во время расстановки | Trial-route difficult areas during placement | 🔴 |
-| <a id="item-20"></a>20 | ☐ | Сдвигать мешающие компоненты при неудачной трассировке и повторять попытку | Move obstructing components and retry failed routes | 🔴 |
+| <a id="item-19"></a>19 | ✓ | Пробовать трассировку сложных участков во время расстановки | Trial-route difficult areas during placement | 🔴 |
+| <a id="item-20"></a>20 | ✓ | Сдвигать мешающие компоненты при неудачной трассировке и повторять попытку | Move obstructing components and retry failed routes | 🔴 |
 
 ## 3. Трассировка / Routing
 

@@ -587,6 +587,7 @@ class Window(QWidget):
         self.place=self.checkbox(left,'Расстановка','Placement')
         self.rotate=self.checkbox(left,'Повороты','Rotations')
         self.escape=self.checkbox(left,'Проверка выходов','Pad escape check')
+        self.adaptive=self.checkbox(left,'Пробная трассировка','Trial routing')
         self.route=self.checkbox(left,'Трассировка','Routing')
         self.reroute=self.checkbox(left,'Переразвести копию','Reroute copy')
         self.optimize=self.checkbox(left,'Оптимизация меди','Optimize copper')
@@ -689,7 +690,7 @@ class Window(QWidget):
         self.timer.start(180)
         self.switch(self.lang)
         self.open_btn.setShortcut(QKeySequence.StandardKey.Open)
-        for b in (self.place,self.route,self.reroute,self.optimize):
+        for b in (self.place,self.route,self.reroute,self.optimize,self.adaptive):
             b.toggled.connect(self.enable)
         self.load_board(Path(board) if board else HOME/'examples/contours/divider.kicad_pcb')
 
@@ -846,9 +847,18 @@ class Window(QWidget):
         self.repair.setToolTip(self.t('До 0,05 мм включительно. Оригинал сохраняется.',
                                      'Up to 0.05 mm inclusive. Original file stays intact.'))
         has_profile=('place' in self.rule_set['profile'] if self.rule_set else bool(self.files.get('profile')))
-        self.place.setEnabled(ready and not copper and has_profile)
+        staged=bool(copper and self.layers==4 and
+                    self.base['locked']==len(self.base['traces'])+len(self.base['vias']))
+        self.place.setEnabled(ready and (not copper or staged) and has_profile)
+        self.adaptive.setVisible(self.layers in (2,4))
+        self.adaptive.setEnabled(self.place.isEnabled() and self.place.isChecked() and not staged)
+        self.adaptive.setToolTip(self.t('Пробные проходы и до трёх корректировок расстановки.',
+                                        'Trial passes and up to three placement adjustments.'))
+        if staged and self.place.isChecked():
+            self.adaptive.setChecked(True)
+            self.escape.setChecked(False)
         self.rotate.setEnabled(self.place.isEnabled() and self.place.isChecked())
-        self.escape.setEnabled(self.rotate.isEnabled() and self.layers in (2,4))
+        self.escape.setEnabled(self.rotate.isEnabled() and not staged and self.layers in (2,4))
         self.route.setEnabled(ready and self.layers in (2,4))
         need_copy=copper and (self.layers==2 or (self.layers==4 and
                   len(self.base['traces'])+len(self.base['vias'])>self.base['locked']))
@@ -881,7 +891,9 @@ class Window(QWidget):
         self.race_btn.setText(self.t('Соревнование','Seed race')+
                               (' · '+str(len(self.race['seeds'].split(','))) if self.race else '…'))
         self.race_btn.setToolTip(self.race['seeds'] if self.race else self.t('Настроить список seed','Configure seeds'))
-        self.seed.setEnabled(self.route.isEnabled() and self.route.isChecked() and not self.race)
+        self.seed.setEnabled(self.route.isEnabled() and
+                             ((self.route.isChecked() and not self.race) or
+                              (not self.route.isChecked() and self.place.isChecked() and self.adaptive.isChecked())))
         outline_ok=status=='ok' or (status=='ready' and self.repair.isChecked())
         audit_only=not any(w.isChecked() and w.isEnabled() for w in (self.route,self.place,self.optimize))
         self.go.setEnabled(ready and (outline_ok or audit_only) and not (self.route.isChecked() and need_copy and not (self.reroute.isEnabled() and self.reroute.isChecked())))
@@ -1140,6 +1152,7 @@ class Window(QWidget):
         self.route.setChecked(False)
         self.rotate.setChecked(True)
         self.reroute.setChecked(False)
+        self.adaptive.setChecked(False)
         self.detour.setChecked(False)
         self.budget.setValue(-1)
         self.optimize.setChecked(False)
@@ -1182,6 +1195,7 @@ class Window(QWidget):
         for key in ('place','rotate','escape','route','reroute','repair','optimize'):
             obj=getattr(self,key)
             self.job[key]=obj.isEnabled() and obj.isChecked()
+        self.job['adaptive']=self.job['place'] and self.adaptive.isChecked()
         if self.budget.isEnabled():
             self.job.update(detour=True,optimize=True,via_limit=None if self.budget.value()<0 else self.budget.value())
         if self.race and self.job['route']:
@@ -1284,7 +1298,38 @@ class Window(QWidget):
             if self.after.isChecked():
                 self.canvas.hot=self.last_part
                 self.canvas.update()
-        elif kind=='snapshot':
+        elif kind=='adaptive':
+            if self.stopping:
+                return
+            self.phase='place'
+            message=self.t('Проба','Trial')+f" {event['round']}/3 · Seed {event['seed']}"
+            if 'testing' in event:
+                self.last_part=event['testing']
+                self.canvas.hot=self.last_part
+                self.canvas.update()
+                message+=f" · {event['testing']} #{event['number']}"
+            if 'scores' in event:
+                def score(values):
+                    return self.t('нет выхода','blocked') if values[0] else f'{values[1]} / {values[2]}'
+                message+=' · '+self.t('цепи / точки','nets / points')+' · '+' → '.join(map(score,event['scores']))
+            if 'move' in event:
+                move=event['move']
+                why=move['reason']
+                self.canvas.mark=[why['xy']]
+                self.marker_timeout.start(1800)
+                self.canvas.update()
+                layer=['F.Cu','In2.Cu','B.Cu',self.t('переход','via')][why['layer']]
+                message+=f" · {move['ref']} {move['before']} → {move['after']} · {why['net']} {layer} {why['xy']}"
+            self.log.appendPlainText(message)
+        elif kind in ('snapshot','retry'):
+            if kind=='retry':
+                self.standings=None
+                self.passes=[]
+                self.frame=None
+                self.chart.values=[]
+                self.chart.update()
+                self.phase='place'
+                self.log.appendPlainText(self.t('Повтор с новой расстановкой','Retry with revised placement'))
             data=read(self.root/event['folder']/'metrics.json')['active']
             self.initial_opens=data['drc']['opens']
             self.active=data

@@ -123,6 +123,7 @@ def main():
     for name in ('profile','base','angles','routing','frozen'):
         p.add_argument('--'+name,type=Path)
     p.add_argument('--jar',type=Path,default=Path.home()/'.local/share/freerouting/freerouting-2.6.0.jar')
+    p.add_argument('--trial-settings',type=Path)
     p.add_argument('--strategy')
     p.add_argument('--placement-only',action='store_true',help='Expect unrouted connections')
     p.add_argument('--place',action='store_true',help='Move configured SMD parts on an unrouted board')
@@ -151,13 +152,25 @@ def main():
     moves=[]
     if args.place:
         Outline(board).require()
-        if len(board.GetTracks()):
+        if len(board.GetTracks()) and not args.trial_settings:
             p.error('Placement requires an unrouted board without vias')
+        if args.trial_settings:
+            from adaptive import eligible,reassess
+            options=read(args.trial_settings)
+            eligible(board,cfg,source,options['grid'])
+            if len(board.GetTracks()):
+                from adaptive import guard_copper
+                from reroute4 import verify_locks
+                locks=guard_copper(board,cfg,options)
         angles=optimize(board,cfg)
         moves=refine(board,cfg)
+        if args.trial_settings:
+            reassess(board,cfg,source,options,out)
         via_keepouts(board,cfg)
         k.ZONE_FILLER(board).Fill(board.Zones())
         k.SaveBoard(str(pcb),board)
+        if args.trial_settings and len(board.GetTracks()):
+            verify_locks(k.LoadBoard(str(pcb)),locks)
     initial=view(board,cfg)
     snapshot_data=read(args.frozen)
     routing=read(args.routing)

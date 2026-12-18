@@ -12,6 +12,7 @@ vector<Cell> map0[3]; // signals, power, protected digital
 vector<int> dist0,pre,goal,mark;
 int stamp,pass;
 struct Pad{int p;bool thru;string ref;};
+#include "trial.h"
 struct Net{
  int id,kind;string name;vector<Pad> pads;vector<int> tree,painted;vector<vector<int>> paths;
  int score=0;
@@ -130,7 +131,7 @@ bool route(Net &n){
     else for(int u=p%N;u<3*N;u+=N)if(u!=p&&ok(grid[u],n.id))push(u,p,vc);
    }
   }
-  if(end<0){cerr<<"unreachable "<<n.name<<" "<<a.ref<<"\n";return false;}
+  if(end<0){conflict("unreachable",n.name,a.p,1,a.ref);cerr<<"unreachable "<<n.name<<" "<<a.ref<<"\n";return false;}
   vector<int> path;
   if(newvia)path.push_back(end%N+3*N);
   for(int p=end;p!=-1;p=pre[p]){
@@ -158,6 +159,8 @@ void output(string file){
 }
 int run(int argc,char**argv){
  if(argc!=3||!(cin>>leftEdge>>rightEdge>>topEdge>>bottomEdge))return 3;
+    trialMode=string(argv[1])=="--trial";
+    diagnostics=trialMode||getenv("PCB_ASSIST_DIAG");
     field::setup(leftEdge,rightEdge,topEdge,bottomEdge,14,4*(3*sizeof(Cell)+4*sizeof(int))+sizeof(int));
     for(auto &cells:map0)cells.resize(M);
     viaMask.resize(N);
@@ -165,7 +168,7 @@ int run(int argc,char**argv){
  int id,k,l,rect,special;double x,y,u,v,r;string cmd;
  while(cin>>cmd){
   if(cmd=="ring"){if(!contour::read(cin))return 3;}
-        else if(cmd=="plane" && string(argv[1])=="--escape"){
+        else if(cmd=="plane" && (trialMode||string(argv[1])=="--escape")){
             if(!contour::read(cin))return 3;
             plane.push_back(move(contour::rings.back()));
             contour::rings.pop_back();
@@ -203,11 +206,13 @@ int run(int argc,char**argv){
     }
     for(auto &n:nets)for(auto &a:n.pads)
         if(map0[n.kind][a.p].stop==-1){
+            conflict("blocked",n.name,a.p,1,a.ref);
             cerr<<"Blocked pad anchor "<<a.ref<<" on "<<n.name<<"\n";
             return 2;
         }
     mt19937 rng(atoi(argv[2]));
- for(pass=0;pass<550;pass++){
+ const int limit=trialMode?3:550;
+ for(pass=0;pass<limit;pass++){
   penalty=min(500,10+pass*4);
   shuffle(nets.begin(),nets.end(),rng);
   for(auto &n:nets){
@@ -219,6 +224,7 @@ int run(int argc,char**argv){
   for(auto &n:nets){
    paint(n,-1);n.score=0;
    for(int p:n.painted)if(map0[n.kind][p].used){
+    if(!n.score && pass+1==limit)conflict("congestion",n.name,p,1);
     n.score++;for(int j=0;j<3;j++)map0[j][p].hist+=p/N==3?280:45;for(int off:dirs)if(p+off<M)map0[n.kind][p+off].hist+=p/N==3?45:9;
    }
    tot+=n.score;cnt+=n.score>0;paint(n,1);
@@ -227,12 +233,12 @@ int run(int argc,char**argv){
   if(cnt<=20)for(auto &n:nets)if(n.score)cerr<<" "<<n.name<<":"<<n.score;
   cerr<<"\n";
   // A viewer may sample complete passes. Never expose a half-written path file.
-  if(const char *dest=getenv("PCB_ASSIST_FRAME")){
+  if(!trialMode)if(const char *dest=getenv("PCB_ASSIST_FRAME")){
       string tmp=string(dest)+".part";
       output(tmp);
       if(rename(tmp.c_str(),dest)!=0)throw runtime_error("Cannot publish live paths");
   }
-  if(!tot)output(argv[1]);
+  if(!tot&&!trialMode)output(argv[1]);
   if(!tot)return 0;
  }
  return 1;
