@@ -503,6 +503,7 @@ class Window(QWidget):
         self.lang=self.settings.value('lang','RU')
         self.labels=[]
         self.edits={}
+        self.rule_set=None
         self.profile_locks=set()
         self.files={}
         self.proc=None
@@ -552,7 +553,9 @@ class Window(QWidget):
         self.info=label(left,'','muted')
         self.info.setWordWrap(True)
         self.config_btn=self.button(left,'Файлы и папка…','Files and folder…',self.options)
-        self.edit=self.button(left,'Правка','Edit',self.edit_mode)
+        controls=row(left)
+        self.rules_btn=self.button(controls,'Настройки','Settings',self.configure)
+        self.edit=self.button(controls,'Правка','Edit',self.edit_mode)
         self.edit.setCheckable(True)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
@@ -773,6 +776,8 @@ class Window(QWidget):
         copper=bool(self.base and (self.base['traces'] or self.base['vias']))
         self.open_btn.setEnabled(idle)
         self.config_btn.setEnabled(ready)
+        self.rules_btn.setEnabled(ready and self.layers in (2,4))
+        self.rules_btn.setText(self.t('Настройки','Settings')+(' •' if self.rule_set else ''))
         self.edit.setEnabled(ready)
         self.edit.setText(self.t('Правка','Edit')+f' ({len(self.edits)})')
         self.edit.setToolTip(self.t('ЛКМ — переместить, ПКМ — фиксация и поворот',
@@ -796,7 +801,8 @@ class Window(QWidget):
         self.edge_note.setStyleSheet('color:#ffca80')
         self.repair.setToolTip(self.t('До 0,05 мм включительно. Оригинал сохраняется.',
                                      'Up to 0.05 mm inclusive. Original file stays intact.'))
-        self.place.setEnabled(ready and not copper and bool(self.files.get('profile')))
+        has_profile=('place' in self.rule_set['profile'] if self.rule_set else bool(self.files.get('profile')))
+        self.place.setEnabled(ready and not copper and has_profile)
         self.rotate.setEnabled(self.place.isEnabled() and self.place.isChecked())
         self.escape.setEnabled(self.rotate.isEnabled() and self.layers in (2,4))
         self.route.setEnabled(ready and self.layers in (2,4))
@@ -884,6 +890,34 @@ class Window(QWidget):
         if self.proc is None:
             self.load_board(Path(e.mimeData().urls()[0].toLocalFile()))
 
+    def configure(self):
+        from settings_editor import Settings
+        try:
+            if self.rule_set is None:
+                profile=read(Path(self.files['profile'])) if self.files.get('profile') else {}
+                grid=read(Path(self.files['grid'])) if self.files.get('grid') else profile.get('escape',{})
+            else:
+                profile,grid=self.rule_set['profile'],self.rule_set['grid']
+            dialog=Settings(self,self.base,profile,grid,self.escape.isChecked(),self.lang,
+                            linked=bool(self.rule_set and self.rule_set['link']))
+        except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError) as exc:
+            QMessageBox.warning(self,'PCB Assist',str(exc))
+            return
+        if dialog.exec():
+            cfg,grid,check=dialog.result_values
+            previous=self.place.isEnabled()
+            self.rule_set=dict(profile=cfg,grid=grid,link=dialog.mode.currentIndex()==1)
+            self.profile_locks=set(cfg.get('fixed',{}))
+            self.escape.setChecked(check)
+            if 'place' not in cfg:
+                self.place.setChecked(False)
+            elif (check or (not previous and cfg['place'])) and not (self.base['traces'] or self.base['vias']):
+                self.place.setChecked(True)
+            self.canvas.update()
+            self.stats()
+            self.enable()
+        dialog.deleteLater()
+
     def options(self):
         dlg=QDialog(self)
         dlg.setWindowTitle(self.t('Настройки запуска','Run settings'))
@@ -920,13 +954,26 @@ class Window(QWidget):
         layout.addWidget(buttons)
         if dlg.exec():
             out=inputs.pop('output').text().strip()
+            files={key:str(Path(w.text().strip()).expanduser().resolve()) if w.text().strip() else ''
+                   for key,w in inputs.items()}
+            if any(files[k]!=self.files[k] for k in ('profile','grid')):
+                if self.rule_set and QMessageBox.question(self,'PCB Assist',self.t(
+                        'Заменить настройки из редактора выбранными файлами?',
+                        'Replace editor settings with the selected files?'))!=QMessageBox.StandardButton.Yes:
+                    return
+                self.rule_set=None
+                self.files.update(files)
+                self.read_locks()
+                try:
+                    profile=read(Path(files['profile'])) if files['profile'] else {}
+                    self.escape.setChecked(isinstance(profile,dict) and 'escape' in profile)
+                except (OSError,ValueError):
+                    self.escape.setChecked(False)
+                if not self.files['profile']:
+                    self.place.setChecked(False)
+            self.files.update(files)
             if out:
                 self.output=Path(out).expanduser().resolve()
-            for key,line in inputs.items():
-                self.files[key]=str(Path(line.text()).expanduser().resolve()) if line.text().strip() else ''
-            self.read_locks()
-            if not self.files['profile']:
-                self.place.setChecked(False)
             self.switch(self.lang)
 
     def reset(self):
@@ -957,6 +1004,7 @@ class Window(QWidget):
         if self.proc:
             return
         self.edits.clear()
+        self.rule_set=None
         self.profile_locks.clear()
         self.src=path.resolve()
         self.base=self.active=self.root=None
@@ -1028,6 +1076,8 @@ class Window(QWidget):
         if not self.go.isEnabled():
             return
         self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
+        if self.rule_set:
+            self.job['settings']=copy.deepcopy(self.rule_set)
         self.job['edits']=copy.deepcopy(self.edits)
         self.job['sha256']=self.base.get('sha256')
         self.job['fixes']=self.base['edges']['fixes']

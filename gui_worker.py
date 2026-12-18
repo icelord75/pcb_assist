@@ -10,6 +10,7 @@ import sys
 
 import pcbnew as k
 from assist import snapshot, view
+from grid_rules import escape_rules
 from outline_repair import inspect_edges, corrected_copy
 
 HERE = Path(__file__).resolve().parent
@@ -48,6 +49,8 @@ def preview(src):
         from board_outline import owns_edges
         data['protected_refs']=[f.GetReference() for f in b.GetFootprints()
                                 if f.IsLocked() or owns_edges(f)]
+        data['ground_planes']=sum(not z.GetIsRuleArea() and z.IsOnLayer(k.In1_Cu)
+                                   and z.GetNetname()=='GND' for z in b.Zones())
         data['sha256']=hashlib.sha256(copy.read_bytes()).hexdigest()
         data['edges']=inspect_edges(b)
     data['layers']=b.GetCopperLayerCount()
@@ -192,8 +195,14 @@ def execute(root):
     if not scan['applied'] and scan['status']!='ok' and (spec['place'] or spec['route'] or optimize):
         raise ValueError('Edge.Cuts: check the open ends or enable repair on a copy')
     layers=b.GetCopperLayerCount()
-    cfg=read(spec['profile'])
-    rules=read(spec['grid']) if spec['route'] or spec['escape'] or optimize else {}
+    if 'settings' in spec:
+        cfg=spec['settings']['profile']
+        rules=spec['settings']['grid']
+    else:
+        cfg=read(spec['profile'])
+        rules={}
+        if spec['route'] or spec['escape'] or optimize:
+            rules=read(spec['grid']) if spec['grid'] else cfg.get('escape',{})
     if not isinstance(cfg,dict) or not isinstance(rules,dict):
         raise ValueError('Expected JSON objects for profile and grid')
     if layers!=spec['layers']:
@@ -220,11 +229,10 @@ def execute(root):
                 rule['angles']=[angle]
             cfg['groups']=[]
         if spec['escape']:
-            cfg.setdefault('escape',rules)
+            if 'escape' not in cfg or spec.get('settings',{}).get('link'):
+                cfg['escape']=escape_rules(rules,layers)
         else:
             cfg.pop('escape',None)
-    if not spec['grid'] and isinstance(cfg.get('escape'),dict):
-        rules=cfg['escape']
     if layers==4 and (spec['route'] or optimize):
         count=sum(t.GetClass()=='PCB_VIA' for t in b.GetTracks())
         limit=via_limit(rules,count,spec.get('reroute',False))

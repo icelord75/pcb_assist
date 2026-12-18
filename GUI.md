@@ -20,6 +20,31 @@ python3 -B gui.py "/путь к проекту/board.kicad_pcb"
 5. Колесо меняет масштаб, перетаскивание сдвигает плату. Двойной щелчок возвращает общий вид. Введите обозначение детали и нажмите Enter для центрирования. Подстрока имени цепи подсвечивает её медь. Нижняя сторона показана зеркально. Список замечаний позволяет перейти к координатам объектов. Наведите курсор на строку, чтобы увидеть описание.
 
 <a id="outline"></a>
+## Настройки проекта
+
+Откройте плату и нажмите **Настройки**. Редактор работает с платами на два и четыре слоя. В окне **Файлы и папка…** можно выбрать существующий профиль и правила сетки. Если этих файлов нет, начните с пустого проекта.
+
+1. **Расстановка.** Задайте шаг поиска и зазор в миллиметрах. Нажмите **Добавить**, выберите компонент, площадку и цель из той же цепи. Укажите максимальное расстояние, прямоугольник размещения и разрешённые углы. Сторона определяется платой. Для уже установленного компонента проверяются расстояние и угол. Неподвижные детали, кабельные зоны и другие существующие ограничения сохраняются.
+2. **Трассировка.** Оставьте автоматическое начало сетки либо введите X и Y. На двух слоях доступны ширина, зазоры, сверление, размеры переходных, число проходов, смещения выхода площадок и защита контактных окон. Смещения задаются в миллиметрах. Чтобы убрать смещение, очистите оба поля. На четырёх слоях доступны лимит переходных, префиксы старта, монтажные и уже соединённые площадки. Пустой лимит означает автоматический выбор, ноль задаёт явный предел. Лимит служит для оценки результата и не гарантирует достижение цели. Шаг сетки трассировщика 0,05 мм.
+3. **Классы цепей.** Выберите категорию над списком, найдите цепь фильтром и поставьте отметку. На четырёх слоях есть питание, цифровые, чувствительные, парные и частично разведённые цепи. Частично разведённые цепи должны совпадать с закреплённой медью вне снимка critical.json. На обеих платах доступны контроль цепей для отчёта и исключение цепей из оценки групп. У Grid 2 общие ширина и зазор.
+4. **Проверка выходов.** Выберите «Отключено», «Как при трассировке» или «Отдельные правила». Проверка работает при расстановке на неразведённой плате. При собственных правилах отредактируйте параметры на этой вкладке. Для Grid 4 требуется один опорный полигон GND на In1.Cu. Проверка не поддерживает частично разведённые цепи и запреты no_vias.
+
+**Применить** использует настройки для следующих запусков открытой платы. Точка на кнопке напоминает о настройках сеанса. **Сбросить изменения** возвращает значения на момент открытия диалога. **Сохранить как…** записывает профиль и сетку в новую папку. Чтобы использовать их сразу, нажмите также **Применить**. После открытия другой платы загрузите оба файла через **Файлы и папка…**. Редактор сохраняет остальные поля профиля и не создаёт снимки критической меди. Стадии запуска и seed выбираются в главном окне. Проверяйте результат в KiCad.
+
+### Как протестировать редактор
+
+1. Перезапустите приложение командой `python3 -B gui.py` из папки PCB Assist без аргументов. Дождитесь DEMO и выберите RU. Откроется делитель с закруглением и вырезом.
+2. Нажмите **Настройки → Расстановка**. Дважды щёлкните C1. Убедитесь, что выбрана пара C1.1 → J1.1. Измените «До цели» с 4 на 5 мм и нажмите **Применить** в окне правила.
+3. В **Трассировке** измените число проходов с 350 на 432. Для проверки защиты введите сверло 0,7 мм при диаметре переходного 0,6 мм. Нажмите **Применить**. Редактор должен остаться открытым и сообщить об ошибке. Верните сверло 0,3 мм.
+4. Во вкладке **Классы цепей** выберите «Контроль в отчёте», введите VIN в фильтре. Должна остаться отмеченная цепь /VIN. Очистите фильтр и убедитесь, что /MID и /RET тоже отмечены.
+5. В **Проверке выходов** выберите «Как при трассировке». Нажмите **Сохранить как…** и задайте имя новой папки. Затем **Применить**. Рядом с кнопкой «Настройки» появится точка.
+6. Включите расстановку, повороты, проверку выходов и трассировку. Выключите оптимизацию. Задайте seed 7 и нажмите **Запустить**. Ожидаются 100% связности, ноль обрывов, ошибок, предупреждений DRC и расхождений со схемой при установленных библиотеках KiCad.
+7. Откройте **Папка результата**. Для независимой проверки в grid2.json найдите passes = 432, в profile.json — place → C1 → max_mm = 5 и escape → passes = 432. Это предел числа проходов. Успешный поиск может закончиться раньше.
+8. Откройте демонстрационную плату заново. В исходных настройках должны остаться 4 мм и 350 проходов. В **Файлы и папка…** укажите сохранённые profile.json и grid2.json. Убедитесь, что вернулись 5 мм и 432 прохода. Измените число проходов и нажмите **Сбросить изменения**. Оно должно вернуться к 432.
+9. Для проверки Grid 4 откройте копию четырёхслойного проекта со схемой и правилами. Выберите «Классы цепей → Питание» и найдите GND. На уже разведённой плате оставьте проверку выходов выключенной. Отключите этапы обработки и запустите аудит. Сравните DRC с исходным отчётом.
+
+Автотесты редактора и окна из корня проекта — `python3 -B -m pytest -q -p no:cacheprovider test_settings.py test_gui.py`.
+
 ## Ручная правка размещения
 
 1. Откройте плату и нажмите **Правка**. Число в скобках показывает количество изменённых деталей. Редактор начинает с исходной платы и сохраняет черновик при переключении «До» и «После». Чтобы редактировать готовый результат, откройте его как отдельную плату.
@@ -70,6 +95,30 @@ Run `python3 -B gui.py` from the repository root. Use the RU/EN selector in the 
 4. Two-layer boards use grid2.json. Reroute copy requires unlocked copper. For four layers, enable Routing and Reroute copy to replace unlocked tracks and vias. The input/ snapshot stays intact. The stage/ copy retains locked tracks and vias. Use a GND plane on In1.Cu, critical.json for fully frozen nets and grid.json partial for partially locked nets. Existing zones matching the routing.json net and layer are reused. The verified Pro v0.6 file selects examples/pro-v06-grid.json by SHA-256 when no local grid.json exists. Recheck U1 connections after editing the board. Verify grid rules against KiCad and your fabricator.
 5. Zoom with the wheel, drag to pan, double-click to fit. Search a reference and press Enter to centre it. Select a finding to locate it. Bottom view is mirrored. The conflict graph counts grid collisions per pass. Live copper is provisional. Stop terminates this run and keeps the logs.
 6. Compare Before and After, open the audited copy in KiCad, or open the HTML report. Zero open connections does not imply a clean DRC. Pad outlines follow their actual copper layers. Slots retain their dimensions and rotation. Re-run an audit to refresh older HTML reports. Inspect filled zones in KiCad.
+
+### Project settings
+
+Open a two- or four-layer board and click **Settings**. Start from scratch or select an existing profile and grid in **Files and folder…**.
+
+1. **Placement.** Set search step and gap in mm. Click **Add** and select a part, a pad and a target on the same net. Set a distance limit, bounding rectangle and allowed angles. The side comes from the board. Already placed parts stay in place and their angles and distances are checked. Fixed parts and cable clearances are preserved.
+2. **Routing.** Choose automatic grid origin or enter X and Y. Grid 2 exposes track width, clearances, via and drill diameters, passes, pad anchor offsets and contact window protection. Clear both offset fields to remove an override. Grid 4 exposes the via budget, start prefixes, mount pads and already connected pads. A blank budget selects automatic mode. Zero is an explicit limit. The limit evaluates the result without guaranteeing a particular count. Both engines use a 0.05 mm grid.
+3. **Net classes.** Choose a category, filter the list and check nets. Grid 4 supports power, digital, sensitive, pair and partial nets. Partial nets must match locked copper outside critical.json. Both modes support report watch lists and exclusions from placement group scoring. Grid 2 uses a single track width and clearance.
+4. **Pad escape.** Choose Off, Use routing rules or Custom rules. Escape checks run during placement on an unrouted board. Edit independent settings on this tab. Grid 4 needs a single GND plane on In1.Cu. Partial routes and no_vias keepouts are unsupported.
+
+**Apply** uses the settings for subsequent runs on this board. A dot on the button indicates session settings. **Reset changes** restores values from when the dialog opened. **Save as…** writes a profile and grid to a new folder. Click **Apply** as well to use them now. Reload both files with **Files and folder…** after reopening a board. Other profile fields are preserved. The editor does not generate critical copper snapshots. Select workflow stages and seed in the main window. Review results in KiCad.
+
+### Testing the editor
+
+1. Start `python3 -B gui.py` without arguments and select EN. On the DEMO divider open **Settings → Placement**, double-click C1, check C1.1 → J1.1, change the distance from 4 to 5 mm and apply the rule.
+2. In **Routing**, change passes from 350 to 432. Set the drill to 0.7 mm with a 0.6 mm via. Apply should reject it. Restore 0.3 mm.
+3. In **Net classes → Watch in report**, filter by VIN. Check that /VIN is selected. Clear the filter to see /MID and /RET still checked.
+4. In **Pad escape**, select **Use routing rules**. Save to a new folder with **Save as…**, then click **Apply**. Look for a dot on the Settings button.
+5. Enable placement, rotations, pad escape and routing. Disable optimization, select seed 7 and run. With the standard KiCad libraries installed, expect full connectivity and zero DRC errors, warnings, opens and schematic discrepancies.
+6. In **Output folder**, check grid2.json for passes = 432 and profile.json for place → C1 → max_mm = 5 and escape → passes = 432. Routing may finish before this pass limit.
+7. Reopen the demo. Confirm its original 4 mm and 350 passes. Select the saved profile and grid under **Files and folder…**. Verify 5 mm and 432 passes. Change passes and click **Reset changes** to restore 432.
+8. On a four-layer project copy, filter **Net classes → Power** by GND. For routed boards disable escape and run an audit with processing stages off. Compare with the baseline DRC report.
+
+Automated checks from the repository root — `python3 -B -m pytest -q -p no:cacheprovider test_settings.py test_gui.py`.
 
 ### Manual placement edits
 
