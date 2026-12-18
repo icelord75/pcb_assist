@@ -1,0 +1,63 @@
+# Производство / Fabrication
+
+## Русский
+
+Справочник проверен 18.12.2026. Нажмите на название поставщика для перехода к первоисточнику. Регион относится к поставщику или услуге. Место изготовления уточняйте при заказе. Столбец L показывает доступные в помощнике варианты. Для старых PDF и Wiki обязательно перепроверьте условия. Минимумы могут требовать доплаты и быть несовместимы в одном заказе.
+
+1. Сохраните плату рядом с одноимённым проектом KiCad. Откройте **Производство**. Выберите исходник или сохранённый результат и технологию. Для Резонита укажите толщину исходной фольги. Для смешанного стека сверьте каждый слой вручную.
+2. Нажмите **Проверить и собрать ZIP**. Под каждой платой понимается сохранённый файл на диске. Помощник создаёт отдельную папку в каталоге запусков. Он обновляет заливки на копии, проверяет замкнутый контур, активные ошибки DRC, обрывы и соответствие одноимённой схеме при наличии. Действуют правила и исключения проекта.
+3. Загляните в **Папку результата**. В report.json записаны исходный путь, SHA-256 платы, профиль, размеры, замечания и SHA-256 файлов. В drc.json есть подробности. Если общий зазор проекта слабее профиля, дополнительная проверка готовой меди с более строгим минимумом создаёт clearance.json. При ошибке ZIP не выдаётся. Предупреждения требуют просмотра.
+4. В ZIP для голой платы входят Gerber X2 всех слоёв меди, обе маски и шелкографии, Edge.Cuts и непустые файлы сверловки Excellon PTH/NPTH. Паста, BOM, координаты, проект и отчёты остаются за пределами ZIP. Проверьте совмещение слоёв, окон контактов и пазов в GerbView и предпросмотре завода. Отправка выполняется вручную.
+
+## English
+
+Sources reviewed on 2026-12-18. Vendor links lead to the published process limits. Region identifies the service or supplier. Confirm plant location, current terms (especially archived PDFs and wikis), possible surcharges and combinations of minima. L shows layer counts offered in this tool.
+
+1. Save the board beside the matching KiCad project. In **Fabrication** select the saved source or result and a service. Rezonit uses starting foil thickness. Check each layer of mixed stacks manually.
+2. **Check and build ZIP** creates a separate run. It refills a snapshot and checks the closed outline, active DRC errors, opens and parity with the matching schematic when present. Project rules and exclusions apply.
+3. **Output folder** opens the run. Inspect report.json for the source path, board SHA-256, profile, measurements, findings and file hashes. See drc.json for details. A lower project clearance triggers an extra DRC on existing copper with a stricter minimum in another copy (clearance.json). Errors block ZIP creation. Review warnings.
+4. The bare-board ZIP includes all copper, masks, legends, Edge.Cuts in Gerber X2 and nonempty PTH/NPTH Excellon files. Paste, BOM, positions, project and reports are excluded. Check layer registration, exposed contacts and slots in GerbView and the vendor preview before manual submission.
+
+## Профили / Profiles
+
+[JSON](../fabricators.json) · L — слои / layers · W/S — дорожка и зазор / track and gap (mm)
+
+| Регион / Region | Завод / Vendor | Услуга / Service | L | W/S | ID |
+|---|---|---|---|---|---|
+| RU | [Резонит](https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/) | Базовый / Basic · 18 µm | 2 | 0.125 / 0.125 | `rezonit-2-18-base` |
+| RU | [Резонит](https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/) | Продвинутый / Advanced · 18 µm | 2 | 0.1 / 0.1 | `rezonit-2-18-adv` |
+| RU | [Резонит](https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/) | Базовый / Basic · 35 µm | 2 | 0.2 / 0.2 | `rezonit-2-35-base` |
+| RU | [Резонит](https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/) | Продвинутый / Advanced · 35 µm | 2 | 0.15 / 0.15 | `rezonit-2-35-adv` |
+| RU | [Резонит](https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/) | Базовый / Basic · 18 µm | 4 | 0.125 / 0.125 | `rezonit-4-18-base` |
+| RU | [Резонит](https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/) | Продвинутый / Advanced · 18 µm | 4 | 0.1 / 0.1 | `rezonit-4-18-adv` |
+| RU | [Резонит](https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/) | Базовый / Basic · 35 µm | 4 | 0.2 / 0.2 | `rezonit-4-35-base` |
+| RU | [Резонит](https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/) | Продвинутый / Advanced · 35 µm | 4 | 0.15 / 0.15 | `rezonit-4-35-adv` |
+| RU | [ЭЛЕКТРОконнект](https://pselectro.ru/tehnologiceskie-vozmoznosti-izgotovlenia-pecatnyh-plat-77980/) | Стандарт / Standard · 12 µm | 2/4 | 0.1 / 0.1 | `ec-12` |
+| RU | [ЭЛЕКТРОконнект](https://pselectro.ru/tehnologiceskie-vozmoznosti-izgotovlenia-pecatnyh-plat-77980/) | Стандарт / Standard · 18 µm | 2/4 | 0.125 / 0.125 | `ec-18` |
+| RU | [ЭЛЕКТРОконнект](https://pselectro.ru/tehnologiceskie-vozmoznosti-izgotovlenia-pecatnyh-plat-77980/) | Стандарт / Standard · 35 µm | 2/4 | 0.175 / 0.175 | `ec-35` |
+| RU | [ПСБ технологии](https://www.pcbtech.ru/tekhnologicheskie-vozmozhnosti-po-pechatnym-platam) | Упрощённые / Simplified · 18/35 µm | 4 | 0.1 / 0.1 | `pcbtech` |
+| CN | [JLCPCB](https://jlcpcb.com/capabilities/Capab) | 1 oz | 2 | 0.1 / 0.1 | `jlcpcb-2-1` |
+| CN | [JLCPCB](https://jlcpcb.com/capabilities/Capab) | 2 oz | 2 | 0.16 / 0.16 | `jlcpcb-2-2` |
+| CN | [JLCPCB](https://jlcpcb.com/capabilities/Capab) | 1 oz | 4 | 0.09 / 0.09 | `jlcpcb-4-1` |
+| CN | [JLCPCB](https://jlcpcb.com/capabilities/Capab) | 2 oz | 4 | 0.15 / 0.15 | `jlcpcb-4-2` |
+| CN | [PCBWay](https://www.pcbway.com/capabilities.html) | Standard | 2/4 | 0.1 / 0.1 | `pcbway` |
+| CN | [Seeed Studio](https://wiki.seeedstudio.com/Service_for_Fusion_PCB/) | Fusion · Wiki · 6 mil | 2/4 | 0.1524 / 0.1524 | `seeed` |
+| CN | [Elecrow](https://www.elecrow.com/download/quote/PCB_Specification_FAQ.pdf) | Regular · 1 oz | 2/4 | 0.15 / 0.15 | `elecrow-1` |
+| CN | [Elecrow](https://www.elecrow.com/download/quote/PCB_Specification_FAQ.pdf) | Regular · 2 oz | 2/4 | 0.25 / 0.25 | `elecrow-2` |
+| EU | [AISLER](https://community.aisler.net/t/2-layer-1-6-mm-35-m-hasl-design-rules/3735) | HASL · 1.6 mm · 35 µm | 2 | 0.2 / 0.15 | `aisler` |
+| EU | [Eurocircuits](https://www.eurocircuits.com/services/pcb-proto/) | PCB Proto · 18/35 µm | 2/4 | 0.15 / 0.15 | `eurocircuits` |
+| EU | [Multi-CB](https://www.multi-circuit-boards.eu/leiterplatten-design-hilfe/design-parameter.html) | Standard | 2/4 | 0.1 / 0.1 | `multi-cb` |
+| US | [OSH Park](https://docs.oshpark.com/services/four-layer/) | 4 Layer Prototype | 4 | 0.127 / 0.127 | `oshpark` |
+| US | [Bay Area Circuits](https://bayareacircuits.com/pcb-capabilities/) | Standard | 2/4 | 0.1016 / 0.1016 | `bay` |
+| US | [Royal Circuits](https://www.royalcircuits.com/wp-content/uploads/2020/11/Royal-PCB-Capabilities-Chart.pdf) | Standard · PDF 2020 | 2/4 | 0.0762 / 0.0762 | `royal` |
+| US | [AdvancedPCB / APCT](https://www.advancedpcb.com/getmedia/68280c59-ac23-43ab-8163-8365cf127d5e/CorpManCapabilities6-19-2023.pdf) | Standard · PDF 2023 | 2/4 | 0.0762 / 0.0762 | `apct` |
+
+## Границы проверки / Scope
+
+Проверки зависят от заполненных полей профиля. Пропуски означают отсутствие проверки. Ширина дорожек, номинал отверстий, площадки и пояски сквозных переходов берутся из платы. Зазор до заливок проверяется по локальной настройке зоны. Нулевая настройка может потребовать ручного уточнения. Сверло завода и готовое отверстие могут отличаться. Для предварительного сравнения используется номинал KiCad. Уточните компенсацию металлизации. Толщина платы в профиле проверяется на совпадение. Толщину меди выбирает пользователь.
+
+Контроль файлов сверяет назначение и полярность слоёв с заданием KiCad, начало координат, идентификатор проекта, наличие рисунка, центры отверстий, диаметр инструмента и концы пазов G85 с учётом поворота. Поддерживаются обычные сквозные отверстия. Проверка не сравнивает весь рисунок меди с исходником. Согласуйте стек, импеданс, допуски, отступы от края, маску и формат данных с заводом. Полная DFM-проверка выделена в № 49.
+
+Checks depend on populated fields. Missing fields are unchecked. The tool reads track widths, nominal holes, through-via pads and rings from the board. Zone spacing uses the local setting, so inherited zero values may need review. Drill tools and finished diameters may differ. The nominal KiCad value is a screening proxy. Confirm plating compensation. Board thickness, if specified, must match. Copper weight is user-selected.
+
+File checks cover job layer functions, polarity, origin, project ID, graphics presence, hole centres, tool diameter and rotated G85 slot endpoints. Through holes only. Full copper image comparison is outside scope. Confirm stackup, impedance, tolerances, edge distances, mask and file conventions with the fabricator. Full DFM is tracked separately under #49.

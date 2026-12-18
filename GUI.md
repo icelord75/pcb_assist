@@ -475,3 +475,9 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 3. Enter trace width, copper edge gap, maximum new length difference and minimum coupled percentage. Click **Route pair**. Lengths cover only the spans between free ends. Account for existing leads separately.
 4. Compare **Before** and **After** in the HTML report. Click a net row to highlight the trace. The run contains `pair/summary.json` and `pair/report/`. Both new routes are locked. An unsuccessful search or verification produces no accepted partial pair.
 5. Review remaining connections on other nets and the reference plane in KiCad. Use **Signals…** to screen for openings. Pair routing runs separately from Grid. Open the PCB in the report folder for the next stage.
+
+## Производство / Fabrication
+
+**Производство… → исходник или результат → завод и технология → Проверить и собрать ZIP**. Работает с сохранённой платой и одноимённым проектом. Ошибки блокируют экспорт. Проверьте предупреждения и слои перед заказом. [Профили, ограничения и проверка комплекта](docs/FAB_PROFILES.md#русский).
+
+**Fabrication… → source or result → vendor and process → Check and build ZIP**. Requires the saved board and matching project. Errors block export. Review warnings and layers before ordering. [Profiles, limitations and package checks](docs/FAB_PROFILES.md#english).

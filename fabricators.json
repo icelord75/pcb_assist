@@ -1,0 +1,396 @@
+{
+  "checked": "2026-12-18",
+  "profiles": [
+    {
+      "id": "rezonit-2-18-base",
+      "region": "RU",
+      "vendor": "Резонит",
+      "service": "Базовый / Basic · 18 µm",
+      "layers": [
+        2
+      ],
+      "trace_mm": 0.125,
+      "gap_mm": 0.125,
+      "foil_um": 18,
+      "via_hole_mm": 0.3,
+      "via_ring_mm": 0.15,
+      "zone_gap_mm": 0.2,
+      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/"
+    },
+    {
+      "id": "rezonit-2-18-adv",
+      "region": "RU",
+      "vendor": "Резонит",
+      "service": "Продвинутый / Advanced · 18 µm",
+      "layers": [
+        2
+      ],
+      "trace_mm": 0.1,
+      "gap_mm": 0.1,
+      "foil_um": 18,
+      "via_hole_mm": 0.2,
+      "via_ring_mm": 0.1,
+      "zone_gap_mm": 0.15,
+      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/"
+    },
+    {
+      "id": "rezonit-2-35-base",
+      "region": "RU",
+      "vendor": "Резонит",
+      "service": "Базовый / Basic · 35 µm",
+      "layers": [
+        2
+      ],
+      "trace_mm": 0.2,
+      "gap_mm": 0.2,
+      "foil_um": 35,
+      "via_hole_mm": 0.3,
+      "via_ring_mm": 0.15,
+      "zone_gap_mm": 0.2,
+      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/"
+    },
+    {
+      "id": "rezonit-2-35-adv",
+      "region": "RU",
+      "vendor": "Резонит",
+      "service": "Продвинутый / Advanced · 35 µm",
+      "layers": [
+        2
+      ],
+      "trace_mm": 0.15,
+      "gap_mm": 0.15,
+      "foil_um": 35,
+      "via_hole_mm": 0.2,
+      "via_ring_mm": 0.1,
+      "zone_gap_mm": 0.2,
+      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/"
+    },
+    {
+      "id": "rezonit-4-18-base",
+      "region": "RU",
+      "vendor": "Резонит",
+      "service": "Базовый / Basic · 18 µm",
+      "layers": [
+        4
+      ],
+      "trace_mm": 0.125,
+      "gap_mm": 0.125,
+      "foil_um": 18,
+      "via_hole_mm": 0.3,
+      "via_ring_mm": 0.15,
+      "zone_gap_mm": 0.2,
+      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/"
+    },
+    {
+      "id": "rezonit-4-18-adv",
+      "region": "RU",
+      "vendor": "Резонит",
+      "service": "Продвинутый / Advanced · 18 µm",
+      "layers": [
+        4
+      ],
+      "trace_mm": 0.1,
+      "gap_mm": 0.1,
+      "foil_um": 18,
+      "via_hole_mm": 0.2,
+      "via_ring_mm": 0.1,
+      "zone_gap_mm": 0.15,
+      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/"
+    },
+    {
+      "id": "rezonit-4-35-base",
+      "region": "RU",
+      "vendor": "Резонит",
+      "service": "Базовый / Basic · 35 µm",
+      "layers": [
+        4
+      ],
+      "trace_mm": 0.2,
+      "gap_mm": 0.2,
+      "foil_um": 35,
+      "via_hole_mm": 0.3,
+      "via_ring_mm": 0.15,
+      "zone_gap_mm": 0.2,
+      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/"
+    },
+    {
+      "id": "rezonit-4-35-adv",
+      "region": "RU",
+      "vendor": "Резонит",
+      "service": "Продвинутый / Advanced · 35 µm",
+      "layers": [
+        4
+      ],
+      "trace_mm": 0.15,
+      "gap_mm": 0.15,
+      "foil_um": 35,
+      "via_hole_mm": 0.2,
+      "via_ring_mm": 0.1,
+      "zone_gap_mm": 0.2,
+      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/"
+    },
+    {
+      "id": "ec-12",
+      "region": "RU",
+      "vendor": "ЭЛЕКТРОконнект",
+      "service": "Стандарт / Standard · 12 µm",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.1,
+      "gap_mm": 0.1,
+      "foil_um": 12,
+      "source": "https://pselectro.ru/tehnologiceskie-vozmoznosti-izgotovlenia-pecatnyh-plat-77980/"
+    },
+    {
+      "id": "ec-18",
+      "region": "RU",
+      "vendor": "ЭЛЕКТРОконнект",
+      "service": "Стандарт / Standard · 18 µm",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.125,
+      "gap_mm": 0.125,
+      "foil_um": 18,
+      "source": "https://pselectro.ru/tehnologiceskie-vozmoznosti-izgotovlenia-pecatnyh-plat-77980/"
+    },
+    {
+      "id": "ec-35",
+      "region": "RU",
+      "vendor": "ЭЛЕКТРОконнект",
+      "service": "Стандарт / Standard · 35 µm",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.175,
+      "gap_mm": 0.175,
+      "foil_um": 35,
+      "source": "https://pselectro.ru/tehnologiceskie-vozmoznosti-izgotovlenia-pecatnyh-plat-77980/"
+    },
+    {
+      "id": "pcbtech",
+      "region": "RU",
+      "vendor": "ПСБ технологии",
+      "service": "Упрощённые / Simplified · 18/35 µm",
+      "layers": [
+        4
+      ],
+      "trace_mm": 0.1,
+      "gap_mm": 0.1,
+      "finished_pth_mm": 0.2,
+      "source": "https://www.pcbtech.ru/tekhnologicheskie-vozmozhnosti-po-pechatnym-platam"
+    },
+    {
+      "id": "jlcpcb-2-1",
+      "region": "CN",
+      "vendor": "JLCPCB",
+      "service": "1 oz",
+      "layers": [
+        2
+      ],
+      "trace_mm": 0.1,
+      "gap_mm": 0.1,
+      "copper_oz": 1,
+      "source": "https://jlcpcb.com/capabilities/Capab"
+    },
+    {
+      "id": "jlcpcb-2-2",
+      "region": "CN",
+      "vendor": "JLCPCB",
+      "service": "2 oz",
+      "layers": [
+        2
+      ],
+      "trace_mm": 0.16,
+      "gap_mm": 0.16,
+      "copper_oz": 2,
+      "source": "https://jlcpcb.com/capabilities/Capab"
+    },
+    {
+      "id": "jlcpcb-4-1",
+      "region": "CN",
+      "vendor": "JLCPCB",
+      "service": "1 oz",
+      "layers": [
+        4
+      ],
+      "trace_mm": 0.09,
+      "gap_mm": 0.09,
+      "copper_oz": 1,
+      "source": "https://jlcpcb.com/capabilities/Capab"
+    },
+    {
+      "id": "jlcpcb-4-2",
+      "region": "CN",
+      "vendor": "JLCPCB",
+      "service": "2 oz",
+      "layers": [
+        4
+      ],
+      "trace_mm": 0.15,
+      "gap_mm": 0.15,
+      "copper_oz": 2,
+      "source": "https://jlcpcb.com/capabilities/Capab"
+    },
+    {
+      "id": "pcbway",
+      "region": "CN",
+      "vendor": "PCBWay",
+      "service": "Standard",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.1,
+      "gap_mm": 0.1,
+      "drill_mm": 0.15,
+      "via_ring_mm": 0.15,
+      "source": "https://www.pcbway.com/capabilities.html"
+    },
+    {
+      "id": "seeed",
+      "region": "CN",
+      "vendor": "Seeed Studio",
+      "service": "Fusion · Wiki · 6 mil",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.1524,
+      "gap_mm": 0.1524,
+      "source": "https://wiki.seeedstudio.com/Service_for_Fusion_PCB/"
+    },
+    {
+      "id": "elecrow-1",
+      "region": "CN",
+      "vendor": "Elecrow",
+      "service": "Regular · 1 oz",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.15,
+      "gap_mm": 0.15,
+      "copper_oz": 1,
+      "source": "https://www.elecrow.com/download/quote/PCB_Specification_FAQ.pdf"
+    },
+    {
+      "id": "elecrow-2",
+      "region": "CN",
+      "vendor": "Elecrow",
+      "service": "Regular · 2 oz",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.25,
+      "gap_mm": 0.25,
+      "copper_oz": 2,
+      "source": "https://www.elecrow.com/download/quote/PCB_Specification_FAQ.pdf"
+    },
+    {
+      "id": "aisler",
+      "region": "EU",
+      "vendor": "AISLER",
+      "service": "HASL · 1.6 mm · 35 µm",
+      "layers": [
+        2
+      ],
+      "trace_mm": 0.2,
+      "gap_mm": 0.15,
+      "thickness_mm": 1.6,
+      "source": "https://community.aisler.net/t/2-layer-1-6-mm-35-m-hasl-design-rules/3735"
+    },
+    {
+      "id": "eurocircuits",
+      "region": "EU",
+      "vendor": "Eurocircuits",
+      "service": "PCB Proto · 18/35 µm",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.15,
+      "gap_mm": 0.15,
+      "thickness_mm": 1.55,
+      "finished_pth_mm": 0.25,
+      "npth_mm": 0.35,
+      "source": "https://www.eurocircuits.com/services/pcb-proto/"
+    },
+    {
+      "id": "multi-cb",
+      "region": "EU",
+      "vendor": "Multi-CB",
+      "service": "Standard",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.1,
+      "gap_mm": 0.1,
+      "via_hole_mm": 0.2,
+      "via_pad_mm": 0.4,
+      "via_ring_mm": 0.1,
+      "source": "https://www.multi-circuit-boards.eu/leiterplatten-design-hilfe/design-parameter.html"
+    },
+    {
+      "id": "oshpark",
+      "region": "US",
+      "vendor": "OSH Park",
+      "service": "4 Layer Prototype",
+      "layers": [
+        4
+      ],
+      "trace_mm": 0.127,
+      "gap_mm": 0.127,
+      "drill_mm": 0.254,
+      "via_ring_mm": 0.1016,
+      "source": "https://docs.oshpark.com/services/four-layer/"
+    },
+    {
+      "id": "bay",
+      "region": "US",
+      "vendor": "Bay Area Circuits",
+      "service": "Standard",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.1016,
+      "gap_mm": 0.1016,
+      "finished_pth_mm": 0.1524,
+      "source": "https://bayareacircuits.com/pcb-capabilities/"
+    },
+    {
+      "id": "royal",
+      "region": "US",
+      "vendor": "Royal Circuits",
+      "service": "Standard · PDF 2020",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.0762,
+      "gap_mm": 0.0762,
+      "source": "https://www.royalcircuits.com/wp-content/uploads/2020/11/Royal-PCB-Capabilities-Chart.pdf"
+    },
+    {
+      "id": "apct",
+      "region": "US",
+      "vendor": "AdvancedPCB / APCT",
+      "service": "Standard · PDF 2023",
+      "layers": [
+        2,
+        4
+      ],
+      "trace_mm": 0.0762,
+      "gap_mm": 0.0762,
+      "drill_mm": 0.20066,
+      "source": "https://www.advancedpcb.com/getmedia/68280c59-ac23-43ab-8163-8365cf127d5e/CorpManCapabilities6-19-2023.pdf"
+    }
+  ]
+}

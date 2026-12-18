@@ -844,6 +844,7 @@ class Window(QWidget):
         right.addWidget(self.issues,1)
         self.kicad=self.button(right,'Открыть в KiCad','Open in KiCad',self.open_pcb)
         self.html=self.button(right,'HTML-отчёт','HTML report',lambda:self.open_path(self.report/'index.html'))
+        self.fab=self.button(right,"Производство…","Fabrication…",self.export_fab)
         self.solder=self.button(right,"Помощник по пайке","Soldering assistant",self.export_solder)
         self.results_btn=self.button(right,'Таблица seed','Seed results',self.show_race)
         self.folder=self.button(right,'Папка результата','Output folder',lambda:self.open_path(self.root))
@@ -1159,6 +1160,7 @@ class Window(QWidget):
         self.kicad.setEnabled(bool(self.result))
         self.html.setEnabled(bool(self.result))
         self.solder.setEnabled(bool(ready and self.src))
+        self.fab.setEnabled(bool(ready and self.src))
 
     def side_change(self):
         self.canvas.layer=self.side.currentData() or '*'
@@ -2103,6 +2105,10 @@ class Window(QWidget):
 
     def open_path(self,path):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+
+    def export_fab(self):
+        from fabrication_gui import FabricationDialog
+        FabricationDialog(self).exec()
 
     def export_solder(self):
         from solder_gui import ExportDialog
