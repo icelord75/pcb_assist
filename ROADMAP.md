@@ -48,8 +48,8 @@
 
 | № | Готово / Done | Русский | English | Сложность / Complexity |
 |---:|:---:|---|---|:---:|
-| <a id="item-21"></a>21 | ☐ | Сравнивать результаты нескольких seed и выбирать лучший вариант | Compare runs across multiple seeds and select the best result | 🟡 |
-| <a id="item-22"></a>22 | ☐ | Запускать варианты трассировки параллельно на нескольких ядрах CPU | Run routing attempts in parallel across CPU cores | 🟡 |
+| <a id="item-21"></a>21 | ✓ | Сравнивать результаты нескольких seed и выбирать лучший вариант | Compare runs across multiple seeds and select the best result | 🟡 |
+| <a id="item-22"></a>22 | ✓ | Запускать варианты трассировки параллельно на нескольких ядрах CPU | Run routing attempts in parallel across CPU cores | 🟡 |
 | <a id="item-23"></a>23 | ☐ | Автоматически сокращать число переходных отверстий | Automatically reduce the via count | 🔴 |
 | <a id="item-24"></a>24 | ☐ | Убирать лишние изгибы и выпрямлять дорожки | Smooth unnecessary bends and straighten tracks | 🟡 |
 | <a id="item-25"></a>25 | ☐ | Расширять силовые дорожки там, где позволяют зазоры | Widen power tracks where clearance permits | 🟡 |

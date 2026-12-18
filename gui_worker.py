@@ -327,6 +327,9 @@ def execute(root):
         else:
             raise ValueError('Only 2 or 4 layers supported')
         limit=rules.get('passes',350) if layers==2 else 550
+        if spec.get('race'):
+            from seed_race import compete
+            return compete(root,spec,pcb,script,args,cfg,env,event,limit)
         seeds=seed_order(spec['seed'],layers)
         for attempt,seed in enumerate(seeds,1):
             args[3]=str(seed)

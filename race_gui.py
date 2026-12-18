@@ -1,0 +1,140 @@
+"""Seed race setup and live comparison, with no KiCad imports."""
+import os
+from PyQt6.QtWidgets import (QAbstractItemView, QDialog, QFormLayout, QVBoxLayout, QHBoxLayout,
+    QSpinBox, QPushButton, QComboBox, QLineEdit, QLabel, QTableWidget, QTableWidgetItem,
+    QHeaderView, QMessageBox)
+from PyQt6.QtGui import QColor
+from seed_race import GOALS, parse_seeds
+
+GOAL_NAMES=[('Баланс','Balanced'),('Меньше переходных','Fewest vias'),
+            ('Короче дорожки','Shortest length'),('Меньше изгибов','Fewest bends')]
+
+
+class Setup(QDialog):
+    def __init__(self,app):
+        super().__init__(app)
+        t=app.t
+        self.setWindowTitle(t('Соревнование seed','Seed race'))
+        self.resize(525,290)
+        layout=QVBoxLayout(self)
+        form=QFormLayout()
+        layout.addLayout(form)
+        cfg=app.race or {}
+        first=app.seed.value()
+        default=list(dict.fromkeys([first,7,42,61]))[:3]
+        self.seeds=QLineEdit(cfg.get('seeds',', '.join(map(str,default))))
+        form.addRow(t('Список seed','Seed list'),self.seeds)
+        self.workers=QSpinBox()
+        self.workers.setRange(0,min(64,len(os.sched_getaffinity(0))))
+        self.workers.setSpecialValueText(t('Авто · до 4','Auto · up to 4'))
+        self.workers.setValue(cfg.get('workers',0))
+        form.addRow(t('Параллельные процессы','Parallel workers'),self.workers)
+        self.goal=QComboBox()
+        for key,names in zip(GOALS,GOAL_NAMES):
+            self.goal.addItem(t(*names),key)
+        self.goal.setCurrentIndex(GOALS.index(cfg.get('goal','balanced')))
+        form.addRow(t('Цель','Goal'),self.goal)
+        note=QLabel(t('От 2 до 64 разных seed. Число процессов ограничено доступной памятью и CPU. '
+                      'Баланс учитывает длину, число переходных и изгибов с равным весом. '
+                      'Для выбора победителя нужна схема.',
+                      'Use 2 to 64 distinct seeds. Memory and CPU availability cap parallelism. '
+                      'Balanced gives equal weight to length, vias and bends. A schematic is required to pick a winner.'))
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        actions=QHBoxLayout()
+        layout.addLayout(actions)
+        self.options=None
+        for title,fn in [(t('Один seed','Single seed'),self.accept),
+                         (t('Отмена','Cancel'),self.reject),(t('Соревнование','Enable race'),self.apply)]:
+            b=QPushButton(title)
+            actions.addWidget(b)
+            b.clicked.connect(fn)
+        b.setObjectName('primary')
+        b.setDefault(True)
+
+    def apply(self):
+        try:
+            seeds=parse_seeds(self.seeds.text())
+        except (ValueError,OverflowError) as exc:
+            QMessageBox.warning(self,self.windowTitle(),str(exc))
+            return
+        self.options=dict(seeds=', '.join(map(str,seeds)),workers=self.workers.value(),
+                          goal=self.goal.currentData())
+        self.accept()
+
+
+class Standings(QDialog):
+    def __init__(self,app):
+        super().__init__(app)
+        self.app=app
+        self.resize(1020,410)
+        layout=QVBoxLayout(self)
+        self.heading=QLabel()
+        self.heading.setObjectName('head')
+        layout.addWidget(self.heading)
+        self.table=QTableWidget()
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.verticalHeader().hide()
+        self.table.setStyleSheet("""
+            QTableWidget {gridline-color:#263848;selection-background-color:#20545a}
+            QHeaderView::section {padding:6px;background:#152433;color:#a5bdce;border:0}
+        """)
+        layout.addWidget(self.table)
+        self.note=QLabel()
+        self.note.setWordWrap(True)
+        layout.addWidget(self.note)
+        self.table.cellDoubleClicked.connect(self.open_trial)
+
+    def open_trial(self,row,column):
+        r=self.app.standings['rows'][row]
+        folder=self.app.root/'trials'/str(r['seed'])
+        if folder.is_dir():
+            self.app.open_path(folder)
+
+    def refresh(self,data):
+        t=self.app.t
+        self.setWindowTitle(t('Результаты по seed','Seed results'))
+        won=data['winner']
+        goal=t(*GOAL_NAMES[GOALS.index(data['goal'])])
+        status={'queued':t('Очередь','Queued'),'routing':t('Трассировка','Routing'),
+                'audit':t('Проверка','Audit'),'optimizing':t('Оптимизация','Optimizing'),
+                'ok':t('Прошёл','Passed'),'review':t('Замечания','Review'),
+                'failed':t('Ошибка','Failed'),'stopped':t('Остановлено','Stopped')}
+        reasons={'errors':'DRC','opens':t('обрывы','opens'),'parity':t('схема','parity'),
+                 'no_schematic':t('нет схемы','no schematic'),'issues':t('профиль','profile'),
+                 'via_limit':t('лимит переходных','via limit')}
+        msg=goal+'   ·   '+t('Процессы','Workers')+f" {data['workers']}"
+        if won is not None:
+            msg+='   ·   '+t('Победитель','Winner')+f'   ★ {won}'
+        elif any(r['state']=='stopped' for r in data['rows']):
+            msg+='   ·   '+t('Остановлено','Stopped')
+        elif data.get('finished'):
+            msg+='   ·   '+t('Нет подходящих результатов','No eligible results')
+        if data.get('via_limit') is not None:
+            msg+=t('   ·   Лимит переходных ','   ·   Via limit ')+str(data['via_limit'])
+        self.heading.setText(msg)
+        heads=['Seed',t('Состояние','Status'),t('Проход','Pass'),t('Конфликты','Conflicts'),
+               t('Переходные','Vias'),t('Длина, мм','Length, mm'),t('Изгибы','Bends'),
+               t('Обрывы','Opens'),'DRC ⚠ / ×',t('Схема','Parity'),t('Причина','Reason')]
+        self.table.setColumnCount(len(heads))
+        self.table.setHorizontalHeaderLabels(heads)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.setRowCount(len(data['rows']))
+        for i,r in enumerate(data['rows']):
+            top=r['seed']==won
+            reason=r.get('error') or ', '.join(reasons[k] for k in r.get('reasons',[]))
+            cells=[('★ ' if top else '')+str(r['seed']),status[r['state']],
+                   f"{r['step']}/{data['limit']}" if 'step' in r else '—',
+                   r.get('conflicts'),r.get('vias'),
+                   f"{r['length']:.2f}".replace('.',t(',','.')) if 'length' in r else None,r.get('bends'),r.get('opens'),
+                   f"{r['warnings']} / {r['errors']}" if 'errors' in r else None,r.get('parity'),reason]
+            for col,val in enumerate(cells):
+                item=QTableWidgetItem(str(val) if val is not None else '—')
+                if top or reason:
+                    item.setForeground(QColor('#65dfc2' if top else '#ffba7b'))
+                item.setToolTip(str(reason or val or '')+'\n'+'\n'.join(map(str,r.get('issues',[]))))
+                self.table.setItem(i,col,item)
+        self.note.setText(t('Двойной щелчок открывает папку попытки. DRC — предупреждения / ошибки.',
+                            'Double-click a row to open the attempt folder. DRC shows warnings / errors.'))

@@ -164,6 +164,21 @@ The optimizer shortens straight and 45° paths, removes eligible signal layer ch
 
 The bends and terminals stages adjust corners and shorten exits inside pads or unlocked vias without moving them. Longer power tracks can use different widths along a straight line. The precise stage probes extra 0.05 mm increments in KiCad, up to eight passes. Read the final accepted stage in summary.json. The semicolon-separated power.csv lists unlocked below-target segments, coordinates in mm and obstacles seen in batch trials. These include possible interactions between simultaneous expansions. Check current capacity separately.
 
+## Соревнование seed и параллельная трассировка
+
+1. Откройте плату со схемой и дождитесь предпросмотра. Нажмите **Соревнование…** под полем seed. Для первого опыта на демонстрационном делителе задайте `7, 42, 61`, два процесса и «Баланс». Повторяющиеся номера учитываются один раз. Принимаются от 2 до 64 разных целых чисел в диапазоне 0…2147483647.
+2. Подтвердите режим кнопкой **Соревнование**. Проверьте этапы и нажмите **Запустить**. Для уже разведённой платы выберите «Переразвести копию» при необходимости. Для делителя оставьте расстановку и повороты. Если включить оптимизацию меди, каждый пригодный для неё вариант оптимизируется отдельно до сравнения.
+3. Откройте **Таблица seed**. Здесь видны очередь, проходы, конфликты и проверки. На плате отображается пробная медь одного из активных seed. Закрытие таблицы не прерывает расчёт. Двойной щелчок открывает папку начавшейся попытки. **Остановить** прерывает всю группу процессов.
+4. Дождитесь окончания всех попыток. Звезда отмечает победителя. Его плату и HTML-отчёт можно открыть кнопками справа. При отсутствии подходящих вариантов откройте таблицу и проверьте причины. Чтобы вернуться к обычному запуску, нажмите **Соревнование → Один seed**.
+
+Расстановка и подготовка меди выполняются один раз. Каждый seed получает свою копию и запускается ровно один раз, без подстановки других чисел. В режиме «Авто» одновременно работают до четырёх процессов. Явный выбор одного процесса позволяет провести последовательное сравнение. Число параллельных попыток ограничено доступными процессорами, оценкой свободной памяти и числом вариантов. Оценка учитывает поле платы и запас под поиск. Она не гарантирует, что память не займут другие программы. Предусмотрите место для всех копий и промежуточных плат.
+
+**Допуск.** Нужны завершённая проверка KiCad, схема, ноль расхождений, обрывов, ошибок DRC и нарушений профиля, сохранность компонентов, закреплённой меди и соблюдение заданного лимита переходных. Даже исходные ошибки DRC исключают вариант из конкурса. Предупреждения выводятся отдельно. Для платы без схемы можно сравнить числа и открыть отчёты, но победитель не назначается.
+
+**Баланс.** Для прошедших отбор вариантов считаются средние длина, число переходных и число изгибов. Каждое значение делится на среднее своей метрики. Если все значения нулевые, её вклад равен нулю. Выигрывает минимальное среднее трёх отношений. В других режимах сначала сравнивается выбранная метрика, затем баланс, число предупреждений и исходный порядок seed. Изгибом считается стык двух неколлинеарных сегментов одной цепи на одном слое. Ответвления с тремя и более концами сегментов не учитываются.
+
+В папке запуска лежат `race.json` со сводкой, `trials/<seed>/run.log` и отчёты каждого варианта в `route/report/` или `optimized/report/` внутри соответствующей попытки. При победе появляется `route-seed.json`. При остановке смотрите `stopped.json`. Не принимайте незавершённую попытку за итоговую плату.
+
 ## Повторный поиск и ход оптимизации
 
 На двух и четырёх слоях помощник начинает с seed, выбранного в окне. После последнего прохода с конфликтами он автоматически пробует ещё до двух разных значений. На четырёх слоях берутся первые два отличающихся от начального из 42, 7, 62. На двух — из 7, 42, 61. При остановке, ошибках сборки, геометрии, недоступном выводе и замечаниях аудита повторов нет. График сбрасывается при смене seed. Папки failed-N-seed-S сохраняют журналы и последний пробный кадр. Итог остаётся в route/, использованный seed — в route-seed.json. Этот файл фиксирует завершение трассировки даже при замечаниях аудита.
@@ -171,6 +186,21 @@ The bends and terminals stages adjust corners and shorten exits inside pads or u
 При успешном завершении без ошибок, обрывов, нарушений профиля, расхождений со схемой и превышения via_limit GUI запоминает seed в локальных настройках по полному пути платы. Предупреждение о библиотечном посадочном месте этому не мешает. При следующем открытии можно вручную изменить значение. Перенесённая копия получает собственную настройку.
 
 Для оптимизации показываются номер и название текущего этапа из 11. Полоса отражает завершённые этапы. Время этапов различается. На плате отображается последняя принятая геометрия. На этапе smooth помощник ищет пары противоположных поворотов на расстоянии до 0,8 мм, включая дорожки без коротких отрезков. В summary.json поле teeth считает такие пары на незакреплённых участках между ответвлениями, переходами и изменениями ширины. Сравнивайте terminals и smooth до расширения питания. Это геометрическая оценка, в неё могут попадать необходимые обходы.
+
+## Parallel seed race
+
+1. Open a board with its schematic. Click **Seed race…** below the seed field. On the demo divider try `7, 42, 61`, two workers and **Balanced**. Enter 2–64 distinct integers from 0 to 2147483647. Duplicates are removed.
+2. Choose **Enable race**, check workflow stages and click **Run**. Select **Reroute copy** for existing copper when needed. On the demo enable placement and rotations. If copper optimization is enabled, each eligible trial is optimized before ranking.
+3. Click **Seed results** to watch the queue, passes, conflicts and audits. The canvas shows one active seed at a time. Closing the table leaves the race running. Double-click a started trial to open its folder. **Stop** terminates the process group.
+4. A star marks the winner once all attempts finish. Open its board and report from the main window. If no trial qualifies, inspect the reasons in the table. **Seed race → Single seed** restores normal routing.
+
+Preparation and placement run once. Each seed gets an independent copy and exactly one attempt without fallback seeds. Auto starts up to four concurrent workers. Choose one for serial comparison. Worker count is capped by CPU availability, estimated available memory and the number of trials. Leave disk space for all intermediate boards. Other programs may consume memory after the estimate.
+
+**Eligibility.** A completed KiCad audit, schematic, zero parity errors, opens, DRC errors and profile findings are required. Component positions, locked copper and any via budget must be preserved. Pre-existing DRC errors also disqualify a trial. Warnings are reported separately. Missing schematics allow inspection but prevent a winner.
+
+**Balanced** divides each eligible result’s length, via count and bend count by the corresponding mean across eligible trials. An all-zero metric contributes zero. Lowest mean of the three ratios wins. Other goals minimize the selected metric first, then balanced score, warning count and original seed order. A bend joins two non-collinear segments of one net on one layer. Junctions with three or more segment ends are excluded.
+
+The run folder contains `race.json`, per-seed logs in `trials/<seed>/run.log` and individual reports under each trial’s `route/report/` or `optimized/report/`. A winner creates `route-seed.json`. After cancellation see `stopped.json`. Partial outputs are diagnostic only.
 
 ## Automatic seed retries and progress
 

@@ -503,6 +503,9 @@ class Window(QWidget):
         self.lang=self.settings.value('lang','RU')
         self.labels=[]
         self.edits={}
+        self.race=None
+        self.standings=None
+        self.results_dialog=None
         self.rule_set=None
         self.profile_locks=set()
         self.files={}
@@ -579,6 +582,7 @@ class Window(QWidget):
         self.seed.setRange(0,2147483647)
         self.seed.setValue(7)
         seedrow.addWidget(self.seed)
+        self.race_btn=self.button(left,'Соревнование…','Seed race…',self.setup_race)
         left.addStretch()
         self.elapsed=label(left,'00:00','muted')
         self.go=self.button(left,'▶   Запустить','▶   Run',self.start,'primary')
@@ -654,6 +658,7 @@ class Window(QWidget):
         right.addWidget(self.issues,1)
         self.kicad=self.button(right,'Открыть в KiCad','Open in KiCad',self.open_pcb)
         self.html=self.button(right,'HTML-отчёт','HTML report',lambda:self.open_path(self.report/'index.html'))
+        self.results_btn=self.button(right,'Таблица seed','Seed results',self.show_race)
         self.folder=self.button(right,'Папка результата','Output folder',lambda:self.open_path(self.root))
         self.timer=QTimer(self)
         self.timer.timeout.connect(self.tick)
@@ -710,11 +715,14 @@ class Window(QWidget):
         self.side.setCurrentIndex(max(0,self.side.findData(current)))
         self.side.blockSignals(False)
         self.side_change()
+        if self.standings and self.results_dialog:
+            self.results_dialog.refresh(self.standings)
         self.stats()
         self.enable()
 
     def stats(self):
-        states={'optimize':('Оптимизация меди','Optimizing copper'),'empty':('Выберите плату','Choose board'),'preview':('Чтение','Loading'),
+        states={'race':('Соревнование','Seed race'),'no_winner':('Нет победителя','No winner'),
+                'optimize':('Оптимизация меди','Optimizing copper'),'empty':('Выберите плату','Choose board'),'preview':('Чтение','Loading'),
                 'ready':('Готов к запуску','Ready'),'place':('Расстановка','Placing'),
                 'route':('Трассировка','Routing'),'audit':('Проверка','Checking'),
                 'start':('Подготовка','Preparing'),'done':('Завершено','Finished'),
@@ -722,7 +730,7 @@ class Window(QWidget):
                 'stop':('Остановка','Stopping'),'stopped':('Остановлено','Stopped')}
         self.progress.setVisible(self.phase=='optimize' and not self.result)
         self.status.setText(self.t(*states[self.phase]))
-        self.status.setStyleSheet('background:#593932;color:#ffd299' if self.phase in ('error','review','stopped') else '')
+        self.status.setStyleSheet('background:#593932;color:#ffd299' if self.phase in ('error','review','stopped','no_winner') else '')
         if not self.base:
             self.info.setText('—')
             self.summary.setText('—')
@@ -752,6 +760,11 @@ class Window(QWidget):
             else:
                 head=self.t('Итоги','Results')
             detail=self.t('Связность по KiCad','KiCad connectivity') if self.job['route'] else self.t('Проверка KiCad','KiCad audit')
+        elif self.standings and self.phase in ('race','no_winner'):
+            rows=self.standings['rows']
+            finished=sum(r['state'] in ('ok','review','failed') for r in rows)
+            head=f'{finished} / {len(rows)}'
+            detail=self.t('Варианты','Attempts')+' · '+self.t('процессы ','workers ')+str(self.standings['workers'])
         elif self.phase=='optimize':
             head=f'{self.opt_stages.index(self.opt_stage)+1} / {len(self.opt_stages)}'
             self.progress.setValue(self.opt_stages.index(self.opt_stage))
@@ -765,6 +778,10 @@ class Window(QWidget):
         else:
             head=self.t('Параметры','Board metrics')
             detail=self.t('Вся плата','Entire board')
+        if self.standings and self.phase=='race' and self.attempt:
+            detail+=f' · Seed {self.attempt}'
+        if self.standings and self.result:
+            detail=f"★ Seed {self.standings['winner']} · "+self.t('Победитель','Winner')
         self.summary.setText(head)
         self.stage.setText(detail)
         self.pass_note.setText((f'{self.passes[-1][0]} '+self.t('точек','points')+
@@ -817,7 +834,12 @@ class Window(QWidget):
         self.optimize.setEnabled(ready and self.layers in (2,4) and (self.route.isChecked() or copper))
         self.optimize.setToolTip(self.t('После трассировки или отдельно для готовой платы. Сравнение в HTML.',
                                         'After routing or on an existing layout. Compare in HTML.'))
-        self.seed.setEnabled(self.route.isEnabled() and self.route.isChecked())
+        self.race_btn.setEnabled(self.route.isEnabled())
+        self.results_btn.setVisible(bool(self.standings))
+        self.race_btn.setText(self.t('Соревнование','Seed race')+
+                              (' · '+str(len(self.race['seeds'].split(','))) if self.race else '…'))
+        self.race_btn.setToolTip(self.race['seeds'] if self.race else self.t('Настроить список seed','Configure seeds'))
+        self.seed.setEnabled(self.route.isEnabled() and self.route.isChecked() and not self.race)
         outline_ok=status=='ok' or (status=='ready' and self.repair.isChecked())
         audit_only=not any(w.isChecked() and w.isEnabled() for w in (self.route,self.place,self.optimize))
         self.go.setEnabled(ready and (outline_ok or audit_only) and not (self.route.isChecked() and need_copy and not (self.reroute.isEnabled() and self.reroute.isChecked())))
@@ -889,6 +911,25 @@ class Window(QWidget):
     def dropEvent(self,e):
         if self.proc is None:
             self.load_board(Path(e.mimeData().urls()[0].toLocalFile()))
+
+    def setup_race(self):
+        from race_gui import Setup
+        dialog=Setup(self)
+        if dialog.exec():
+            self.race=dialog.options
+            if self.race:
+                self.route.setChecked(True)
+            self.enable()
+        dialog.deleteLater()
+
+    def show_race(self):
+        from race_gui import Standings
+        if self.standings:
+            if not self.results_dialog:
+                self.results_dialog=Standings(self)
+            self.results_dialog.refresh(self.standings)
+            self.results_dialog.show()
+            self.results_dialog.raise_()
 
     def configure(self):
         from settings_editor import Settings
@@ -977,6 +1018,9 @@ class Window(QWidget):
             self.switch(self.lang)
 
     def reset(self):
+        self.standings=None
+        if self.results_dialog:
+            self.results_dialog.hide()
         self.result=None
         self.last_part=''
         self.passes=[]
@@ -1004,6 +1048,7 @@ class Window(QWidget):
         if self.proc:
             return
         self.edits.clear()
+        self.race=None
         self.rule_set=None
         self.profile_locks.clear()
         self.src=path.resolve()
@@ -1084,6 +1129,8 @@ class Window(QWidget):
         for key in ('place','rotate','escape','route','reroute','repair','optimize'):
             obj=getattr(self,key)
             self.job[key]=obj.isEnabled() and obj.isChecked()
+        if self.race and self.job['route']:
+            self.job['race']=dict(self.race)
         try:
             root=self.output/(self.src.stem+'-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
             root.mkdir(parents=True,exist_ok=False)
@@ -1198,6 +1245,26 @@ class Window(QWidget):
                 self.phase='optimize'
                 self.opt_stage=event['stage']
                 self.log.appendPlainText(self.t(*OPT_STAGES[self.opt_stage]))
+        elif kind=='race' and not self.stopping:
+            first=self.standings is None
+            self.standings=event['summary']
+            self.phase='race'
+            self.grid_limit=self.standings['limit']
+            self.results_btn.show()
+            if first:
+                self.log.appendPlainText(self.t('Соревнование · процессов ','Seed race · workers ')+
+                                         str(self.standings['workers']))
+            if self.results_dialog and self.results_dialog.isVisible():
+                self.results_dialog.refresh(self.standings)
+            winner=self.standings['winner']
+            if winner is not None:
+                self.seed.setValue(winner)
+                self.passes=[]
+                self.read_passes(self.root/'trials'/str(winner))
+                self.log.appendPlainText(self.t('Победитель','Winner')+f' · Seed {winner}')
+            elif self.standings.get('finished'):
+                self.log.appendPlainText(self.t('Нет победителя. Откройте таблицу seed.',
+                                                'No winner. Open Seed results.'))
         elif kind=='done':
             self.report=self.root/event['folder']
             data=read(self.report/'metrics.json')['active']
@@ -1282,8 +1349,8 @@ class Window(QWidget):
         self.canvas.mark=pts
         self.canvas.update()
 
-    def poll_paths(self):
-        log=self.root/'route/passes.log'
+    def read_passes(self,folder):
+        log=folder/'route/passes.log'
         if not log.exists():
             return
         rows=[]
@@ -1295,18 +1362,38 @@ class Window(QWidget):
             self.passes=rows
             self.chart.values=[r[0] for r in rows]
             self.chart.update()
-        paths=self.root/'live.paths'
+
+    def poll_paths(self):
+        folder=self.root
+        if self.standings:
+            if self.standings.get('finished'):
+                return
+            live=next((r for r in self.standings['rows'] if r['state']=='routing'),None)
+            if live is None:
+                return
+            folder=folder/'trials'/str(live['seed'])
+            if self.attempt!=str(live['seed']):
+                self.attempt=str(live['seed'])
+                self.passes=[]
+                self.frame=None
+                self.chart.values=[]
+                self.chart.update()
+                self.active.update(self.initial_copper)
+                self.active.pop('drc',None)
+                self.canvas.update()
+        self.read_passes(folder)
+        paths=folder/'live.paths'
         if paths.exists() and not self.result:
             stamp=paths.stat().st_mtime_ns
             if stamp!=self.frame:
-                cfg=read(self.root/'route'/('grid2.json' if self.layers==2 else 'grid.json'))
+                cfg=read(folder/'route'/('grid2.json' if self.layers==2 else 'grid.json'))
                 data=paths_frame(paths.read_text(),cfg['origin'],cfg.get('via_mm',.45),cfg.get('drill_mm',.20))
                 for field in self.initial_copper:
                     data[field]=self.initial_copper[field]+data[field]
                 self.active.update(data)
                 self.frame=stamp
                 self.canvas.update()
-        if (self.root/'route/paths').exists() and not self.stopping:
+        if not self.standings and (folder/'route/paths').exists() and not self.stopping:
             self.phase='audit'
 
     def tick(self):
@@ -1314,7 +1401,7 @@ class Window(QWidget):
             return
         seconds=int(time.monotonic()-self.started)
         self.elapsed.setText(f'{seconds//60:02d}:{seconds%60:02d}')
-        if self.job['route'] and self.phase!='optimize':
+        if self.job['route'] and self.phase!='optimize' and not self.result:
             try:
                 self.poll_paths()
             except (ValueError,KeyError,OSError,IndexError) as e:
@@ -1342,7 +1429,26 @@ class Window(QWidget):
         self.tick()
         if self.stopping:
             self.phase='stopped'
+            if self.standings:
+                for row in self.standings['rows']:
+                    if row['state'] not in ('ok','review','failed'):
+                        row['state']='stopped'
+                self.standings['winner']=None
+                self.standings['stopped']=True
+                try:
+                    (self.root/'stopped.json').write_text(json.dumps(self.standings,indent=2))
+                except OSError as exc:
+                    self.log.appendPlainText(str(exc))
+                if self.results_dialog:
+                    self.results_dialog.refresh(self.standings)
             self.stopping=False
+        elif not code and self.standings and self.standings.get('finished') and self.standings['winner'] is None:
+            self.phase='no_winner'
+            self.passes=[]
+            self.chart.values=[]
+            self.chart.update()
+            self.active=copy.deepcopy(self.base)
+            self.show_board(True)
         elif code or not (self.base if self.previewing else self.result):
             self.phase='error'
         elif not self.previewing:
