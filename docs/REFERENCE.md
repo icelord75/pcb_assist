@@ -633,3 +633,16 @@ The solver uses at least 2.5 µm mesh spacing and expands the domain for larger 
 | 150 / 175 | 115 / 45 / 25 | 4.2 / 3.5 | 2.5 | 91.48 | 91.52 |
 | 155 / 175 | 115 / 45 / 25 | 4.2 / 3.5 | 2.5 | 90.28 | 90.33 |
 | 150 / 160 | 115 / 45 / 25 | 4.2 / 3.5 | 2.5 | 89.75 | 89.79 |
+
+## DFM CLI
+
+Из корня проекта укажите плату, новый каталог и ID [профиля](FAB_PROFILES.md#dfm).
+From the repository root pass a saved board, a fresh directory and a [profile ID](FAB_PROFILES.md#dfm).
+
+```bash
+python3 -B src/fabrication.py board.kicad_pcb runs/check-01 rezonit-4-18-adv --dfm-only
+```
+
+Без --dfm-only при успешной проверке создаётся ZIP. Код 0 означает отсутствие блокирующих ошибок. Проверяйте поле complete в report.json, оно указывает, завершился ли анализ. Отчёт dfm.html содержит список с фильтрами. Проектный DRC записан в drc.json, технологический проход KiCad в clearance.json. Координаты findings[].points в мм в системе координат платы KiCad.
+
+Omit --dfm-only to also package a passing board. Exit code 0 means no blocking errors. Check complete in report.json for analysis completion. Open dfm.html for searchable findings. Project DRC is in drc.json, the separate KiCad process pass in clearance.json. Coordinates in findings[].points use KiCad board coordinates in mm.

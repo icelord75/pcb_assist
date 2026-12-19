@@ -15,7 +15,34 @@
       "via_hole_mm": 0.3,
       "via_ring_mm": 0.15,
       "zone_gap_mm": 0.2,
-      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/"
+      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/",
+      "verified": "2026-12-19",
+      "edge_process": "milled",
+      "edge_mm": 0.25,
+      "hole_spacing_mm": 0.2,
+      "npth_mm": 0.5,
+      "npth_gap_mm": 0.2,
+      "pad_ring_mm": 0.2,
+      "aspect_limits": [
+        [
+          2,
+          7
+        ],
+        [
+          2.5,
+          7
+        ],
+        [
+          null,
+          5
+        ]
+      ],
+      "mask_copper_mm": 0.1,
+      "silk_height_mm": 1.0,
+      "silk_stroke_mm": 0.15,
+      "plated_mm": 0.3,
+      "via_max_mm": 0.5,
+      "min_board_mm": 0.2
     },
     {
       "id": "rezonit-2-18-adv",
@@ -31,7 +58,34 @@
       "via_hole_mm": 0.2,
       "via_ring_mm": 0.1,
       "zone_gap_mm": 0.15,
-      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/"
+      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/",
+      "verified": "2026-12-19",
+      "edge_process": "milled",
+      "edge_mm": 0.25,
+      "hole_spacing_mm": 0.2,
+      "npth_mm": 0.5,
+      "npth_gap_mm": 0.2,
+      "pad_ring_mm": 0.15,
+      "aspect_limits": [
+        [
+          2,
+          10
+        ],
+        [
+          2.5,
+          7
+        ],
+        [
+          null,
+          5
+        ]
+      ],
+      "mask_copper_mm": 0.075,
+      "silk_height_mm": 1.0,
+      "silk_stroke_mm": 0.15,
+      "plated_mm": 0.2,
+      "via_max_mm": 0.5,
+      "min_board_mm": 0.2
     },
     {
       "id": "rezonit-2-35-base",
@@ -47,7 +101,34 @@
       "via_hole_mm": 0.3,
       "via_ring_mm": 0.15,
       "zone_gap_mm": 0.2,
-      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/"
+      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/",
+      "verified": "2026-12-19",
+      "edge_process": "milled",
+      "edge_mm": 0.25,
+      "hole_spacing_mm": 0.2,
+      "npth_mm": 0.5,
+      "npth_gap_mm": 0.2,
+      "pad_ring_mm": 0.2,
+      "aspect_limits": [
+        [
+          2,
+          7
+        ],
+        [
+          2.5,
+          7
+        ],
+        [
+          null,
+          5
+        ]
+      ],
+      "mask_copper_mm": 0.1,
+      "silk_height_mm": 1.0,
+      "silk_stroke_mm": 0.15,
+      "plated_mm": 0.3,
+      "via_max_mm": 0.5,
+      "min_board_mm": 0.2
     },
     {
       "id": "rezonit-2-35-adv",
@@ -63,7 +144,34 @@
       "via_hole_mm": 0.2,
       "via_ring_mm": 0.1,
       "zone_gap_mm": 0.2,
-      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/"
+      "source": "https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/",
+      "verified": "2026-12-19",
+      "edge_process": "milled",
+      "edge_mm": 0.25,
+      "hole_spacing_mm": 0.2,
+      "npth_mm": 0.5,
+      "npth_gap_mm": 0.2,
+      "pad_ring_mm": 0.15,
+      "aspect_limits": [
+        [
+          2,
+          10
+        ],
+        [
+          2.5,
+          7
+        ],
+        [
+          null,
+          5
+        ]
+      ],
+      "mask_copper_mm": 0.075,
+      "silk_height_mm": 1.0,
+      "silk_stroke_mm": 0.15,
+      "plated_mm": 0.2,
+      "via_max_mm": 0.5,
+      "min_board_mm": 0.2
     },
     {
       "id": "rezonit-4-18-base",
@@ -79,7 +187,35 @@
       "via_hole_mm": 0.3,
       "via_ring_mm": 0.15,
       "zone_gap_mm": 0.2,
-      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/"
+      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/",
+      "verified": "2026-12-19",
+      "edge_process": "milled",
+      "edge_mm": 0.25,
+      "hole_spacing_mm": 0.2,
+      "npth_mm": 0.5,
+      "npth_gap_mm": 0.2,
+      "pad_ring_mm": 0.2,
+      "aspect_limits": [
+        [
+          2,
+          7
+        ],
+        [
+          2.5,
+          7
+        ],
+        [
+          null,
+          5
+        ]
+      ],
+      "mask_copper_mm": 0.1,
+      "silk_height_mm": 1.0,
+      "silk_stroke_mm": 0.15,
+      "plated_mm": 0.3,
+      "via_max_mm": 0.5,
+      "min_board_mm": 0.2,
+      "inner_hole_mm": 0.25
     },
     {
       "id": "rezonit-4-18-adv",
@@ -95,7 +231,35 @@
       "via_hole_mm": 0.2,
       "via_ring_mm": 0.1,
       "zone_gap_mm": 0.15,
-      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/"
+      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/",
+      "verified": "2026-12-19",
+      "edge_process": "milled",
+      "edge_mm": 0.25,
+      "hole_spacing_mm": 0.2,
+      "npth_mm": 0.5,
+      "npth_gap_mm": 0.2,
+      "pad_ring_mm": 0.15,
+      "aspect_limits": [
+        [
+          2,
+          10
+        ],
+        [
+          2.5,
+          7
+        ],
+        [
+          null,
+          5
+        ]
+      ],
+      "mask_copper_mm": 0.075,
+      "silk_height_mm": 1.0,
+      "silk_stroke_mm": 0.15,
+      "plated_mm": 0.2,
+      "via_max_mm": 0.5,
+      "min_board_mm": 0.2,
+      "inner_hole_mm": 0.25
     },
     {
       "id": "rezonit-4-35-base",
@@ -111,7 +275,35 @@
       "via_hole_mm": 0.3,
       "via_ring_mm": 0.15,
       "zone_gap_mm": 0.2,
-      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/"
+      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/",
+      "verified": "2026-12-19",
+      "edge_process": "milled",
+      "edge_mm": 0.25,
+      "hole_spacing_mm": 0.2,
+      "npth_mm": 0.5,
+      "npth_gap_mm": 0.2,
+      "pad_ring_mm": 0.2,
+      "aspect_limits": [
+        [
+          2,
+          7
+        ],
+        [
+          2.5,
+          7
+        ],
+        [
+          null,
+          5
+        ]
+      ],
+      "mask_copper_mm": 0.1,
+      "silk_height_mm": 1.0,
+      "silk_stroke_mm": 0.15,
+      "plated_mm": 0.3,
+      "via_max_mm": 0.5,
+      "min_board_mm": 0.2,
+      "inner_hole_mm": 0.25
     },
     {
       "id": "rezonit-4-35-adv",
@@ -127,7 +319,35 @@
       "via_hole_mm": 0.2,
       "via_ring_mm": 0.1,
       "zone_gap_mm": 0.2,
-      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/"
+      "source": "https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/",
+      "verified": "2026-12-19",
+      "edge_process": "milled",
+      "edge_mm": 0.25,
+      "hole_spacing_mm": 0.2,
+      "npth_mm": 0.5,
+      "npth_gap_mm": 0.2,
+      "pad_ring_mm": 0.15,
+      "aspect_limits": [
+        [
+          2,
+          10
+        ],
+        [
+          2.5,
+          7
+        ],
+        [
+          null,
+          5
+        ]
+      ],
+      "mask_copper_mm": 0.075,
+      "silk_height_mm": 1.0,
+      "silk_stroke_mm": 0.15,
+      "plated_mm": 0.2,
+      "via_max_mm": 0.5,
+      "min_board_mm": 0.2,
+      "inner_hole_mm": 0.25
     },
     {
       "id": "ec-12",

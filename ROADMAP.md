@@ -106,7 +106,7 @@
 |---:|:---:|---|---|:---:|
 | <a id="item-47"></a>47 | ✓ | Добавить профили Резонита, PCBWay и JLCPCB | Add fabrication profiles for Rezonit, PCBWay and JLCPCB | 🟡 |
 | <a id="item-48"></a>48 | ✓ | Редактировать стек платы графически | Edit the board stackup visually | 🟡 |
-| <a id="item-49"></a>49 | ☐ | Проверять технологичность платы (DFM) | Run design for manufacturability checks (DFM) | 🔴 |
+| <a id="item-49"></a>49 | ✓ | Проверять технологичность платы (DFM) | Run design for manufacturability checks (DFM) | 🔴 |
 | <a id="item-50"></a>50 | ☐ | Проверять доступ к компонентам для ручной пайки | Check component accessibility for hand soldering | 🟡 |
 | <a id="item-51"></a>51 | ✓ | Автоматически формировать Gerber и файлы сверловки | Generate Gerber and drill files automatically | 🟢 |
 | <a id="item-52"></a>52 | ☐ | Формировать перечень компонентов и координаты установки (BOM и Pick & Place) | Generate a bill of materials and pick-and-place files | 🟡 |

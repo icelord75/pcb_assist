@@ -1,5 +1,6 @@
 """Bare-board export on a private KiCad snapshot. No board writes outside the run."""
 from project_paths import ASSETS
+import dfm
 import hashlib
 import io
 import json
@@ -105,13 +106,6 @@ def geometry(board, profile, report):
     report['holes'] = {kind:len(v) for kind,v in drills.items()}
     report['slots'] = sum(h[1:3]!=h[3:] for v in drills.values() for h in v)
     report['measurements'] = values
-    for key,v in values.items():
-        if key not in profile:
-            continue
-        limit = profile[key]
-        exact = key=='thickness_mm'
-        if v+1e-8 < limit or (exact and v>limit+1e-8):
-            report['errors'].append(f'{key} · {v:g} {"≠" if exact else "<"} {limit:g}')
     return drills
 
 
@@ -184,37 +178,11 @@ def pack(files, report):
     return buf.getvalue()
 
 
-def check_gap(pcb, root, report):
-    """Run stricter rules on already filled copper, never plot this extra copy."""
-    import shutil
-    limit = report['profile']['gap_mm']
-    if report['measurements']['project_clearance_mm'] >= limit:
-        return
-    work = root/'clearance'
-    work.mkdir()
-    for p in (pcb,pcb.with_suffix('.kicad_dru')):
-        if p.is_file():
-            shutil.copyfile(p,work/p.name)
-    pro = pcb.with_suffix('.kicad_pro')
-    project = json.loads(pro.read_text())
-    cfg = project['board']['design_settings']
-    cfg['rules']['min_clearance'] = limit
-    cfg.setdefault('rule_severities',{})['clearance'] = 'error'
-    (work/pro.name).write_text(json.dumps(project))
-    target = root/'clearance.json'
-    subprocess.run(['kicad-cli','pcb','drc','--severity-error','--format','json',
-                    '-o',str(target),str(work/pcb.name)],check=True)
-    check = json.loads(target.read_text())
-    for item in check['violations']+check['unconnected_items']:
-        report['errors'].append(f"{limit:g} mm · "+item['description'])
-    report['clearance_drc_mm'] = limit
-
-
-def export(src, root, pid):
+def export(src, root, pid, *, dfm_only=False):
     from assist import snapshot,k
     root.mkdir(parents=True,exist_ok=True)
     require(not any(root.iterdir()),'Output folder must be empty')
-    report = dict(source=str(src),errors=[],warnings=[])
+    report = dict(source=str(src),errors=[],warnings=[],findings=[],complete=False,dfm_only=dfm_only)
     try:
         profile = next(p for p in profiles() if p['id']==pid)
         report['profile'] = profile
@@ -227,24 +195,26 @@ def export(src, root, pid):
         require(pcb.with_suffix('.kicad_pro').exists(),'.kicad_pro')
         parity = pcb.with_suffix('.kicad_sch').is_file()
         if not parity:
-            report['warnings'].append('Нет проверки схемы / No schematic check')
+            dfm.add(report,'DRC','schematic','Нет проверки схемы / No schematic check',warning=True)
         path = root/'drc.json'
         subprocess.run(['kicad-cli','pcb','drc','--refill-zones','--save-board',
                         '--severity-error','--severity-warning','--format','json',
                         *(['--schematic-parity'] if parity else []),'-o',str(path),str(pcb)],check=True)
         drc = json.loads(path.read_text())
-        for key in ('violations','unconnected_items','schematic_parity'):
-            for item in drc[key]:
-                warn = key=='violations' and item['severity']=='warning'
-                report['warnings' if warn else 'errors'].append(item['type']+' · '+item['description']+
-                    ''.join(' · '+it['description'] for it in item.get('items',[])))
-        drills = geometry(k.LoadBoard(str(pcb)),profile,report)
-        if not report['errors']:
-            check_gap(pcb,root,report)
-        if not report['errors']:
+        dfm.drc_findings(report,drc)
+        board = k.LoadBoard(str(pcb))
+        drills = geometry(board,profile,report)
+        dfm.coverage(report)
+        dfm.inspect(board,report,pcb)
+        dfm.process_drc(pcb,root,report)
+        report['complete'] = True
+        if not dfm_only and not report['errors']:
             plots = work/'plots'
             plot(pcb,plots,report['layers'])
-            files = verify(plots,report['layers'],drills,report['warnings'])
+            notices = []
+            files = verify(plots,report['layers'],drills,notices)
+            for notice in notices:
+                dfm.add(report,'CAM','empty',notice,warning=True)
             data = pack(files,report)
             name = pcb.stem+'-'+pid+'.zip'
             tmp = root/'archive.part'
@@ -253,11 +223,18 @@ def export(src, root, pid):
             tmp.rename(root/name)
             report['zip'] = name
     except Exception as e:
-        report['errors'].append(f'{type(e).__name__} · {e}')
-    (root/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+        dfm.add(report,'System',type(e).__name__,str(e))
+    dfm.write_report(root,report)
     return report
 
 
 if __name__=='__main__':
-    result = export(Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve(),sys.argv[3])
-    sys.exit(0 if 'zip' in result else 1)
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('board',type=Path)
+    parser.add_argument('out',type=Path)
+    parser.add_argument('profile')
+    parser.add_argument('--dfm-only',action='store_true')
+    args=parser.parse_args()
+    result=export(args.board.resolve(),args.out.resolve(),args.profile,dfm_only=args.dfm_only)
+    sys.exit(0 if result['complete'] and not result['errors'] else 1)

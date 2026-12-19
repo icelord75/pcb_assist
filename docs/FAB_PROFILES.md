@@ -6,7 +6,7 @@
 
 1. Сохраните плату рядом с одноимённым проектом KiCad. Откройте **Производство**. Выберите исходник или сохранённый результат и технологию. Для Резонита укажите толщину исходной фольги. Для смешанного стека сверьте каждый слой вручную.
 2. Нажмите **Проверить и собрать ZIP**. Под каждой платой понимается сохранённый файл на диске. Помощник создаёт отдельную папку в каталоге запусков. Он обновляет заливки на копии, проверяет замкнутый контур, активные ошибки DRC, обрывы и соответствие одноимённой схеме при наличии. Действуют правила и исключения проекта.
-3. Загляните в **Папку результата**. В report.json записаны исходный путь, SHA-256 платы, профиль, размеры, замечания и SHA-256 файлов. В drc.json есть подробности. Если общий зазор проекта слабее профиля, дополнительная проверка готовой меди с более строгим минимумом создаёт clearance.json. При ошибке ZIP не выдаётся. Предупреждения требуют просмотра.
+3. Загляните в **Папку результата**. В report.json записаны исходный путь, SHA-256 платы, профиль, размеры, замечания и SHA-256 файлов. В drc.json есть подробности. Отдельная проверка готовой меди по профилю создаёт clearance.json и dfm.html. При ошибке ZIP не выдаётся. Предупреждения требуют просмотра.
 4. В ZIP для голой платы входят Gerber X2 всех слоёв меди, обе маски и шелкографии, Edge.Cuts и непустые файлы сверловки Excellon PTH/NPTH. Паста, BOM, координаты, проект и отчёты остаются за пределами ZIP. Проверьте совмещение слоёв, окон контактов и пазов в GerbView и предпросмотре завода. Отправка выполняется вручную.
 
 ## English
@@ -15,7 +15,7 @@ Sources reviewed on 2026-12-18. Vendor links lead to the published process limit
 
 1. Save the board beside the matching KiCad project. In **Fabrication** select the saved source or result and a service. Rezonit uses starting foil thickness. Check each layer of mixed stacks manually.
 2. **Check and build ZIP** creates a separate run. It refills a snapshot and checks the closed outline, active DRC errors, opens and parity with the matching schematic when present. Project rules and exclusions apply.
-3. **Output folder** opens the run. Inspect report.json for the source path, board SHA-256, profile, measurements, findings and file hashes. See drc.json for details. A lower project clearance triggers an extra DRC on existing copper with a stricter minimum in another copy (clearance.json). Errors block ZIP creation. Review warnings.
+3. **Output folder** opens the run. Inspect report.json for the source path, board SHA-256, profile, measurements, findings and file hashes. See drc.json for details. A separate process check on filled copper produces clearance.json and dfm.html. Errors block ZIP creation. Review warnings.
 4. The bare-board ZIP includes all copper, masks, legends, Edge.Cuts in Gerber X2 and nonempty PTH/NPTH Excellon files. Paste, BOM, positions, project and reports are excluded. Check layer registration, exposed contacts and slots in GerbView and the vendor preview before manual submission.
 
 ## Профили / Profiles
@@ -54,10 +54,42 @@ Sources reviewed on 2026-12-18. Vendor links lead to the published process limit
 
 ## Границы проверки / Scope
 
-Проверки зависят от заполненных полей профиля. Пропуски означают отсутствие проверки. Ширина дорожек, номинал отверстий, площадки и пояски сквозных переходов берутся из платы. Зазор до заливок проверяется по локальной настройке зоны. Нулевая настройка может потребовать ручного уточнения. Сверло завода и готовое отверстие могут отличаться. Для предварительного сравнения используется номинал KiCad. Уточните компенсацию металлизации. Толщина платы в профиле проверяется на совпадение. Толщину меди выбирает пользователь.
+Проверки зависят от заполненных полей профиля. Пропуски означают отсутствие проверки. Ширина дорожек, номинал отверстий, площадки и пояски сквозных переходов берутся из платы. Локальная настройка заливки записывается для справки. KiCad проверяет фактическую медь после перезаливки. Сверло завода и готовое отверстие могут отличаться. Для предварительного сравнения используется номинал KiCad. Уточните компенсацию металлизации. Толщина платы в профиле проверяется на совпадение. Толщину меди выбирает пользователь.
 
-Контроль файлов сверяет назначение и полярность слоёв с заданием KiCad, начало координат, идентификатор проекта, наличие рисунка, центры отверстий, диаметр инструмента и концы пазов G85 с учётом поворота. Поддерживаются обычные сквозные отверстия. Проверка не сравнивает весь рисунок меди с исходником. Согласуйте стек, импеданс, допуски, отступы от края, маску и формат данных с заводом. Полная DFM-проверка выделена в № 49.
+Контроль файлов сверяет назначение и полярность слоёв с заданием KiCad, начало координат, идентификатор проекта, наличие рисунка, центры отверстий, диаметр инструмента и концы пазов G85 с учётом поворота. Поддерживаются обычные сквозные отверстия. Проверка не сравнивает весь рисунок меди с исходником. Согласуйте стек, импеданс, допуски, отступы от края, маску и формат данных с заводом. См. [проверки DFM](#dfm).
 
-Checks depend on populated fields. Missing fields are unchecked. The tool reads track widths, nominal holes, through-via pads and rings from the board. Zone spacing uses the local setting, so inherited zero values may need review. Drill tools and finished diameters may differ. The nominal KiCad value is a screening proxy. Confirm plating compensation. Board thickness, if specified, must match. Copper weight is user-selected.
+Checks depend on populated fields. Missing fields are unchecked. The tool reads track widths, nominal holes, through-via pads and rings from the board. Zone settings are informational. KiCad checks the actual refilled copper. Drill tools and finished diameters may differ. The nominal KiCad value is a screening proxy. Confirm plating compensation. Board thickness, if specified, must match. Copper weight is user-selected.
 
-File checks cover job layer functions, polarity, origin, project ID, graphics presence, hole centres, tool diameter and rotated G85 slot endpoints. Through holes only. Full copper image comparison is outside scope. Confirm stackup, impedance, tolerances, edge distances, mask and file conventions with the fabricator. Full DFM is tracked separately under #49.
+File checks cover job layer functions, polarity, origin, project ID, graphics presence, hole centres, tool diameter and rotated G85 slot endpoints. Through holes only. Full copper image comparison is outside scope. Confirm stackup, impedance, tolerances, edge distances, mask and file conventions with the fabricator. See [DFM checks](#dfm).
+
+<a id="dfm"></a>
+## DFM · № 49
+
+Проверено 19.12.2026 по таблицам Резонита для [двусторонних](https://www.rezonit.ru/pcb/odnostoronnie-i-dvustoronnie/urgent/) и [многослойных](https://www.rezonit.ru/pcb/mnogosloynye-platy-tipovye-sborki/) плат. Checked against the Rezonit two-layer and multilayer tables on 2026-12-19. All dimensions in mm.
+
+| Параметр / Parameter | Базовый / Basic | Продвинутый / Advanced |
+|---|---:|---:|
+| Дорожка и зазор, фольга 18 мкм / Track and gap, 18 µm | 0.125 | 0.100 |
+| Зазор от заливки, 18 мкм / Zone gap, 18 µm | 0.200 | 0.150 |
+| Дорожка и зазор, 35 мкм / Track and gap, 35 µm | 0.200 | 0.150 |
+| Зазор от заливки, 35 мкм / Zone gap, 35 µm | 0.200 | 0.200 |
+| Металлизированное отверстие / Plated hole | 0.300 | 0.200 |
+| Поясок via / Via ring | 0.150 | 0.100 |
+| Поясок монтажной площадки / Component pad ring | 0.200 | 0.150 |
+| От края отверстия до отверстия / Hole to hole | 0.200 | 0.200 |
+| NPTH / Зазор до меди / Copper gap | 0.500 / 0.200 | 0.500 / 0.200 |
+| От PTH до внутренней меди / PTH to inner copper | 0.250 | 0.250 |
+| Фрезеровка, включая вырезы / Routed edges and cutouts | 0.250 | 0.250 |
+| От окна H-9100 до чужой меди / Mask opening to foreign copper | 0.100 | 0.075 |
+| Маркировка, высота / штрих · Legend height / stroke | 1.000 / 0.150 | 1.000 / 0.150 |
+| Толщина / диаметр до 2 мм включительно · Aspect ratio ≤ 2 mm | 7 | 10 |
+| Свыше 2 до 2,5 мм / Above 2 through 2.5 mm | 7 | 7 |
+| Свыше 2,5 мм / Above 2.5 mm | 5 | 5 |
+
+**Как читать результат.** DRC учитывает правила, исключения и схему проекта при её наличии. DFM повторно проверяет ту же медь на отдельной копии. Для разных цепей действуют минимумы профиля с сохранением более строгих общих минимумов платы. Пользовательские правила проекта проверяются в первом проходе. Маркировка проверяется по высоте и толщине текста. Тонкие графические примитивы требуют просмотра, поскольку вместе могут образовывать залитый рисунок. Разрешённые общие окна маски тоже требуют проверки. Для пазов берётся меньший размер сверловки. Согласуйте инструмент, припуски, специальные окна, полуотверстия, цвет маски и монтажные отверстия с заводом. При скрайбировании нужен отдельный отступ 0,40 мм. Профили рассчитаны на фрезеровку.
+
+Счётчик показывает число сообщений. Один объект может нарушать несколько правил или фигурировать в обоих проходах. KiCad может ограничить выдачу однотипных ошибок. Пустой профильный параметр означает отсутствие отдельной проверки. Толщина меди в готовом стеке может отличаться от исходной фольги. Автоматического выбора фольги по готовой меди нет.
+
+**Interpretation.** Project DRC uses project rules, exclusions and schematic when available. A second copy checks the same filled copper against process limits, retaining stricter board-wide minima. Project-specific custom rules run in the first pass. Legend text height and stroke are checked. Review thin graphics manually since they may form filled artwork. Review intentional shared mask openings as well. Slots use their minor drill dimension. Confirm tool allowances, special openings, castellations, mask colour and mounting holes with the vendor. The profiles assume milling. V-scoring requires a separate 0.40 mm clearance.
+
+Counts refer to findings. An object can trigger several rules or appear in both passes. KiCad may cap repeated violations. Missing values mean no dedicated process check. Starting foil is user-selected because finished copper thickness can differ.

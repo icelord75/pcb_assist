@@ -501,3 +501,9 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 5. **Save copy and run DRC** creates a run folder containing the project, a board backup, before.json, after.json and stackup.json with settings and counts. Only the stackup and nominal thickness are updated. Use KiCad for compound dielectrics and unsupported layer sequences.
 
 [Модель и ограничения / Model and limitations](REFERENCE.md#stack-model)
+
+## Проверка технологичности / DFM
+
+**Производство → выберите плату и профиль → Только DFM**. Появится отчёт без архива. Отфильтруйте группу замечаний или введите обозначение, например MODE. Двойной щелчок по строке с координатами закрывает окно и показывает место на исходнике или результате. Нажмите **HTML-отчёт** для просмотра всех записей в браузере. **Проверить и собрать ZIP** запускает те же проверки. Ошибки блокируют архив. Предупреждения и отсутствующие нормы требуют отдельного просмотра. [Профили и границы проверки](FAB_PROFILES.md#dfm).
+
+**Fabrication → select board and profile → DFM only** generates a report without a ZIP. Select a group or search by name, for example MODE. Double-click a row with coordinates to close the dialog and focus the source or result board. **HTML report** opens the searchable log. **Check and build ZIP** runs the same checks and blocks packaging on errors. Review warnings and missing process limits. [Rules and limitations](FAB_PROFILES.md#dfm).
