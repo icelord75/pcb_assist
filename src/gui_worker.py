@@ -1,4 +1,5 @@
 """Isolate KiCad and child commands from the Qt event loop. Run only on snapshots."""
+import run_state
 import hashlib
 import json
 import os
@@ -211,6 +212,10 @@ def verify_manual(board, cfg, edits):
 
 def execute(root):
     spec=read(root/'job.json')
+    resumable=spec.get('route') and 'area' not in spec
+    resume_root=run_state.prepare(root,spec) if resumable else None
+    saved_round=read(resume_root/'round.json') if resume_root else {}
+    first_round=saved_round.get('iteration',0)
     optimize=spec.get('optimize',False)
     source=Path(spec['board'])
     inputs=root/'input'
@@ -421,6 +426,8 @@ def execute(root):
         result=subprocess.run([sys.executable,'-u','-B',HERE/script,*args],env=env,
                               stderr=subprocess.PIPE if limit else None)
         status=result.returncode
+        if status==run_state.PAUSED:
+            raise run_state.Paused()
         if limit and result.stderr:
             message=result.stderr.decode(errors='replace')
             if (status==1 and 'Routing failed (1)' in message
@@ -453,7 +460,11 @@ def execute(root):
     if spec['place'] or not (spec['route'] or optimize):
         out=root/'placement'
         event('place' if spec['place'] else 'audit')
-        data=place_copy(out)
+        if resume_root and spec['place']:
+            shutil.copytree(resume_root/'placement-state',out)
+            data=read(out/'metrics.json')['active']
+        else:
+            data=place_copy(out)
         pcb=out/pcb.name
         if adaptive and layers==4:
             placed=load(pcb)
@@ -488,11 +499,19 @@ def execute(root):
         else:
             raise ValueError('Only 2 or 4 layers supported')
         limit=rules.get('passes',350) if layers==2 else 550
+        env['PCB_PAUSE']=str(root/'pause.request')
+        restart=resume_root if iteration==first_round else None
         if spec.get('race'):
             from seed_race import compete
-            return compete(root,spec,pcb,script,args,cfg,env,event,limit)
+            return compete(root,spec,pcb,script,args,cfg,env,event,limit,restart)
         seeds=seed_order(spec['seed'],layers)
         for attempt,seed in enumerate(seeds,1):
+            env.pop('PCB_PREVIOUS',None)
+            if restart:
+                if seed!=saved_round['seed']:
+                    continue
+                env['PCB_PREVIOUS']=str(restart/'route')
+                restart=None
             attempt_seed=seed
             args[3]=str(seed)
             env['PCB_ASSIST_FRAME']=str(root/'live.paths')
@@ -513,7 +532,7 @@ def execute(root):
     if spec['route']:
         attempt_seed=spec['seed']
         initial_rules=dict(rules)
-        for iteration in range(4):
+        for iteration in range(first_round,4):
             base=pcb
             if spec.get('auto_grid'):
                 from grid_tune import tune
@@ -533,6 +552,8 @@ def execute(root):
             failure=None
             try:
                 routed=route_once(base)
+            except run_state.Paused:
+                run_state.suspend(root,base,iteration,attempt_seed)
             except (RuntimeError,ValueError) as exc:
                 if not adaptive:
                     raise

@@ -820,3 +820,13 @@ python3 -B src/finish.py examples/divider/divider.kicad_pcb runs/divider-finish
 **RU.** В `baseline/drc.json` хранится исходная проверка, в `stages.json` решения по пробам, в `result/reopened.json` проверка после открытия. Сводка доступна в `index.html` и `summary.json`. Сверка выполняется с одноимённой схемой. Для иерархических проектов проверьте наличие всех зависимостей копии. Отдельно проверьте тепловой режим и токовые пути.
 
 **EN.** See `baseline/drc.json` for input checks, `stages.json` for trial decisions and `result/reopened.json` for the reopened board. Summaries are in `index.html` and `summary.json`. Parity uses a matching schematic. Verify all dependencies for hierarchical projects. Review thermal performance and current paths separately.
+
+## Контрольные точки / Routing checkpoints
+
+**RU.** В папке запуска файл `pause.request` запрашивает остановку после конфликтного прохода. Движок сохраняет `route/state.dat` и `route/state.json`. В соревновании пути отсчитываются от `trials/<seed>/`. Сохраняются номер следующего прохода, порядок цепей, пути и занятые ячейки, штрафы, генератор случайных чисел и счётчики повторов Grid 2. Код выхода 75 и опубликованный `paused.json` означают завершение сохранения. Файл `live.paths` содержит только предпросмотр.
+
+При продолжении `continue.json` новой папки указывает на предыдущую. Проверяются контрольные суммы снимка, настроек, состояния, входа движка и скомпилированной программы. Занятость сетки пересоздаётся по ячейкам трасс. Для очистки доступны только `live.paths`, `router`, `input`, `paths`, `paths.raw` и `paths.rejected` в известных местах завершённого запуска. Список и атрибуты сверяются перед вызовом `gio trash`.
+
+**EN.** A run-level `pause.request` requests suspension after a conflicting pass. Each router writes `route/state.dat` and `route/state.json`, relative to `trials/<seed>/` in a race. State includes the next pass, net order, paths and painted cells, historical costs, random generator and Grid 2 retry counters. Exit code 75 plus a published `paused.json` indicates a saved run. The `live.paths` file is only a preview.
+
+A new run points to its predecessor via `continue.json`. Validation covers the snapshot, settings, state, engine input and executable digests. Occupancy is rebuilt from painted cells. Cleanup only considers `live.paths`, `router`, `input`, `paths`, `paths.raw` and `paths.rejected` at known locations within a completed run. The file list and metadata are checked again before invoking `gio trash`.

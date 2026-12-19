@@ -6,6 +6,8 @@ import copy
 from manual import draft, pose
 from net_pick import candidates as net_hits, pad_path
 import hashlib
+import run_history
+import run_state
 from datetime import datetime
 import json
 import math
@@ -707,6 +709,8 @@ class Window(QWidget):
         self.passes=[]
         self.last_part=''
         self.started=None
+        self.pending_resume=None
+        self.pausing=False
         self.stopping=False
         self.previewing=False
         self.repaired=False
@@ -734,6 +738,7 @@ class Window(QWidget):
         self.language.setCurrentText(self.lang)
         self.language.currentTextChanged.connect(self.switch)
         top.addWidget(self.language)
+        self.history_btn=self.button(top,'История…','History…',lambda:run_history.show(self))
         self.compare_btn=self.button(top,'Сравнить…','Compare…',self.compare_layouts)
         self.wizard_context=None
         self.wizard_pending=False
@@ -805,7 +810,9 @@ class Window(QWidget):
         left.addStretch()
         self.elapsed=label(left,'00:00','muted')
         self.go=self.button(left,'▶   Запустить','▶   Run',self.start,'primary')
-        self.stop_btn=self.button(left,'■   Остановить','■   Stop',self.stop,'stop')
+        controls=row(left)
+        self.pause_btn=self.button(controls,'Ⅱ  Пауза','Ⅱ  Pause',self.pause_run)
+        self.stop_btn=self.button(controls,'■   Остановить','■   Stop',self.stop,'stop')
         mid=row(main,True)
         main.setStretchFactor(mid,1)
         nav=row(mid)
@@ -955,10 +962,14 @@ class Window(QWidget):
                 'route':('Трассировка','Routing'),'audit':('Проверка','Checking'),
                 'start':('Подготовка','Preparing'),'done':('Завершено','Finished'),
                 'review':('Есть замечания','Review needed'),'error':('Ошибка','Error'),
-                'stop':('Остановка','Stopping'),'stopped':('Остановлено','Stopped')}
+                'paused':('Пауза','Paused'),'stop':('Остановка','Stopping'),'stopped':('Остановлено','Stopped')}
         self.progress.setVisible(self.phase=='optimize' and not self.result)
         self.status.setText(self.t(*states[self.phase]))
         self.status.setStyleSheet('background:#593932;color:#ffd299' if self.phase in ('error','review','stopped','no_winner') else '')
+        self.pause_btn.setEnabled(bool(self.proc and not self.previewing and not self.stopping
+            and not self.pausing and self.phase in ('route','race')))
+        if self.pausing:
+            self.status.setText(self.t('Сохраняю…','Saving…'))
         if not self.base:
             self.info.setText('—')
             self.summary.setText('—')
@@ -1084,6 +1095,7 @@ class Window(QWidget):
         idle=self.proc is None
         ready=idle and bool(self.base)
         copper=bool(self.base and (self.base['traces'] or self.base['vias']))
+        self.history_btn.setEnabled(idle)
         self.open_btn.setEnabled(idle)
         self.wizard_btn.setEnabled(idle)
         for button,featured in ((self.wizard_btn,ready),(self.open_btn,idle and not self.base)):
@@ -1705,7 +1717,11 @@ class Window(QWidget):
             crash_report.capture(self,'start',str(err),run=False)
             QMessageBox.warning(self,'PCB Assist',str(err))
             return
+        self.begin_run(root)
+
+    def begin_run(self,root):
         self.root=root
+        run_history.remember(self.settings,root,self.job['board'],'running',self.job)
         self.search.clear()
         self.active=copy.deepcopy(draft(self.base,self.edits))
         self.reset()
@@ -2136,6 +2152,51 @@ class Window(QWidget):
                 self.log.appendPlainText(str(e))
         self.stats()
 
+    def pause_run(self):
+        if not self.pause_btn.isEnabled():
+            return
+        try:
+            (self.root/'pause.request').touch(exist_ok=False)
+        except OSError as exc:
+            QMessageBox.warning(self,'PCB Assist',str(exc))
+            return
+        self.pausing=True
+        self.log.appendPlainText(self.t('Сохранение после текущего прохода. Дождитесь статуса «Пауза».',
+                                        'Saving after this pass. Wait for Paused.'))
+        self.stats()
+
+    def resume_run(self,previous):
+        if self.proc:
+            return
+        try:
+            run_state.verify(previous)
+            job=read(previous/'job.json')
+            self.pending_resume=(previous,job)
+            self.load_board(previous/'source'/Path(job['board']).name)
+        except (ValueError,OSError,KeyError,TypeError) as exc:
+            self.pending_resume=None
+            QMessageBox.warning(self,'PCB Assist',str(exc))
+
+    def continue_preview(self,previous,job):
+        self.output=previous.parent
+        self.job=job
+        self.edits=job.get('edits',{})
+        self.seed.setValue(job['seed'])
+        self.race=job.get('race')
+        self.files={k:str(previous/'source'/(k+'.json')) if (previous/'source'/(k+'.json')).is_file()
+                    else '' for k in run_state.FILES}
+        self.rule_set=job.get('settings')
+        root=self.output/(self.src.stem+datetime.now().strftime('-resume-%Y%m%d-%H%M%S-%f'))
+        try:
+            root.mkdir()
+            run_state.publish(root/'job.json',job)
+            run_state.publish(root/'continue.json',{'from':str(previous)})
+        except OSError as exc:
+            QMessageBox.warning(self,'PCB Assist',str(exc))
+            return
+        self.begin_run(root)
+        self.log.appendPlainText(self.t('Продолжение из ','Resuming from ')+str(previous))
+
     def stop(self):
         if not self.proc or self.stopping:
             return
@@ -2175,6 +2236,11 @@ class Window(QWidget):
                 if self.results_dialog:
                     self.results_dialog.refresh(self.standings)
             self.stopping=False
+        elif code==run_state.PAUSED and not self.previewing and (self.root/'paused.json').is_file():
+            self.phase='paused'
+            self.wizard_context=None
+            self.log.appendPlainText(self.t('Сохранено. Продолжить через «История…».',
+                                           'Saved. Open History to resume.'))
         elif not code and self.standings and self.standings.get('finished') and self.standings['winner'] is None:
             self.phase='no_winner'
             self.passes=[]
@@ -2210,11 +2276,24 @@ class Window(QWidget):
             self.result=None
         if self.phase=='error':
             crash_report.capture(self,stage,code=code)
+        self.pausing=False
+        if not self.previewing:
+            run_history.remember(self.settings,self.root,self.job['board'],self.phase,self.job,
+                                 self.result,self.report if self.result else None)
+        elif self.phase=='ready' and not self.pending_resume:
+            recent=self.settings.value('history/projects',[],type=list)
+            self.settings.setValue('history/projects',[str(self.src),*[p for p in recent if p!=str(self.src)][:49]])
         self.proc.deleteLater()
         self.proc=None
         self.stats()
         self.enable()
 
+        if self.pending_resume:
+            request=self.pending_resume
+            self.pending_resume=None
+            if self.phase=='ready':
+                self.continue_preview(*request)
+            return
         if self.wizard_pending:
             self.wizard_pending=False
             if self.phase=='ready':
@@ -2257,7 +2336,7 @@ class Window(QWidget):
     def closeEvent(self,event):
         if self.proc:
             event.ignore()
-            if not self.stopping:
+            if not self.stopping and not self.pausing:
                 self.stop()
             QTimer.singleShot(200,self.close)
         else:

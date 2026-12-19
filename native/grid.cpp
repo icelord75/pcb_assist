@@ -174,6 +174,7 @@ void output(string file){
  }
 }
 #include "live.h"
+#include "checkpoint.h"
 int run(int argc,char**argv){
  if(argc!=3||!(cin>>leftEdge>>rightEdge>>topEdge>>bottomEdge))return 3;
     trialMode=string(argv[1])=="--trial";
@@ -255,7 +256,9 @@ int run(int argc,char**argv){
     mt19937 rng(atoi(argv[2]));
  const int limit=trialMode?3:550;
  LiveFrame live(trialMode);
- for(pass=0;pass<limit;pass++){
+ int best=0,stalled=0,left=0;
+ pass=checkpoint::restore(rng,{map0,map0+1,map0+2},limit,best,stalled,left);
+ for(;pass<limit;pass++){
   penalty=min(500,10+pass*4);
   live.begin();
      shuffle(nets.begin(),nets.end(),rng);
@@ -288,6 +291,7 @@ int run(int argc,char**argv){
   live.publish(pass,tot,"");
   if(!tot&&!trialMode)output(argv[1]);
   if(!tot)return 0;
+  if(pass+1<limit && checkpoint::pause(rng,{map0,map0+1,map0+2},pass+1,0,0,0))return 75;
  }
  return 1;
 }

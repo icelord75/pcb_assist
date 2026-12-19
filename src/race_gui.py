@@ -97,7 +97,7 @@ class Standings(QDialog):
         self.setWindowTitle(t('Результаты по seed','Seed results'))
         won=data['winner']
         goal=t(*GOAL_NAMES[GOALS.index(data['goal'])])
-        status={'queued':t('Очередь','Queued'),'routing':t('Трассировка','Routing'),
+        status={'paused':t('Пауза','Paused'),'queued':t('Очередь','Queued'),'routing':t('Трассировка','Routing'),
                 'detour':t('Автообход','Auto detour'),'audit':t('Проверка','Audit'),'optimizing':t('Оптимизация','Optimizing'),
                 'ok':t('Прошёл','Passed'),'review':t('Замечания','Review'),
                 'failed':t('Ошибка','Failed'),'stopped':t('Остановлено','Stopped')}

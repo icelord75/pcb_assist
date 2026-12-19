@@ -175,6 +175,7 @@ void output(string file){
 }
 #include "grid2_smooth.h"
 #include "live.h"
+#include "checkpoint.h"
 int run(int argc,char**argv){
     if((argc!=9 && !(argc==10 && string(argv[9])=="--smooth"))||!(cin>>leftEdge>>rightEdge>>topEdge>>bottomEdge))return 3;
     widthUm=stoi(argv[3]);radius=widthUm/2000.;
@@ -279,7 +280,8 @@ int run(int argc,char**argv){
     mt19937 rng(stoul(argv[2]));
     int best=INT_MAX,stalled=0,remaining=INT_MAX;
     LiveFrame live(trialMode);
-    for(int pass=0;pass<passLimit;pass++){
+    int first=checkpoint::restore(rng,{&grid},passLimit,best,stalled,remaining);
+    for(int pass=first;pass<passLimit;pass++){
         penalty=min(500,10+pass*4);
         // In tight contact rows a pair can keep swapping a single crossing.
         // A short low-cost pass lets it displace a neighbouring clean route.
@@ -317,6 +319,7 @@ int run(int argc,char**argv){
         if(count<=20)for(auto &n:nets)if(n.score)cerr<<" "<<n.name<<":"<<n.score;
         cerr<<"\n";
         live.publish(pass,total,"");
+        if(total && pass+1<passLimit && checkpoint::pause(rng,{&grid},pass+1,best,stalled,remaining))return 75;
         if(!total){
             if(!trialMode){
                 if(argc==10){

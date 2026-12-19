@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import run_state
 import sys
 import time
 
@@ -156,6 +157,8 @@ def trial(folder,script,args,seed,optimize,env,protected,detour=False,limit=None
         def run(tool,params,report):
             rc=subprocess.run([sys.executable,'-B','-u',HOME/tool,*params],
                               cwd=folder,env=child,stdout=log,stderr=subprocess.STDOUT).returncode
+            if rc==run_state.PAUSED:
+                raise run_state.Paused()
             if rc not in (0,2) or not (report/'metrics.json').is_file():
                 with (folder/'run.log').open('rb') as stream:
                     stream.seek(max(0,os.fstat(stream.fileno()).st_size-4096))
@@ -182,7 +185,7 @@ def trial(folder,script,args,seed,optimize,env,protected,detour=False,limit=None
     return report,data,round(time.monotonic()-started,2)
 
 
-def compete(root,spec,pcb,script,args,cfg,env,event,limit):
+def compete(root,spec,pcb,script,args,cfg,env,event,limit,previous=None):
     from gui_worker import load,verify_manual
     from assist import view
     from reroute4 import locked_signature, verify_locks
@@ -206,7 +209,18 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit):
     trials=root/'trials'
     trials.mkdir()
     pending={}
-    todo=iter(rows)
+    cached={}
+    if previous:
+        cached={r['seed']:r for r in read(previous/'race.json')['rows']}
+        for row in rows:
+            old=cached[row['seed']]
+            if old['state'] in ('ok','review','failed'):
+                row.update(old)
+                key=str(row['seed'])
+                shutil.copytree(previous/'trials'/key,trials/key,symlinks=True)
+    todo=iter(r for r in rows if r['state']=='queued')
+    def pausing():
+        return bool(env.get('PCB_PAUSE') and Path(env['PCB_PAUSE']).is_file())
 
     def publish():
         tmp=root/'race.tmp'
@@ -215,12 +229,17 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit):
         event('race',summary=summary)
 
     def launch():
+        if pausing():
+            return
         row=next(todo,None)
         if row:
             folder=trials/str(row['seed'])
             folder.mkdir()
             row.update(state='routing')
-            job=pool.submit(trial,folder,script,args,row['seed'],spec.get('optimize'),env,protected,
+            child=env.copy()
+            if cached.get(row['seed'],{}).get('state')=='paused':
+                child['PCB_PREVIOUS']=str(previous/'trials'/folder.name/'route')
+            job=pool.submit(trial,folder,script,args,row['seed'],spec.get('optimize'),child,protected,
                             spec.get('detour'),cfg.get('via_limit'))
             pending[job]=(row,folder)
 
@@ -250,6 +269,8 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit):
                         row['windows']=len(read(report/'contacts.json'))
                     problems=reject(row,cfg.get('via_limit'))
                     row.update(state='review' if problems else 'ok',reasons=problems)
+                except run_state.Paused:
+                    row.update(state='paused')
                 except Exception as exc:
                     row.update(state='failed',error=str(exc))
                     print(f"Seed {row['seed']}: {exc} · {folder}/run.log",flush=True)
@@ -263,6 +284,8 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit):
                 elif (folder/'route/paths').exists():
                     row.update(state='audit')
             publish()
+    if any(row['state'] in ('paused','queued') for row in rows):
+        raise run_state.Paused()
     summary['finished']=True
     best=choose(rows,goal)
     if best:

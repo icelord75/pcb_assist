@@ -44,6 +44,16 @@
 | 4 | [36](#item-36) → [35](#item-35) | Рассчитывать падение напряжения и строить карту токовой нагрузки | Calculate voltage drop and map current loading | Pro v0.6 |
 | 5 | [50](#item-50) | Проверять доступ к деталям для ручной пайки | Check component accessibility for hand soldering | iCESIO, Pro v0.6 |
 
+## Пятая десятка / Fifth set of ten priorities
+
+| Этап / Stage | Задачи / Items | Цель | Goal | Проверка / Validation |
+|---:|---|---|---|---|
+| 1 | [34](#item-34) → [6](#item-6) → [8](#item-8) | Продолжать расчёт из истории и безопасно очищать временные файлы | Resume routing from run history and safely clean temporary files | iCESIO, Pro v0.6, Micro 8088 |
+| 2 | [7](#item-7) | Сохранять и повторно применять настройки | Save and reuse settings profiles | iCESIO, Pro v0.6 |
+| 3 | [75](#item-75) → [74](#item-74) | Сравнивать итоги и находить проблемные участки на карте | Compare results and locate trouble spots on the board | iCESIO, Pro v0.6, Micro 8088 |
+| 4 | [50](#item-50) → [52](#item-52) → [55](#item-55) | Проверять доступ для пайки и готовить BOM, координаты и сборочный чертёж | Check soldering access and export BOM, placement data and an assembly drawing | iCESIO, Pro v0.6 |
+| 5 | [27](#item-27) | Выравнивать длины трасс с проверкой зазоров | Match trace lengths and verify clearances | Pro v0.6 |
+
 ## 1. Интерфейс / Desktop interface
 
 | № | Готово / Done | Русский | English | Сложность / Complexity |
@@ -53,9 +63,9 @@
 | <a id="item-3"></a>3 | ✓ | Перетаскивать и поворачивать компоненты мышью | Drag and rotate components with the mouse | 🟡 |
 | <a id="item-4"></a>4 | ✓ | Рисовать запрещённые области на плате | Draw keepout areas on the board | 🟡 |
 | <a id="item-5"></a>5 | ✓ | Подсвечивать цепь по щелчку на дорожке или площадке | Click a track or pad to highlight its net | 🟢 |
-| <a id="item-6"></a>6 | ☐ | Показывать историю проектов и последних запусков | Show project history and recent runs | 🟢 |
+| <a id="item-6"></a>6 | ✓ | Показывать историю проектов и последних запусков | Show project history and recent runs | 🟢 |
 | <a id="item-7"></a>7 | ☐ | Сохранять и загружать профили настроек | Save and load settings profiles | 🟢 |
-| <a id="item-8"></a>8 | ☐ | Очищать временные файлы из интерфейса | Clean up temporary files from the GUI | 🟢 |
+| <a id="item-8"></a>8 | ✓ | Очищать временные файлы из интерфейса | Clean up temporary files from the GUI | 🟢 |
 | <a id="item-9"></a>9 | ☐ | Переключать светлую и тёмную темы | Switch between light and dark themes | 🟢 |
 | <a id="item-10"></a>10 | ✓ | Добавить в GUI защиту контактных окон и автоматический обход препятствий из CLI | Bring contact window protection and automatic detours from the CLI to the GUI | 🟡 |
 | <a id="item-66"></a>66 | ✓ | Мастер разводки от открытия платы до проверенной копии | Guided routing wizard from board selection to a verified copy | 🔴 |
@@ -126,7 +136,7 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-31"></a>31 | ✓ | Учитывать приоритеты групп цепей при трассировке | Route net groups in priority order | 🟡 |
 | <a id="item-32"></a>32 | ☐ | Поддержать шести- и восьмислойные платы | Support six- and eight-layer boards | 🔴 |
 | <a id="item-33"></a>33 | ✓ | Автоматически подбирать параметры сетки | Automatically tune routing grid settings | 🟡 |
-| <a id="item-34"></a>34 | ☐ | Приостанавливать расчёт, сохранять состояние и продолжать позже | Pause routing, save progress and resume later | 🟡 |
+| <a id="item-34"></a>34 | ✓ | Приостанавливать расчёт, сохранять состояние и продолжать позже | Pause routing, save progress and resume later | 🟡 |
 
 ## 4. Инженерный анализ / Engineering analysis
 

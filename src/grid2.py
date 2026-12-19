@@ -231,8 +231,8 @@ def route(args):
                *[str(cfg[key]) for key in ('gap_mm','via_mm','drill_mm','edge_mm','passes')]]
     if getattr(args,'smooth',False):
         command.append('--smooth')
-    with (out/'input').open() as data, (out/'passes.log').open('x') as log:
-        result = subprocess.run(command, stdin=data, stderr=log, timeout=7200)
+    from run_state import engine
+    result=engine(command,out)
     if result.returncode:
         with (out/'passes.log').open() as log:
             print(''.join(log.readlines()[:3]).strip(), file=sys.stderr)

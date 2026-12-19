@@ -681,3 +681,25 @@ In both routers check `route/routing-rules.json` for actual widths, clearances, 
 2. Review each proposed cutout. The red square removes **zone fill only**. Pad shapes are schematic. Check the layer, coordinates and return path. Select individual proposals and click **Apply checked to copy**. All start unchecked. Closing the preview skips all cuts. DRC can still reject the selected batch.
 3. Silk trimming retains original lines on Fab. Inspect polarity marks and legibility visually. Straightening skips protected nets. Optional local footprint snapshots come from the board and do not validate upstream footprints.
 4. Open the report and result folder. Compare errors, warnings, opens, schematic differences and zigzags. A dash indicates missing schematic checks. Keep the complete `finish/result/` directory. Sibling trial folders can contain rejected edits. Completion does not certify fabrication readiness.
+
+## История, пауза и очистка / History, pause and cleanup
+
+### Русский
+
+1. Откройте плату. Запустите обычную трассировку Grid 2 или Grid 4 либо соревнование seed. Нажмите **Пауза** во время трассировки. Дождитесь статуса **Пауза** перед выходом из программы. Большой проход может занять несколько минут. **Остановить** прерывает работу без сохранения новой точки.
+2. В соревновании помощник перестаёт брать следующие seed из очереди. Активные движки сохраняются в конце прохода. Уже начатая проверка или оптимизация завершается. Если расчёт успел закончиться, откроется обычный итог.
+3. После перезапуска откройте **История… → Запуски**. Выберите строку со статусом **Пауза** и нажмите **Продолжить**. Рабочая копия и настройки берутся из сохранённого запуска. Для продолжения создаётся соседняя папка. Предыдущая точка остаётся доступной. Готовые варианты соревнования переносятся без повторной трассировки.
+4. В **Истории** можно открыть исходник, результат, отчёт или папку запуска. На вкладке **Проекты** показаны последние 50 открытых плат. История регистрирует новые запуски основного окна и мастера в локальных настройках пользователя. Старые папки автоматически не индексируются.
+5. Для завершённого запуска выберите **Очистить…**. Просмотрите размер и перечень файлов в подробностях. Подтвердите перенос в системную корзину или отмените. Очистка доступна только для известных временных файлов. Активные, приостановленные, прерванные и аварийные запуски защищены.
+
+Пауза действует для полной трассировки. Расстановка, трассировка в рамке, оптимизация и DRC не сохраняются в середине операции. Смена движка или входных данных может сделать продолжение невозможным. В этом случае сохраните папку запуска и используйте исходную версию программы. Проекты с символическими ссылками внутри снимка могут не пройти проверку целостности.
+
+### English
+
+1. Start a full Grid 2 or Grid 4 route or a seed race. Click **Pause** during routing. Wait for **Paused** before quitting. A large pass may take several minutes. **Stop** interrupts the process without creating a new checkpoint.
+2. In a race the queue stops dispatching seeds. Active routers save at pass boundaries. Audits and optimizations already in progress finish first. If routing finishes before the pause takes effect, the usual result is shown.
+3. After restarting, open **History… → Runs**. Select a paused row and click **Resume**. The saved input and settings are used in a new sibling folder. The previous checkpoint remains available. Completed race entries are copied without routing them again.
+4. Use **History** to open the source, result, report or run folder. **Projects** lists the last 50 boards. Local desktop settings track new main-window and Wizard runs. Older folders are not indexed automatically.
+5. Select a completed run and click **Clean up…**. Review the size and file list under details. Confirm moving the files to the desktop trash or cancel. Only known temporary files are eligible. Active, paused, stopped and failed runs are protected.
+
+Pause applies to full routing. Placement, area routing, optimization and DRC cannot be suspended mid-operation. Changing the engine or input may prevent resumption. Keep the run folder and use the original application version in that case. Snapshots containing symbolic links may fail integrity checks.

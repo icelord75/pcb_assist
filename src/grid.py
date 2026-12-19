@@ -168,8 +168,8 @@ def main():
     (out/'grid.json').write_text(json.dumps(cfg, indent=2, ensure_ascii=False)+'\n')
     binary=out/'router'
     subprocess.run(['g++','-O3','-std=c++17',NATIVE/'grid.cpp','-o',binary],check=True)
-    with (out/'input').open() as data, (out/'passes.log').open('x') as log:
-        result=subprocess.run([binary,out/'paths',str(args.seed)],stdin=data,stderr=log,timeout=7200)
+    from run_state import engine
+    result=engine([binary,out/'paths',str(args.seed)],out)
     if result.returncode:
         with (out/'passes.log').open() as log:
             print(''.join(log.readlines()[:3]).strip(),file=sys.stderr)
