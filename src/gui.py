@@ -888,6 +888,7 @@ class Window(QWidget):
         self.stack_btn=self.button(right,"Стек и импеданс…","Stackup & impedance…",self.edit_stack)
         self.finish_btn=self.button(right,'Автодоводка…','Auto-finish…',self.auto_finish)
         self.fab=self.button(right,"Производство…","Fabrication…",self.export_fab)
+        self.assembly_btn=self.button(right,"Сборка…","Assembly…",self.export_assembly)
         self.solder=self.button(right,"Помощник по пайке","Soldering assistant",self.export_solder)
         self.results_btn=self.button(right,'Таблица seed','Seed results',self.show_race)
         self.crash=None
@@ -1236,6 +1237,7 @@ class Window(QWidget):
         self.kicad.setEnabled(bool(self.result))
         self.dashboard_btn.setEnabled(bool(ready))
         self.html.setEnabled(bool(self.result))
+        self.assembly_btn.setEnabled(bool(ready and self.src))
         self.solder.setEnabled(bool(ready and self.src))
         self.stack_btn.setEnabled(bool(ready and self.src and self.layers in (2,4)))
         self.fab.setEnabled(bool(ready and self.src))
@@ -2343,6 +2345,12 @@ class Window(QWidget):
     def export_fab(self):
         from fabrication_gui import FabricationDialog
         FabricationDialog(self).exec()
+
+    def export_assembly(self):
+        from assembly_gui import AssemblyDialog
+        dialog=AssemblyDialog(self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def export_solder(self):
         from solder_gui import ExportDialog

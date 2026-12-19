@@ -735,3 +735,21 @@ Click **Load profile…**, choose a file, review the changes and click **Load**.
 - Select a category or a button below the map. Filter by net or DRC type. Click a marker or list item to zoom. Scroll to zoom, drag to pan, and use **Fit** to return. A single-layer filter shows matching geometry. Select **All layers** for KiCad diagnostics without layer information.
 - Hover over the two charts to inspect conflict points and affected nets for a routing pass. A race uses the selected result's own log. The charts describe routing before any subsequent optimization.
 - Orange marks narrow traces, purple marks potential via pair detours and teal marks congested areas. These are geometry estimates for review. The map never edits copper or calculates current limits. Red markers represent KiCad errors. Only diagnostics with coordinates appear on the map and in its list.
+
+## Сборка · № 50, 52 и 55
+
+1. Откройте плату и нажмите **Сборка…** справа. После трассировки сначала выбран результат. Можно переключиться на исходную плату. Экспорт читает сохранённый файл с диска, без несохранённых правок размещения.
+2. Оставьте все галочки для полного комплекта или выберите нужные файлы. ZIP включает ровно выбранные документы. Задайте диаметр жала от 0,1 до 3 мм. По умолчанию он равен 0,6 мм.
+3. Нажмите **Создать комплект**. В каталоге результатов появляется отдельная папка с датой. Кнопки **Папка**, **PDF** и **Доступ** открывают готовые файлы. При ошибке не используйте частичный комплект.
+4. В отчёте **Доступ** проверьте пропущенные позиции, внутренние площадки и тесные места. Свободные направления указаны из восьми возможных. Уменьшение диаметра меняет оценку. Порядок установки и высота корпусов могут изменить реальный доступ.
+5. Сверьте PDF и перечень деталей с платой. Нижняя сторона показана со стороны монтажа. Звёздочка относится к пайке выводов детали с другой стороны. Оранжевая метка показывает площадку с номером 1, A1, K или +. Она сама по себе не указывает полярность. Указатель в конце даёт зону поиска.
+6. Перед передачей в производство проверьте DRC, артикулы, начало координат и углы на предварительном просмотре сборщика. Подробности в [справочнике](REFERENCE.md#assembly-export). Файлы остаются локальными.
+
+## Assembly · #50, #52 and #55
+
+1. Open **Assembly…** on the right. The saved result is selected when available. Switch to the source board if required. Unsaved placement edits are excluded.
+2. Leave all boxes checked or select individual files. The ZIP contains only the selected documents. Set the tip diameter between 0.1 and 3 mm, default 0.6 mm.
+3. Click **Export package**. Open **Folder**, **PDF** or **Access** in the dialog. Each export uses a new dated directory under the output folder. Discard incomplete exports after errors.
+4. Review omitted footprints, interior pads and constrained approaches in **Access**. Counts indicate clear directions out of eight. Actual reach depends on tip geometry, package height and assembly order.
+5. Compare the PDF and parts list with the board. Bottom is viewed from below. An asterisk denotes leads soldered from the opposite face. Orange marks pads labelled 1, A1, K or +. Confirm polarity independently. Use the grid index to find references.
+6. Verify DRC, part numbers, origin and rotations in the assembler preview before ordering. See the [reference](REFERENCE.md#assembly-export). All exports stay local.

@@ -862,3 +862,22 @@ Templates include defaults for portable fields. KiCad project minima are enforce
 Оценка плотности может превышать 100%, поскольку полосы зазоров перекрываются. Она не моделирует токовую нагрузку, нагрев или заполнение медью полигонов. Число кандидатов на обход не равно числу переходных, которые можно удалить.
 
 Demand can exceed 100% because clearance bands overlap. It does not model current, heating or filled zone area. Candidate count does not predict how many vias can be removed.
+
+<a id="assembly-export"></a>
+## Сборочные файлы / Assembly files
+
+Экспорт использует основную конфигурацию платы KiCad без обязательной схемы. CSV в UTF-8 с BOM и разделителем-запятой. При импорте сохраняйте обозначения и артикулы как текст. / The saved board's default configuration is sufficient, including legacy projects without a schematic. CSV uses UTF-8 with BOM and comma separators. Import references and part numbers as text.
+
+| Файл / File | Правила | Rules |
+|---|---|---|
+| BOM.csv | Группировка по номиналу, библиотеке и корпусу, производителю, MPN, LCSC и типу монтажа. Учитывается исключение из BOM. | Group by value, library and package, manufacturer, MPN, LCSC and mounting type. Respects BOM exclusion. |
+| BOM-DNP.csv | Все позиции с флагом DNP для сверки, включая исключённые из перечня. | All DNP-flagged items for review, even if excluded from BOM. |
+| PickPlace-All.csv | Все устанавливаемые позиции, кроме исключённых из координат. Начало KiCad, мм, X вправо, Y вверх, угол KiCad в градусах. | Fitted positions respecting position-file exclusion. KiCad origin, mm, X right, Y up, KiCad rotation in degrees. |
+| PickPlace-Top.csv, PickPlace-Bottom.csv | Разбиение All по стороне корпуса без отражения X. | Split All by footprint side without X reflection. |
+| PickPlace-SMD.csv | Только поверхностные площадки. Сквозные металлизированные выводы переводят смешанные детали в Mixed. Неметаллизированные отверстия игнорируются. | SMD pads only. Plated leads on an SMD part imply Mixed. Non-plated holes are ignored. |
+| Assembly.pdf | Две стороны, габариты, площадки и указатель. Контур с однозначными зазорами до 0,05 мм замыкается только для рисунка в памяти. | Both faces, bounds, pads and index. Unambiguous outline gaps up to 0.05 mm are closed in memory only for drawing. |
+| Soldering-access.html | Проверяет 8 направлений по 2 мм от центра площадки с учётом радиуса жала и прямоугольных габаритов соседей на стороне пайки. Отмечает ≤2 свободных направлений и внутренние контакты в массивах от пяти площадок. | Tests eight 2 mm approaches from pad center against neighboring bounds expanded by tip radius on the solder face. Flags at most two free directions and possible interior pads in arrays of five or more. |
+
+DNP, графика и краевые контакты без монтажных площадок, одиночные площадки без номинала, типовые метки, отверстия, паяные перемычки и совмещённые с контуром двусторонние контактные зоны исключены из автоматической установки. Проверьте список пропусков, особенно сопрягаемые узлы и покупную механику. Пустой CSV с заголовком означает отсутствие подходящих позиций.
+
+DNP, graphics and edge contacts without mounting pads, single pads without value, common fiducials, holes, solder jumpers and double-sided contacts integrated with board edges are omitted from automatic placement. Check omissions for mating assemblies and purchased hardware. A header-only CSV indicates no eligible entries.
