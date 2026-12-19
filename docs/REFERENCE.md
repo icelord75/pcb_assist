@@ -727,3 +727,35 @@ A new pair adds the part side, a square search area around the anchor pin and a 
 Шаг остаётся 0,05 мм. Оцениваются 25 смещений в пределах ±0,02 мм по каждой оси с интервалом 0,01 мм. Движок проверяет исходное и четыре лучших альтернативных положения. Новые заблокированные выходы запрещены. Приоритет имеет меньшее число сообщений о блокировке, затем меньшее смещение. При равенстве оценок, сбое проверки или наличии закреплённых переходных точек частично разведённых цепей сохраняется исходная сетка. Файлы проекта не меняются.
 
 Pitch stays at 0.05 mm. The tuner scores 25 offsets within ±0.02 mm per axis in 0.01 mm increments. The native engine checks the baseline and four best alternatives. New blocked exits disqualify a phase. Fewer blocked diagnostics rank first, then smaller RMS displacement. Ties, probe failures and fixed via roots of partially routed nets preserve the original phase. Project files stay unchanged.
+
+<a id="circuits"></a>
+## circuits.json · Кварцы и импульсные преобразователи / Crystals and switching converters
+
+**RU.** Сверка символов и выводов использует ту же схему, что и [Узлы](#blocks). Для пассивного кварца поддерживаются два сигнальных вывода с прямой связью или одним последовательным резистором и нагрузочные конденсаторы на землю. Поиск преобразователя опирается на функции выводов FB и SW, LX или PH. Поддержана типовая схема понижающего преобразователя с отдельным дросселем. Цепи VIN, GND, SW, FB и бутстрэпа проверяются по фактическим соединениям. Не все топологии будут распознаны. Отсутствие найденных узлов не подтверждает исправность платы.
+
+**EN.** Symbol and pin matching uses the same schematic analysis as [Blocks](#blocks). A passive crystal with two signal terminals may connect directly or through one series resistor, with load capacitors to ground. Converter recognition uses FB plus SW, LX or PH pin functions. The supported topology is a typical buck converter with an external inductor. VIN, GND, SW, FB and bootstrap checks use actual connectivity. Unsupported devices may go undetected. Zero detected circuits does not certify a board.
+
+| Поле / Field | Русский | English |
+|---|---|---|
+| `sha256` | Отпечаток проверенного файла платы | Digest of the inspected PCB file |
+| `groups[].paths` | Пары выводов, цепь, расстояние по прямой и кратчайший найденный путь по дорожкам | Terminal pairs, net, straight distance and shortest trace path found |
+| `direct`, `mm`, `vias` | Расстояния в мм и число переходов. Вертикальная длина переходов не входит в сумму | Distances in mm and via count. Vertical barrel length is excluded |
+| `trace` | Точки пути со слоями. Дуги в эскизе заменены хордами | Layer-tagged path points. Sketches show arcs as chords |
+| `branches` | Для каждого конденсатора сумма двух известных ветвей. При неизвестном возврате сумма равна `null` | Total for both paths of each capacitor. An unknown return yields a null total |
+| `near` | Соседство прямых отрезков кварца или FB с распознанными переключаемыми цепями на том же слое | Same-layer proximity of straight oscillator or FB tracks to recognized switching nets |
+| `missing`, `skipped` | Неполные или неоднозначные связи и исключённые узлы | Missing or ambiguous links and skipped circuits |
+| `review` | Число ветвей с подсказками, сближений, пропусков и исключённых узлов | Number of flagged paths, proximity hits, omissions and skipped circuits |
+
+**Пороги для просмотра / Review thresholds.** Расстояние между центрами площадок / Pad center distance — 3 mm (Cin, Cboot, Cload), 5 mm (L, FB), 6 mm (XIN, XOUT). Обход / Detour — `mm > 1.6 × direct` и / and `mm − direct > 1 mm`. Смена слоя через переход / Via — `vias > 0`. Соседство / Proximity — `gap < 0.5 mm`.
+
+Это эвристики PCB Assist. Заливки не входят в граф путей. Суммы описывают дорожки между площадками, без участков внутри корпусов. Площадь фактического токового контура, устойчивость генератора и ЭМС не рассчитываются.
+
+These are PCB Assist review heuristics. The path graph excludes pours. Totals describe traces between pads and exclude internal component paths. Actual current-loop area, oscillator stability and EMC are outside the analysis.
+
+Для контрольной платы / Reference board — [Hardware design with RP2350, §4](https://datasheets.raspberrypi.com/rp2350/hardware-design-with-rp2350.pdf) · [TPS560430, §11](https://www.ti.com/lit/ds/symlink/tps560430.pdf).
+
+## crash-… / report.json
+
+Локальная диагностика сохраняется в отдельной папке `crash-ГГГГММДД-ЧЧММСС-…` в каталоге запуска или результатов. Если папку создать нельзя, используется временный каталог. `index.html` и `report.json` содержат этап, категорию, версии, код завершения при наличии, seed, число слоёв, переключатели, до 32 000 последних символов журнала и имена доступных промежуточных файлов. Данные проекта остаются локальными. Публичная сводка строится отдельно из разрешённых полей. Неперехватываемое завершение процесса интерфейса, отключение питания или ошибка записи на диск могут помешать созданию отчёта.
+
+Local diagnostics use a new `crash-YYYYMMDD-HHMMSS-…` directory in the run or output folder, falling back to temporary storage if directory creation fails. Files `index.html` and `report.json` include phase, category, versions, exit code when available, seed, layers, switches, up to 32,000 trailing log characters and available intermediate filenames. Project data stays local. A separate allowlist builds the public summary. An uncatchable GUI termination, power loss or disk write error may prevent report creation.

@@ -138,11 +138,11 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-38"></a>38 | ✓ | Проверять пути возвратного тока | Check return current paths | 🔴 |
 | <a id="item-39"></a>39 | ✓ | Находить цифровые дорожки рядом с чувствительными аналоговыми цепями | Flag digital tracks near sensitive analog nets | 🟡 |
 | <a id="item-40"></a>40 | ✓ | Оценивать размещение развязывающих конденсаторов по длине пути по меди | Evaluate decoupling capacitor placement using routed copper length | 🟡 |
-| <a id="item-41"></a>41 | ☐ | Проверять размещение и разводку кварцевых генераторов | Check crystal oscillator placement and routing | 🟡 |
+| <a id="item-41"></a>41 | ✓ | Проверять размещение и разводку кварцевых генераторов | Check crystal oscillator placement and routing | 🟡 |
 | <a id="item-42"></a>42 | ✓ | Встроить калькулятор импеданса в интерфейс | Integrate an impedance calculator into the GUI | 🟡 |
 | <a id="item-43"></a>43 | ✓ | Находить разрывы опорной земли под сигнальными линиями | Detect ground plane discontinuities beneath signal tracks | 🔴 |
 | <a id="item-44"></a>44 | ✓ | Оценивать риск перекрёстных помех на параллельных участках | Assess crosstalk risk along parallel traces | 🔴 |
-| <a id="item-45"></a>45 | ☐ | Проверять токовые контуры импульсных преобразователей | Check switching converter current loops | 🔴 |
+| <a id="item-45"></a>45 | ✓ | Проверять токовые контуры импульсных преобразователей | Check switching converter current loops | 🔴 |
 | <a id="item-46"></a>46 | ✓ | Проверять число и расположение земляных переходных отверстий | Review ground via count and placement | 🟡 |
 
 ## 5. Подготовка к производству / Manufacturing preparation

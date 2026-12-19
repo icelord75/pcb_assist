@@ -67,6 +67,40 @@ Blocks require a schematic. New links require placement mode, matching schematic
 3. **Auto grid** defaults to on in Wizard. After placement, a better grid phase is applied automatically to this run only. Clear the checkbox to reproduce the original grid. Fixed via connection points preserve the original grid.
 4. Compare [phase scores](REFERENCE.md#grid-phase) in `forecast-1/tuning.json` and check final DRC, opens and vias. A better local score does not guarantee shorter traces or successful routing.
 
+### Кварцы и DC/DC / Crystals and DC/DC
+
+1. Откройте плату с одноимённой схемой и нажмите **Кварцы и DC/DC…** слева. Для этой проверки нужны сохранённые координаты деталей. Завершите ручное редактирование перед запуском. Помощник анализирует временную копию.
+2. Выберите строку. Справа появятся выводы и путь между ними. Оранжевый — верх, голубой — низ, зелёный — внутренний слой, жёлтые кольца — переходы. «Прямая» показывает расстояние между центрами площадок, «Медь» — оценку длины пути по дорожкам в мм. Знак вопроса означает, что путь по дорожкам определить не удалось. Например, возврат может идти через полигон. Обрывы проверьте в DRC.
+3. Откройте **HTML-отчёт**. Щелчок по строке выделит ветвь узла, повторный щелчок вернёт общий вид. Рядом находится [circuits.json](REFERENCE.md#circuits). Отчёт сохраняется в отдельной папке `circuits-…` в каталоге результатов.
+4. После успешного запуска **Мастера** с доступной схемой проверка выполняется автоматически на выходной плате во всех профилях. В окне результата нажмите **Кварцы и DC/DC**. Оба файла находятся в подкаталоге `circuits/`. При повторной трассировке сравнивайте отчёты с учётом различий меди.
+
+Жёлтые строки — повод просмотреть геометрию. Программа считает помеченные ветви, участки соседства и недостающие данные отдельно от нарушений KiCad. Несколько конденсаторов между VIN и GND показаны как кандидаты. Проверьте по схеме, какие из них относятся к конкретному преобразователю.
+
+1. Open a board with a same-stem schematic and choose **Crystals and DC/DC…** on the left. Finish pending placement edits first. The tool inspects a temporary copy of the saved board.
+2. Select a row to see the terminals and route. Orange means front, blue back, green inner copper and yellow rings vias. **Direct** measures pad centers. **Copper** estimates routed length in mm. A question mark means the trace path could not be established. A pour may carry the return. Check DRC for opens.
+3. Open **HTML report**. Click a row to isolate a branch, then click again to restore the view. The [circuits.json](REFERENCE.md#circuits) file sits next to the report in a separate `circuits-…` directory under the output folder.
+4. After a successful **Wizard** run with a schematic, all presets automatically check the output board. Click **Crystals and DC/DC** in the result window. Both files are under `circuits/`. Rerouting can change the measured paths.
+
+Yellow rows call for geometric review. Flagged paths, proximity hits and incomplete data are counted separately from KiCad violations. Multiple capacitors across VIN and GND are candidates. Confirm which ones belong to the converter.
+
+### Отчёт о сбое / Crash report
+
+После загрузки платы подсвечивается **Мастер**. Если во время открытия платы, расчёта или проверки мастера произошёл технический сбой, нажмите **Отчёт о сбое…**. Кнопка появится в правой панели или в окне мастера. Обычные замечания DRC и остановка по кнопке не считаются сбоями.
+
+- **Открыть полный локальный отчёт** показывает причину, этап, настройки, последние сообщения и список доступных промежуточных файлов. Эти файлы могут быть незавершёнными. Путь к отчёту есть в журнале.
+- **Копировать сводку** копирует только текст предпросмотра.
+- **Открыть черновик GitHub Issue** передаёт показанный заголовок и текст в форму GitHub через адрес браузера. Проверьте и дополните описание перед публикацией. Программа ничего не публикует автоматически. Локальные файлы отчёта могут содержать имена цепей и пути проекта. Не прикладывайте их без проверки.
+
+Для исходной версии iCESIO V2 с площадками MODE и PRGM помощник узнаёт файл по контрольной сумме в любой папке. Собственный файл `grid2.json` рядом с платой имеет приоритет. Когда KiCad показывает расхождения со схемой, мастер оставляет автообход выключенным и показывает результат трассировки с замечаниями.
+
+**Wizard** is highlighted after a board loads. If board loading, processing or Wizard checks fail, choose **Crash report…** in the right panel or Wizard. Ordinary DRC findings and manual stops do not trigger crash reports.
+
+- **Open full local report** shows the failure, phase, settings, recent log and available intermediate files. These may be incomplete. The log shows the report location.
+- **Copy summary** copies only the preview.
+- **Open GitHub issue draft** passes the displayed title and body to GitHub in the browser URL. Review and add context before submitting. There is no automatic publication. Inspect local reports before sharing them since they can contain project paths and net names.
+
+PCB Assist recognizes the original iCESIO V2 with MODE and PRGM by file digest in any folder. A project-side `grid2.json` takes priority. If the schematic check finds differences, Wizard skips automatic detours and displays the routing result with findings.
+
 ## Первый запуск
 
 1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/PCB-Assist/runs.

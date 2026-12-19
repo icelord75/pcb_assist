@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local PCB Assist desktop. KiCad is loaded only by gui_worker.py."""
 from project_paths import ASSETS, ROOT, SRC
+import crash_report
 import copy
 from manual import draft, pose
 from net_pick import candidates as net_hits, pad_path
@@ -732,6 +733,7 @@ class Window(QWidget):
         analysis=row(left)
         self.signals_btn=self.button(analysis,'Сигналы…','Signals…',self.signals)
         self.power_btn=self.button(analysis,'Питание…','Power…',self.power)
+        self.circuits_btn=self.button(left,'Кварцы и DC/DC…','Crystals and DC/DC…',self.circuits)
         pair_row=row(left)
         self.pair_btn=self.button(pair_row,'Пара…','Pair…',self.pair_route)
         self.smooth_btn=self.button(pair_row,'Сгладить…','Straighten…',self.straighten)
@@ -852,6 +854,9 @@ class Window(QWidget):
         self.fab=self.button(right,"Производство…","Fabrication…",self.export_fab)
         self.solder=self.button(right,"Помощник по пайке","Soldering assistant",self.export_solder)
         self.results_btn=self.button(right,'Таблица seed','Seed results',self.show_race)
+        self.crash=None
+        self.crash_btn=self.button(right,'Отчёт о сбое…','Crash report…',lambda:crash_report.show(self))
+        self.crash_btn.hide()
         self.folder=self.button(right,'Папка результата','Output folder',lambda:self.open_path(self.root))
         self.timer=QTimer(self)
         self.timer.timeout.connect(self.tick)
@@ -1041,6 +1046,13 @@ class Window(QWidget):
         copper=bool(self.base and (self.base['traces'] or self.base['vias']))
         self.open_btn.setEnabled(idle)
         self.wizard_btn.setEnabled(idle)
+        for button,featured in ((self.wizard_btn,ready),(self.open_btn,idle and not self.base)):
+            style='primary' if featured else ''
+            if button.objectName()!=style:
+                button.setObjectName(style)
+                button.style().unpolish(button)
+                button.style().polish(button)
+                button.updateGeometry()
         self.compare_btn.setEnabled(ready)
         self.config_btn.setEnabled(ready)
         self.rules_btn.setEnabled(ready and self.layers in (2,4))
@@ -1053,6 +1065,9 @@ class Window(QWidget):
         self.decouple_btn.setToolTip(self.t('Нужна одноимённая схема KiCad','Requires a matching KiCad schematic'))
         self.power_btn.setEnabled(bool(ready and self.layers in (2,4) and self.base.get('traces') and not self.edits))
         self.signals_btn.setEnabled(self.power_btn.isEnabled())
+        self.circuits_btn.setEnabled(bool(ready and not self.edits and self.src.with_suffix('.kicad_sch').is_file()))
+        self.circuits_btn.setToolTip(self.t('Исходная плата и схема без несохранённых правок',
+                                           'Opened board and schematic without pending edits'))
         self.power_btn.setToolTip(self.t('Исходная плата без ручных правок','Opened source without manual edits'))
         self.edit.setEnabled(ready)
         self.edit.setText(self.t('Правка','Edit')+f' ({len(self.edits)})')
@@ -1235,6 +1250,12 @@ class Window(QWidget):
         if dialog.exec():
             self.power_widths=dialog.selected()
             self.start(dialog.mode)
+
+    def circuits(self,checked=False,*,folder=None):
+        from circuits_gui import Circuits
+        dialog=Circuits(self,folder)
+        dialog.exec()
+        dialog.deleteLater()
 
     def decouple(self):
         from decouple_gui import Decoupling
@@ -1443,6 +1464,8 @@ class Window(QWidget):
             self.switch(self.lang)
 
     def reset(self):
+        self.crash=None
+        self.crash_btn.hide()
         self.standings=None
         if self.results_dialog:
             self.results_dialog.hide()
@@ -1507,7 +1530,9 @@ class Window(QWidget):
             name='grid2' if key=='grid' and self.layers==2 else key
             f=self.src.with_name(name+'.json')
             self.files[key]=str(f) if f.is_file() and (self.layers==4 or key in ('profile','grid')) else ''
-        if not self.files['grid'] and self.src==(HOME/'icesio/original/icesio_V2.kicad_pcb').resolve():
+        if not self.files['grid'] and self.layers==2 and (
+                data.get('sha256')=='52eb29fc377892dded0f40131e0fa043a0f4de0000e1c5daeded3670ab2782d6'
+                or self.src==(HOME/'icesio/original/icesio_V2.kicad_pcb').resolve()):
             example=HOME/'examples/icesio-grid2.json'
             if example.is_file():
                 self.files['grid']=str(example)
@@ -1635,6 +1660,7 @@ class Window(QWidget):
                 (root/'blocks.json').write_text(json.dumps(functions,ensure_ascii=False,indent=2))
             (root/'job.json').write_text(json.dumps(self.job,indent=2))
         except OSError as err:
+            crash_report.capture(self,'start',str(err),run=False)
             QMessageBox.warning(self,'PCB Assist',str(err))
             return
         self.root=root
@@ -1665,7 +1691,7 @@ class Window(QWidget):
 
     def failed(self,error):
         if error==QProcess.ProcessError.FailedToStart:
-            self.log.appendPlainText(self.proc.errorString())
+            self.log.appendPlainText('FailedToStart · '+self.proc.errorString())
             self.finished(1)
 
     def consume(self,end=False):
@@ -2074,7 +2100,12 @@ class Window(QWidget):
             self.proc.kill()
 
     def finished(self,code,*unused):
+        if self.proc is None:
+            return
         self.consume(True)
+        stage=self.phase
+        if unused and unused[0]==QProcess.ExitStatus.CrashExit:
+            code=code or -1
         self.tick()
         if self.stopping:
             self.phase='stopped'
@@ -2124,6 +2155,8 @@ class Window(QWidget):
             self.log.appendPlainText(self.t('Промежуточные данные. Готового результата нет.',
                                             'Intermediate data only. No final result.'))
             self.result=None
+        if self.phase=='error':
+            crash_report.capture(self,stage,code=code)
         self.proc.deleteLater()
         self.proc=None
         self.stats()
@@ -2173,6 +2206,8 @@ class Window(QWidget):
 
 
 def main():
+    window=None
+    crash_report.hook(lambda:window)
     app=QApplication(sys.argv)
     app.setStyle('Fusion')
     app.setStyleSheet(STYLE.replace('CHECK',str(ASSETS/'check.svg')))

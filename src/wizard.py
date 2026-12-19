@@ -153,6 +153,13 @@ def review(root):
         if ctx['preset'] in (2,3,4,5) and ctx.get('signals'):
             audit=signal_check.audit(board,ctx['signals'])
             info['signals']=audit
+        if result.with_suffix('.kicad_sch').is_file():
+            from circuits import audit
+            import xml.etree.ElementTree as ET
+            try:
+                info['circuits']=audit(result,root/'circuits')
+            except (ValueError,OSError,RuntimeError,subprocess.SubprocessError,ET.ParseError) as exc:
+                info['circuits']={'error':str(exc)}
         if ctx['fab']:
             report=fabrication.export(result,root/'wizard-dfm',ctx['fab'],dfm_only=True)
             info['dfm']=dict(errors=len(report['errors']),warnings=len(report['warnings']),

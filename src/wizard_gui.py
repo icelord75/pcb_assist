@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLa
     QPlainTextEdit, QLineEdit, QGridLayout)
 
 import fabrication
+import crash_report
 import wizard
 import grid_rules
 import roles
@@ -185,13 +186,29 @@ class Wizard(QDialog):
         for obj in (self.goal,self.preset,self.fab,self.action):
             obj.currentIndexChanged.connect(self.refresh)
         self.begin.toggled.connect(self.refresh)
+        self.cancelled=False
+        self.reported=False
         self.check=QProcess(self)
         self.check.finished.connect(self.checked)
-        self.check.errorOccurred.connect(lambda _:self.error.setText(self.check.errorString()))
+        self.check.errorOccurred.connect(self.check_error)
         self.check.start(sys.executable,['-B',wizard.__file__,str(w.src)])
         self.refresh()
 
+    def check_error(self,error):
+        if error==QProcess.ProcessError.FailedToStart:
+            self.check_failure('FailedToStart · '+self.check.errorString(),1)
+
+    def check_failure(self,message,code):
+        if self.cancelled or self.reported:
+            return
+        self.reported=True
+        self.analysis.setText('DRC · '+message[-300:])
+        if crash_report.capture(self.w,'wizard-check',message,code,run=False):
+            button(self.layout(),self.t('Отчёт о сбое…','Crash report…'),lambda:crash_report.show(self.w))
+
     def checked(self,code,*args):
+        if self.cancelled or self.reported:
+            return
         try:
             if code:
                 raise ValueError(bytes(self.check.readAllStandardError()).decode(errors='replace')[-450:])
@@ -210,7 +227,7 @@ class Wizard(QDialog):
                 (str(d['parity']) if self.schematic else self.t('нет схемы','no schematic')))
             self.refresh()
         except (ValueError,KeyError) as exc:
-            self.analysis.setText('DRC · '+str(exc))
+            self.check_failure(str(exc),code)
 
     def show_channels(self):
         from congestion_gui import Channels
@@ -372,8 +389,13 @@ class Wizard(QDialog):
             stages=[t('Сглаживание','Smoothing')]
             if placing:
                 stages.insert(0,t('Пробная расстановка','Trial placement') if use_probe else t('Расстановка','Placement'))
-            if w.layers==2 and self.schematic:
+            self.auto_detour=bool(w.layers==2 and self.schematic and self.baseline is not None
+                                  and self.baseline['parity']==0)
+            if self.auto_detour:
                 stages.append(t('Автообход','Auto-detour'))
+            elif w.layers==2 and self.schematic and self.baseline is not None:
+                stages.append(t('Автообход отключён из-за расхождений со схемой',
+                                'Auto-detour off due to schematic differences'))
             if self.fab.currentData():
                 stages.append('DFM')
             self.summary.setText((files or t('Базовые правила сетки','Default grid rules'))+
@@ -439,7 +461,7 @@ class Wizard(QDialog):
         w.reroute.setChecked(task=='reroute')
         w.escape.setChecked(task=='place' and w.escape.isEnabled())
         w.optimize.setChecked(True)
-        w.detour.setChecked(w.layers==2 and self.schematic)
+        w.detour.setChecked(self.auto_detour)
         w.race=self.race
         w.enable()
         if not w.go.isEnabled():
@@ -469,6 +491,7 @@ class Wizard(QDialog):
             self.accept()
 
     def reject(self):
+        self.cancelled=True
         if self.check.state()!=QProcess.ProcessState.NotRunning:
             self.check.kill()
             self.check.waitForFinished(2000)
@@ -506,7 +529,10 @@ class Result(QDialog):
         layout.addLayout(self.bar)
         button(self.bar,t('К плате','Back to board'),self.accept)
         self.process=None
+        self.reported=False
         if not w.result:
+            if w.crash:
+                self.report_button()
             if w.standings:
                 for row in w.standings['rows']:
                     self.details.appendPlainText(f"Seed {row['seed']} · "+', '.join(row.get('reasons',[])+row.get('issues',[])))
@@ -545,15 +571,30 @@ class Result(QDialog):
         try:
             (w.root/'wizard.json').write_text(json.dumps(ctx,ensure_ascii=False,indent=2))
         except OSError as exc:
+            self.review_failure(str(exc),None)
             self.title.setText(str(exc))
             return
         self.process=QProcess(self)
         self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.process.finished.connect(self.finished)
-        self.process.errorOccurred.connect(lambda _:self.title.setText(self.process.errorString()))
+        self.process.errorOccurred.connect(self.review_error)
         self.bar.itemAt(0).widget().setEnabled(False)
         self.process.errorOccurred.connect(lambda _:self.bar.itemAt(0).widget().setEnabled(True))
         self.process.start(sys.executable,['-B',wizard.__file__,'--review',str(w.root)])
+
+    def report_button(self):
+        button(self.bar,self.t('Отчёт о сбое…','Crash report…'),lambda:crash_report.show(self.w))
+
+    def review_error(self,error):
+        if error==QProcess.ProcessError.FailedToStart:
+            self.title.setText(self.process.errorString())
+            self.review_failure('FailedToStart · '+self.process.errorString(),1)
+
+    def review_failure(self,message,code):
+        if not self.reported:
+            self.reported=True
+            if crash_report.capture(self.w,'wizard-review',message,code):
+                self.report_button()
 
     def action(self,text,callback):
         def open_action():
@@ -600,6 +641,18 @@ class Result(QDialog):
                 review |= bool(s['near'] or s['parallel'] or s['gaps'] or s['unreferenced'] or not s['comparable'])
                 for layer,mm in s['unreferenced'].items():
                     add(layer+t(' · без соседней земли',' · no adjacent ground')+f' {mm:.2f} mm')
+            if 'circuits' in info:
+                report=info['circuits']
+                if 'error' in report:
+                    review=True
+                    self.review_failure(report['error'],code)
+                    add(t('Кварцы и DC/DC не проверены · ','Crystal and DC/DC review failed · ')+report['error'])
+                else:
+                    review |= bool(report['review'])
+                    add(t('Кварцы и DC/DC · узлы / проверить','Crystals and DC/DC · blocks / review')+
+                        f"   {report['groups']} / {report['review']}")
+                    button(self.bar,t('Кварцы и DC/DC','Crystals and DC/DC'),
+                           lambda:w.circuits(folder=w.root/'circuits'))
             if 'dfm' in info:
                 d=info['dfm']
                 add(f"DFM · {self.ctx['fab']} · "+t('ошибки / предупреждения','errors / warnings')+
@@ -613,6 +666,7 @@ class Result(QDialog):
             self.action(t('Производство','Fabrication'),w.export_fab)
             self.action(t('Пайка','Assembly'),w.export_solder)
         except (OSError,ValueError,KeyError) as exc:
+            self.review_failure(str(exc),code)
             self.title.setText(t('Проверка не завершена','Checks incomplete'))
             add(str(exc))
         for i,points in enumerate(w.findings):
