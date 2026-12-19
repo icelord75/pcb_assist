@@ -797,3 +797,26 @@ The route folder contains `routing-rules.json` with requested and effective dime
 - Track width rounds up to the next whole micrometre. Via size accounts for the minimum diameter, drill and annular ring on both sides. Copper edge clearance also applies.
 - Grid 2 uses the largest active class clearance. Grid 4 separates ordinary, power and digital nets. Unknown composite class names use the largest listed clearance. Preferred track widths are not minimums. Unsupported limits stop the run. KiCad DRC remains necessary for conditional rules, holes, masks and fills.
 - With Grid 2 `--smooth`, the original paths are in `paths.raw`. Both variants are checked after zone refill. Additional diagnostics restore the original routes and board. See `smoothing.json` and, on rejection, `paths.rejected`. Use the final report for the selected board. The `unsmoothed/` folder is for comparison.
+
+## finish.py · Автодоводка / Auto-finish
+
+```sh
+python3 -B src/finish.py examples/divider/divider.kicad_pcb runs/divider-finish
+```
+
+**RU.** Каталог результата должен быть новым. Необязательный файл `--options options.json` содержит параметры запуска.
+
+**EN.** Use a new output directory. Optional `--options options.json` supplies the run settings.
+
+```json
+{"steps":["ground","silk","smooth","library"],"grid":{},"profile":{}}
+```
+
+- `steps` — по умолчанию все четыре в указанном порядке, пустой список оставляет только проверки / defaults to all four in the order shown, an empty list runs checks only.
+- `grid`, `profile`, `critical` — содержимое соответствующих JSON, включая контактные зоны, ограничения переходных и защищённую медь / inline routing rules, placement profile and protected copper snapshot, including contact and via constraints.
+- `sha256` — ожидаемый хеш файла платы / optional expected board file digest.
+- `--interactive` — протокол GUI. После события `@finish` с `event=preview` показать PNG и передать одной строкой JSON-массив подтверждённых ID из этого запуска. Без флага или при конце ввода вырезы пропускаются / GUI protocol. On a preview event show PNG files and send a single JSON array line containing explicitly approved IDs from this run. Without the flag or at EOF all cutouts are skipped.
+
+**RU.** В `baseline/drc.json` хранится исходная проверка, в `stages.json` решения по пробам, в `result/reopened.json` проверка после открытия. Сводка доступна в `index.html` и `summary.json`. Сверка выполняется с одноимённой схемой. Для иерархических проектов проверьте наличие всех зависимостей копии. Отдельно проверьте тепловой режим и токовые пути.
+
+**EN.** See `baseline/drc.json` for input checks, `stages.json` for trial decisions and `result/reopened.json` for the reopened board. Summaries are in `index.html` and `summary.json`. Parity uses a matching schematic. Verify all dependencies for hierarchical projects. Review thermal performance and current paths separately.

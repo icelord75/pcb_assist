@@ -688,6 +688,8 @@ class Result(QDialog):
             if not review:
                 self.title.setStyleSheet('font-size:20px;color:#68e2c7')
             self.action('KiCad',w.open_pcb)
+            if w.active.get('traces') or w.active.get('vias'):
+                self.action(t('Автодоводка…','Auto-finish…'),lambda:w.auto_finish(True))
             self.action(t('Производство','Fabrication'),w.export_fab)
             self.action(t('Пайка','Assembly'),w.export_solder)
         except (OSError,ValueError,KeyError) as exc:

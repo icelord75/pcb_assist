@@ -878,6 +878,7 @@ class Window(QWidget):
         self.kicad=self.button(right,'Открыть в KiCad','Open in KiCad',self.open_pcb)
         self.html=self.button(right,'HTML-отчёт','HTML report',lambda:self.open_path(self.report/'index.html'))
         self.stack_btn=self.button(right,"Стек и импеданс…","Stackup & impedance…",self.edit_stack)
+        self.finish_btn=self.button(right,'Автодоводка…','Auto-finish…',self.auto_finish)
         self.fab=self.button(right,"Производство…","Fabrication…",self.export_fab)
         self.solder=self.button(right,"Помощник по пайке","Soldering assistant",self.export_solder)
         self.results_btn=self.button(right,'Таблица seed','Seed results',self.show_race)
@@ -1092,6 +1093,8 @@ class Window(QWidget):
                 button.style().unpolish(button)
                 button.style().polish(button)
                 button.updateGeometry()
+        finished=bool(self.result and self.active and (self.active.get('traces') or self.active.get('vias')))
+        self.finish_btn.setEnabled(bool(ready and (copper or finished) and self.layers in (2,4)))
         self.compare_btn.setEnabled(ready)
         self.config_btn.setEnabled(ready)
         self.rules_btn.setEnabled(ready and self.layers in (2,4))
@@ -2228,6 +2231,12 @@ class Window(QWidget):
     def edit_stack(self):
         from stackup_gui import StackDialog
         dialog=StackDialog(self)
+        dialog.exec()
+        dialog.deleteLater()
+
+    def auto_finish(self, result=False):
+        from finish_gui import FinishDialog
+        dialog=FinishDialog(self,result or bool(self.result and not (self.base['traces'] or self.base['vias'])))
         dialog.exec()
         dialog.deleteLater()
 

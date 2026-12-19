@@ -665,3 +665,19 @@ Grid 2 and Grid 4 publish a snapshot after a net completes if at least 140 ms ha
 В обоих движках сверяйте фактическую ширину, зазор, переходы и отступ от края в `route/routing-rules.json`. Минимумы загруженного проекта KiCad могут увеличить заданные размеры. В Grid 2 «Оптимизация меди» включает выпрямление перед обычной оптимизацией, в том числе в соревновании. Во время поиска видны пробные пути. После поиска программа сохраняет выводы, ответвления и переходы на месте и проверяет более прямые варианты. Если DRC выявит новые нарушения, следующий этап получит исходную трассировку. Решение записывается в `route/smoothing.json`.
 
 In both routers check `route/routing-rules.json` for actual widths, clearances, via dimensions and edge spacing. Loaded KiCad minimums may raise the requested values. On two layers, Copper optimization enables straightening before normal optimization, including seed races. The live view shows provisional paths. After convergence the router tries straighter runs while preserving pads, branches and vias. New DRC findings restore the original routes for the next stage. See `route/smoothing.json`.
+
+## Автодоводка / Auto-finish
+
+**RU.** Откройте разведённую плату на 2 или 4 слоя и нажмите **Автодоводка…** справа. После трассировки эта кнопка есть и в результате мастера. Выберите сохранённый исходник или результат запуска. Несохранённые перемещения в окне не учитываются. Снимите флажки ненужных операций и запустите расчёт.
+
+1. Помощник снимает исходный DRC с перезаливкой на копии. Для GND пробует местную настройку термобарьеров. На двух слоях может добавить до восьми переходных между заливками в пределах заданного лимита.
+2. При необходимости появится отдельный предпросмотр каждого выреза. Красный квадрат задаёт область удаления **только заливки**. Площадки показаны условно. Проверьте слой, координаты и обратный путь тока. Отметьте нужные варианты и нажмите **Применить отмеченные на копии**. По умолчанию все сняты. Закрытие окна пропускает вырезы. Даже подтверждённая группа может быть отклонена после DRC.
+3. Правка шелкографии сохраняет исходные линии на Fab. Проверьте полярность и читаемость обозначений визуально. Выпрямление пропускает защищённые цепи. Для недоступных посадочных мест можно сохранить снимки из платы. Они не подтверждают соответствие оригинальной библиотеке.
+4. Откройте отчёт и папку результата. Сравните ошибки, предупреждения, обрывы, расхождения и зигзаги. Прочерк у схемы означает отсутствие проверки. Используйте папку `finish/result/` целиком. В соседних пробных папках могут остаться отклонённые варианты. Завершение обработки не гарантирует готовность к производству.
+
+**EN.** Open a routed two- or four-layer board and select **Auto-finish…** on the right or in the Wizard results. Select the saved input or a run result. Pending placement edits are excluded. Uncheck unwanted steps and start.
+
+1. The tool refills a copy and runs baseline DRC. It tries local GND thermal relief adjustments and, on two layers, up to eight stitching vias within the configured budget.
+2. Review each proposed cutout. The red square removes **zone fill only**. Pad shapes are schematic. Check the layer, coordinates and return path. Select individual proposals and click **Apply checked to copy**. All start unchecked. Closing the preview skips all cuts. DRC can still reject the selected batch.
+3. Silk trimming retains original lines on Fab. Inspect polarity marks and legibility visually. Straightening skips protected nets. Optional local footprint snapshots come from the board and do not validate upstream footprints.
+4. Open the report and result folder. Compare errors, warnings, opens, schematic differences and zigzags. A dash indicates missing schematic checks. Keep the complete `finish/result/` directory. Sibling trial folders can contain rejected edits. Completion does not certify fabrication readiness.
