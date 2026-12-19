@@ -6,8 +6,8 @@ from pathlib import Path
 import re
 import sys
 
-from PyQt6.QtCore import Qt,QProcess,QProcessEnvironment,QUrl
-from PyQt6.QtGui import QDesktopServices,QPixmap,QColor,QPen
+from PyQt6.QtCore import Qt,QProcess,QProcessEnvironment,QUrl,QTimer
+from PyQt6.QtGui import QDesktopServices,QPixmap,QColor,QPen,QPainterPath,QPainter
 from PyQt6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,
     QCheckBox,QDoubleSpinBox,QLabel,QWidget,QPushButton,QTableWidget,QTableWidgetItem,
     QGraphicsView,QGraphicsScene,QAbstractItemView)
@@ -21,7 +21,10 @@ class Map(QGraphicsView):
 
     def resizeEvent(self,event):
         super().resizeEvent(event)
-        self.fit()
+        # A scrollbar appearing during zoom also resizes the viewport.
+        if getattr(self,'outer',None)!=self.size():
+            self.outer=self.size()
+            self.fit()
 
     def wheelEvent(self,event):
         s=1.25 if event.angleDelta().y()>0 else .8
@@ -114,7 +117,17 @@ class DcDialog(QDialog):
         right.addLayout(tools)
         self.layer=QComboBox()
         tools.addWidget(self.layer)
+        self.motion=QCheckBox(t('Ток ▶','Flow ▶'))
+        self.motion.setToolTip(t('Направление тока · скорость условная','Current direction · illustrative speed'))
+        self.motion.setEnabled(False)
+        tools.addWidget(self.motion)
+        self.timer=QTimer(self)
+        self.timer.setInterval(40)
+        self.timer.timeout.connect(self.advance)
+        self.motion.toggled.connect(self.play)
+        self.paths=[]
         self.view=Map()
+        self.view.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.view.setScene(QGraphicsScene(self.view))
         self.view.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
         self.view.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
@@ -171,6 +184,9 @@ class DcDialog(QDialog):
 
     def clear(self):
         self.data=None
+        self.timer.stop()
+        self.paths=[]
+        self.motion.setEnabled(False)
         self.layer.clear()
         self.view.scene().clear()
         self.legend.clear()
@@ -207,6 +223,7 @@ class DcDialog(QDialog):
                                 str(root/'options.json'),str(self.report)])
 
     def done(self,code):
+        self.timer.stop()
         if self.proc:
             self.proc.kill()
             self.proc.waitForFinished()
@@ -245,6 +262,35 @@ class DcDialog(QDialog):
                 url.setFragment('en')
             QDesktopServices.openUrl(url)
 
+    def play(self):
+        self.timer.stop()
+        if self.paths:
+            self.dots.setVisible(self.motion.isChecked())
+            if self.motion.isChecked() and self.isVisible():
+                self.advance()
+                self.timer.start()
+
+    def hideEvent(self,event):
+        self.timer.stop()
+        super().hideEvent(event)
+
+    def showEvent(self,event):
+        super().showEvent(event)
+        self.play()
+
+    def advance(self):
+        if not self.paths:
+            return
+        self.phase=(self.phase+1)%40
+        marks=QPainterPath()
+        for i,(path,spacing) in enumerate(self.paths):
+            pos=((self.phase+i*13)%40)/40*spacing
+            while pos<1:
+                pt=path.pointAtPercent(pos)
+                marks.addEllipse(pt,2.6,2.6)
+                pos+=spacing
+        self.dots.setPath(marks)
+
     def show_map(self,i):
         if i<0:
             return
@@ -257,6 +303,18 @@ class DcDialog(QDialog):
         self.marker.hide()
         scene.setSceneRect(0,0,pix.width(),pix.height())
         self.view.fit()
+        self.paths=[]
+        self.phase=0
+        for points in self.data.get('flow',{}).get(m['layer'],[]):
+            path=QPainterPath()
+            for j,(x,y) in enumerate(points):
+                draw=path.lineTo if j else path.moveTo
+                draw((x-m['origin'][0])*m['px_per_mm'],(y-m['origin'][1])*m['px_per_mm'])
+            if path.length()>0:
+                self.paths.append((path,1/max(1,round(path.length()/45))))
+        self.dots=scene.addPath(QPainterPath(),QPen(QColor('#09334c'),1),QColor('#ffffff'))
+        self.motion.setEnabled(bool(self.paths))
+        self.play()
         self.legend.setText(f'<span style="color:#28485e">▰</span> {m["peak"]*.0001:.3g}　'
                             f'<span style="color:#23ceb6">▰</span> {m["peak"]*.01:.3g}　'
                             f'<span style="color:#ff5946">▰</span> {m["peak"]:.4g} A/mm² · log')

@@ -288,6 +288,12 @@ def run(pcb,options,folder):
         if not board.GetBoardPolygonOutlines(outline,False):
             raise ValueError('Edge.Cuts')
         rings=Plane([outline]).rings
+        from visuals import track_flow,sheet_flow
+        threshold=max(1e-12,result['amps']*1e-6)
+        result['flow']=track_flow(result['edges'],threshold)
+        for meta,idx in planes:
+            result['flow'][meta['layer']]=sheet_flow(meta,idx,current,mesh_edges,
+                                                     options.get('return_path',False),threshold)
         pictures={m['layer']:(m,idx>=0,field(m,idx,current)) for m,idx in planes}
         for m,mask,values in pictures.values():
             m['peak_density']=float(values.max())

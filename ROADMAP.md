@@ -2,9 +2,9 @@
 
 [Русский README](README.ru.md) · [English README](README.md)
 
-66 предложений в шести разделах. У каждого пункта один номер и общий статус для обоих языков. Некоторые функции уже доступны частично или через CLI. Отметка ✓ означает, что описанный сценарий реализован и проверен.
+76 предложений в семи разделах. У каждого пункта один номер и общий статус для обоих языков. Некоторые функции уже доступны частично или через CLI. Отметка ✓ означает, что описанный сценарий реализован и проверен.
 
-66 proposals in six sections. Each item has one ID and a shared status across both languages. Some features are already available in part or through the CLI. A ✓ means the described workflow has been implemented and verified.
+76 proposals in seven sections. Each item has one ID and a shared status across both languages. Some features are already available in part or through the CLI. A ✓ means the described workflow has been implemented and verified.
 
 **Сложность / Complexity**　🟢 Низкая / Low · 🟡 Средняя / Medium · 🔴 Высокая / High
 
@@ -173,6 +173,21 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-63"></a>63 | ☐ | Добавить поддержку Windows | Support Windows | 🔴 |
 | <a id="item-64"></a>64 | ☐ | Автоматически проверять наличие обновлений | Check for updates automatically | 🟢 |
 | <a id="item-65"></a>65 | ☐ | Встроить демонстрационные проекты в GUI | Include demo projects in the GUI | 🟢 |
+
+## 7. Наглядные инструменты / Visual tools
+
+| № | Статус / Status | Русский | English | Сложность / Complexity |
+|---|---|---|---|---|
+| <a id="item-67"></a>67 | ☐ | Показывать рост дорожек и конфликты в движении | Animate routing progress and conflicts | 🟡 |
+| <a id="item-68"></a>68 | ✓ | Сравнивать разводки перетаскиванием границы A/B | Compare layouts with a draggable A/B divider | 🟡 |
+| <a id="item-69"></a>69 | ✓ | Анимировать направление тока на дорожках и заливках | Animate current direction on tracks and pours | 🔴 |
+| <a id="item-70"></a>70 | ✓ | Подсвечивать функциональные узлы платы по цветам | Colour-code functional blocks on the board | 🟡 |
+| <a id="item-71"></a>71 | ☐ | Вращать 3D-модель собранной платы | Rotate a 3D view of the populated board | 🔴 |
+| <a id="item-72"></a>72 | ☐ | Показывать объёмный разрез стека с переходными отверстиями | Show a 3D stack cross-section with plated vias | 🟡 |
+| <a id="item-73"></a>73 | ☐ | Сравнивать ход соревнования по миниатюрам плат и живому рейтингу | Show live board previews and rankings during a routing race | 🔴 |
+| <a id="item-74"></a>74 | ☐ | Отмечать на карте сужения, лишние переходы и перегрузки | Map neckdowns, redundant vias and congestion | 🔴 |
+| <a id="item-75"></a>75 | ☐ | Сводить итоговые показатели, графики и сравнение с оригиналом на одном экране | Summarize metrics, trends and changes from the original on one dashboard | 🟡 |
+| <a id="item-76"></a>76 | ☐ | Экспортировать иллюстрации платы в PNG, SVG и постер | Export board artwork as PNG, SVG and printable posters | 🟡 |
 
 ## Проверка результатов / Validation
 

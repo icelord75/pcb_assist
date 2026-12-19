@@ -157,7 +157,14 @@ class Wizard(QDialog):
         self.map.setBackgroundBrush(QBrush(QColor('#091720')))
         self.map.setRenderHint(QPainter.RenderHint.Antialiasing)
         right.addWidget(self.map,1)
-        label(right,t('Обе стороны сверху · золотой — фиксация, голубой — контакты',
+        self.colors=QCheckBox(t('Функциональные узлы','Functional blocks'))
+        self.colors.setEnabled(False)
+        self.colors.toggled.connect(self.refresh)
+        right.addWidget(self.colors)
+        self.key=QLabel()
+        self.key.setWordWrap(True)
+        right.addWidget(self.key)
+        self.side_note=label(right,t('Обе стороны сверху · золотой — фиксация, голубой — контакты',
                       'Both sides from top · gold locks, blue contacts'))
         self.locks=label(right)
         self.error=label(main)
@@ -295,13 +302,31 @@ class Wizard(QDialog):
         data=draft(self.base,self.w.edits)
         for ring in data['contours']:
             self.scene.addPolygon(QPolygonF([QPointF(x,y) for x,y in ring]),QPen(QColor('#50c8ae'),.08))
+        from visuals import category,CATEGORIES
+        self.colors.setEnabled(bool(self.roles))
+        colored=self.colors.isChecked() and bool(self.roles)
+        rows=roles.assigned(self.roles,self.cfg,self.w.decoupling,self.approved) if colored else {}
+        self.key.setVisible(colored)
+        self.side_note.setVisible(not colored)
+        self.key.setText('　'.join(f'<span style="color:{color}">■ {self.t(ru,en)}</span>'
+                                  for color,ru,en in CATEGORIES.values()))
+        if colored:
+            self.key.setText(self.key.text()+'<br>'+self.t('Оценка по схеме · контур обозначает защиту',
+                                                           'Schematic estimate · outlines mark protection'))
         for ref,p in data['parts'].items():
             if ref in self.outside:
                 continue
             x,y,u,v=p['box']
             color='#71bafd' if ref in self.contacts else '#ffca72' if ref in refs else '#375865'
-            item=self.scene.addRect(x,y,u-x,v-y,QPen(QColor('#112737'),.06),QBrush(QColor(color)))
-            item.setToolTip(ref+' · '+p['value']+' · '+p['side'])
+            pen=QPen(QColor('#112737'),.06)
+            tip=ref+' · '+p['value']+' · '+p['side']
+            if colored:
+                if ref in refs or ref in self.contacts:
+                    pen=QPen(QColor(color),.18)
+                color,ru,en=CATEGORIES[category(ref,rows)]
+                tip+=' · '+self.t(ru,en)+' · '+rows.get(ref,{}).get('block','')
+            item=self.scene.addRect(x,y,u-x,v-y,pen,QBrush(QColor(color)))
+            item.setToolTip(tip)
         from access import corridor
         zones=[z[1:] for z in self.w.access.get('zones',[])]
         for ref,port in self.w.access.get('ports',{}).items():

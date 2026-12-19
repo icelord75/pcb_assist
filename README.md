@@ -12,9 +12,9 @@
 
 PCB Assist is a local placement and routing tool for **KiCad 10 on Linux**. Open a board, choose the stages to run, and compare the result with the original. Each run gets its own directory with a KiCad project copy, DRC findings and an offline HTML report.
 
-![PCB Assist in English showing the routed four-layer P13Live Pro v0.6](docs/screenshots/pro-en.png)
+![PCB Assist on Pro v0.6 showing placement, a copper comparison and the checked layout](docs/screenshots/pro-tour.gif)
 
-*P13Live Pro v0.6, zoomed in. The desktop is auditing a saved four-layer result. The seed field controls the next search.*
+*An illustrated sequence on part of Pro v0.6. Components appear in their saved positions, then the A/B slider reveals the finished routing over locked copper. [View a still image](docs/screenshots/pro-en.png).*
 
 ## Try it
 
@@ -41,15 +41,32 @@ Open `runs/divider/report/index.html` in a browser. For your own board, start wi
 
 ## From setup to power checks
 
+![PCB Assist in English showing the routed four-layer P13Live Pro v0.6](docs/screenshots/pro-en.png)
+
+*P13Live Pro v0.6, zoomed in. The desktop is auditing a saved four-layer result. The seed field controls the next search.*
+
 **Routing wizard.** Open a board and click **Wizard**. Here the automotive preset is selected for P13Live Pro v0.6. The wizard is set to compare two runs on copies while preserving 222 locked copper items.
 
+Enable **Functional blocks** to distinguish power, USB, analog and digital parts. Open **Compare → A/B slider** and drag the divider across the board to inspect two layouts.
+
 ![Beginner mode with the automotive preset and a two-run comparison](docs/screenshots/wizard-en.png)
+
+<details>
+<summary>Show the color-coded functional blocks</summary>
+
+![Show the color-coded functional blocks](docs/screenshots/blocks-en.png)
+
+</details>
 
 **Where will tracks compete for space?** Click **Map** in the wizard. Near J3, estimated demand reaches 147% of the available routing area. Select a row to identify the nets and parts involved. The router may still find a detour.
 
 ![Channel demand forecast with the busiest cell near J3 selected](docs/screenshots/channels-en.png)
 
 **Where does current concentrate?** On the routed board, open **Power → DC**. A 100 mA test load gives an estimated 9.42 mV drop from L2.2 to U2.8. Color shows current density in the +3V3 pour on In2.Cu. Copper temperature is a user input.
+
+Enable **Flow ▶**. White markers follow the calculated current direction in copper. Their speed is illustrative.
+
+![Animated markers following calculated current in the +3V3 copper pour](docs/screenshots/flow.gif)
 
 ![Current density in the +3V3 pour with 35 µm copper](docs/screenshots/current-en.png)
 

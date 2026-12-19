@@ -109,6 +109,19 @@ QTest.mouseRelease(a,Qt.MouseButton.LeftButton,pos=pos+QPointF(10,10).toPoint())
 assert a.zoom==b.zoom==2 and a.pan==b.pan and not a.exact
 c.layer.setCurrentIndex(c.layer.findData('B.Cu'))
 assert a.layer==b.layer=='B.Cu'
+c.wipe.click()
+QTest.qWait(30)
+assert a.geometry()==b.geometry()
+for value,expected in [(0,b),(1000,a)]:
+    c.slider.setValue(value)
+    assert c.canvas.childAt(50,50) is expected
+c.slider.setValue(500)
+c.resize(1050,650)
+QTest.qWait(30)
+assert c.canvas.childAt(50,50) is a and c.canvas.childAt(a.width()-50,50) is b
+c.wipe.click()
+QTest.qWait(30)
+assert a.mask().isEmpty() and a.geometry().right()<b.geometry().left()
 c.accept()
 w.close()
 """],env=dict(os.environ,QT_QPA_PLATFORM='offscreen',XDG_CONFIG_HOME=str(tmp_path)),check=True,timeout=40)

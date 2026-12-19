@@ -632,3 +632,13 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 5. For ground, select the reference pin at 0 V and enable **Return to reference**. Enter positive return currents at the load ground pins. Subtract local ground rise from the calculated supply pin voltage.
 
 [Модель и ограничения / Model and limits](REFERENCE.md#dc)
+
+## Наглядные инструменты / Visual tools
+
+1. **Сравнить → Шторка A/B**. Откройте два варианта. Слева видна A, справа B. Тяните белую ручку на границе или нижний ползунок. Колесо и перетаскивание платы меняют оба вида одновременно. Отключите «Отличия» для обычных цветов слоёв. Снимите «Шторка A/B» для двух панелей.
+2. **Мастер → Функциональные узлы**. Дождитесь проверки схемы. Цвета показывают предполагаемое назначение по роли детали, её цепям и привязке к узлу. Стороны совмещены в виде сверху. Серый включает неопределённые детали. Наведите мышь для обозначения и группы. Проверьте назначение через «Узлы», особенно для многофункциональных микросхем. Расстановка и фиксация не меняются.
+3. **Питание → DC → Рассчитать → Ток ▶**. Выберите слой с током. Снимите флажок для остановки. Скорость и число точек условны. На заливках показана выборка направленных участков сетки, на остальных слоях — прямые участки с ненулевым током. Межслойные переходы и дуги не анимируются. Точки GND идут к опоре при включённом возврате. Статичный HTML сохраняет карту, в JSON поле `flow` содержит точки путей в мм по слоям.
+
+1. **Compare → A/B slider**. Load two boards. Drag the grip or the lower slider to reveal A on the left and B on the right. Pan and zoom stay synchronized. Disable Differences for normal layer colors. Uncheck A/B slider to restore side-by-side views.
+2. **Wizard → Functional blocks**. Wait for schematic analysis. The estimate uses component roles, nets and block assignments. Both sides are viewed from above. Gray includes unknown parts. Hover for reference and group. Review assignments in Blocks, especially for multifunction ICs. Coloring leaves placement and locks unchanged.
+3. **Power → DC → Calculate → Flow ▶**. Select a conducting layer. Uncheck Flow to stop. Marker speed and count are illustrative. Markers follow sampled directed mesh paths on pour layers and conducting straight segments elsewhere. Vias and arcs are omitted from the animation. In return mode GND markers move toward the reference. HTML retains static maps. JSON `flow` stores paths per layer in mm.
