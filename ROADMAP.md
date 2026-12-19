@@ -94,7 +94,7 @@
 | <a id="item-39"></a>39 | ✓ | Находить цифровые дорожки рядом с чувствительными аналоговыми цепями | Flag digital tracks near sensitive analog nets | 🟡 |
 | <a id="item-40"></a>40 | ✓ | Оценивать размещение развязывающих конденсаторов по длине пути по меди | Evaluate decoupling capacitor placement using routed copper length | 🟡 |
 | <a id="item-41"></a>41 | ☐ | Проверять размещение и разводку кварцевых генераторов | Check crystal oscillator placement and routing | 🟡 |
-| <a id="item-42"></a>42 | ☐ | Встроить калькулятор импеданса в интерфейс | Integrate an impedance calculator into the GUI | 🟡 |
+| <a id="item-42"></a>42 | ✓ | Встроить калькулятор импеданса в интерфейс | Integrate an impedance calculator into the GUI | 🟡 |
 | <a id="item-43"></a>43 | ✓ | Находить разрывы опорной земли под сигнальными линиями | Detect ground plane discontinuities beneath signal tracks | 🔴 |
 | <a id="item-44"></a>44 | ✓ | Оценивать риск перекрёстных помех на параллельных участках | Assess crosstalk risk along parallel traces | 🔴 |
 | <a id="item-45"></a>45 | ☐ | Проверять токовые контуры импульсных преобразователей | Check switching converter current loops | 🔴 |
@@ -105,7 +105,7 @@
 | № | Готово / Done | Русский | English | Сложность / Complexity |
 |---:|:---:|---|---|:---:|
 | <a id="item-47"></a>47 | ✓ | Добавить профили Резонита, PCBWay и JLCPCB | Add fabrication profiles for Rezonit, PCBWay and JLCPCB | 🟡 |
-| <a id="item-48"></a>48 | ☐ | Редактировать стек платы графически | Edit the board stackup visually | 🟡 |
+| <a id="item-48"></a>48 | ✓ | Редактировать стек платы графически | Edit the board stackup visually | 🟡 |
 | <a id="item-49"></a>49 | ☐ | Проверять технологичность платы (DFM) | Run design for manufacturability checks (DFM) | 🔴 |
 | <a id="item-50"></a>50 | ☐ | Проверять доступ к компонентам для ручной пайки | Check component accessibility for hand soldering | 🟡 |
 | <a id="item-51"></a>51 | ✓ | Автоматически формировать Gerber и файлы сверловки | Generate Gerber and drill files automatically | 🟢 |

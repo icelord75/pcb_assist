@@ -845,6 +845,7 @@ class Window(QWidget):
         right.addWidget(self.issues,1)
         self.kicad=self.button(right,'Открыть в KiCad','Open in KiCad',self.open_pcb)
         self.html=self.button(right,'HTML-отчёт','HTML report',lambda:self.open_path(self.report/'index.html'))
+        self.stack_btn=self.button(right,"Стек и импеданс…","Stackup & impedance…",self.edit_stack)
         self.fab=self.button(right,"Производство…","Fabrication…",self.export_fab)
         self.solder=self.button(right,"Помощник по пайке","Soldering assistant",self.export_solder)
         self.results_btn=self.button(right,'Таблица seed','Seed results',self.show_race)
@@ -1161,6 +1162,7 @@ class Window(QWidget):
         self.kicad.setEnabled(bool(self.result))
         self.html.setEnabled(bool(self.result))
         self.solder.setEnabled(bool(ready and self.src))
+        self.stack_btn.setEnabled(bool(ready and self.src and self.layers in (2,4)))
         self.fab.setEnabled(bool(ready and self.src))
 
     def side_change(self):
@@ -2106,6 +2108,12 @@ class Window(QWidget):
 
     def open_path(self,path):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+
+    def edit_stack(self):
+        from stackup_gui import StackDialog
+        dialog=StackDialog(self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def export_fab(self):
         from fabrication_gui import FabricationDialog

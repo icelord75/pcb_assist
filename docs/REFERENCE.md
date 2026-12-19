@@ -614,3 +614,22 @@ Through vias are placed where existing same-net pours overlap. The full annulus 
 The search enumerates one to four shared headings with 45° turns. Normal offsets account for diagonal pitch. Coupled coverage sums projected overlaps of corresponding parallel segments within 0.001 mm of the target gap, divided by the longer new span. Ends may fan out. Skew and measurements cover new segments only. These geometry limits do not calculate impedance or delay.
 
 The bounded search requires unambiguous terminals and straight tracks. It does not move obstacles, add vias or tune length with meanders. Failure does not establish that routing is impossible. Checks include retained copper UUIDs and geometry, contact window fills, profile, schematic parity when available, DRC and open connections. Both selected nets must close. Fully locked nets of the pair enter the new critical.json. The Grid pair group keeps its previous semantics and does not invoke this search.
+
+<a id="stack-model"></a>
+## Импеданс внешней пары / External differential pair impedance
+
+[Окно редактора / Editor](GUI.md#стек-и-импеданс--stackup--impedance) · [C++](../native/microstrip.cpp)
+
+Используется квазистатическая модель нечётной моды для симметричной микрополосковой пары под маской. Она предполагает однородный диэлектрик и сплошную проводящую плоскость на соседнем слое. Геометрия переходов, разъёмы, ответвления и разрывы опоры в расчёт не входят. Без Dk в файле приняты 4,2 для подложки и 3,5 для маски. Подтвердите значения у завода.
+
+Шаг сетки от 2,5 мкм. Область автоматически увеличивается для крупных сечений, шаг округляется вверх до 0,5 мкм при превышении 600 интервалов. Подбор меняет один размер в пределах от половины до удвоенного начального, шаг размеров равен двум шагам сетки. Двоичный поиск возвращает ближайшую из проверенных точек. Обязательно оцените остаточное отклонение. Для уточнения сравните несколько шагов сетки и размеров области через CLI.
+
+The quasi-static odd-mode model assumes a symmetric coated microstrip pair, homogeneous substrate and a solid adjacent reference plane. It excludes vias, connectors, branches and plane discontinuities. Missing Dk defaults to 4.2 for substrate and 3.5 for mask. Confirm the actual process with the fabricator.
+
+The solver uses at least 2.5 µm mesh spacing and expands the domain for larger sections. Beyond 600 intervals the mesh step rounds up in 0.5 µm increments. Binary search varies one dimension over 0.5× to 2× its initial value in increments of two mesh cells. It returns the closest sampled result. Check residual error and repeat with different mesh and domain sizes via CLI.
+
+| W / gap (µm) | h / Cu / mask (µm) | Dk / Dk mask | Mesh (µm) | 1100 µm (Ω) | 1500 µm (Ω) |
+|---|---|---|---|---|---|
+| 150 / 175 | 115 / 45 / 25 | 4.2 / 3.5 | 2.5 | 91.48 | 91.52 |
+| 155 / 175 | 115 / 45 / 25 | 4.2 / 3.5 | 2.5 | 90.28 | 90.33 |
+| 150 / 160 | 115 / 45 / 25 | 4.2 / 3.5 | 2.5 | 89.75 | 89.79 |

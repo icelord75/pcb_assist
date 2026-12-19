@@ -481,3 +481,23 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 **Производство… → исходник или результат → завод и технология → Проверить и собрать ZIP**. Работает с сохранённой платой и одноимённым проектом. Ошибки блокируют экспорт. Проверьте предупреждения и слои перед заказом. [Профили, ограничения и проверка комплекта](FAB_PROFILES.md#русский).
 
 **Fabrication… → source or result → vendor and process → Check and build ZIP**. Requires the saved board and matching project. Errors block export. Review warnings and layers before ordering. [Profiles, limitations and package checks](FAB_PROFILES.md#english).
+
+## Стек и импеданс / Stackup & impedance
+
+### Русский
+
+1. Справа нажмите **Стек и импеданс…**. Выберите сохранённую плату или результат. Окно поддерживает 2 и 4 слоя KiCad 10. Без блока stackup появится пример, рассчитанный на исходную толщину платы. Проверьте значения или нажмите **Импорт стека…** и выберите другую плату с тем же порядком слоёв. Импорт включает весь блок стека донора, в том числе сведения о финишном покрытии.
+2. Задайте толщины в мкм и Dk. Укажите готовую толщину меди после металлизации. Звёздочка показывает допущение или шаблон. Разрез схематический. Сумма меди и диэлектриков без маски определяет новую толщину платы.
+3. Выберите F.Cu или B.Cu. Соседняя медь показана как предполагаемая опора. Проверьте её непрерывность вручную. Задайте ширину одной дорожки, зазор между краями и цель в омах. Выберите расчёт, подбор ширины или зазора. Нажмите **Рассчитать**. Выводятся оценка, отклонение от цели и размеры в порядке ширина / зазор. **Стоп** прерывает подбор после текущей точки.
+4. **Взять размеры в расчёт** переносит найденные числа в поля окна. Маршрут остаётся прежним. Для новой трассировки введите размеры в диалоге **Пара…** в миллиметрах. Например, 150 и 160 мкм соответствуют 0,150 и 0,160 мм. Проверьте технологические ограничения и допустимое отклонение.
+5. **Сохранить копию и проверить DRC** создаёт отдельную папку запуска. В ней находятся проект, резервная копия платы, before.json, after.json и stackup.json с параметрами и сводкой. При сохранении изменяется стек и номинальная толщина. Платы с составными диэлектриками и неподдерживаемым порядком слоёв требуют правки в KiCad.
+
+### English
+
+1. Select **Stackup & impedance…** on the right and choose the saved source or result. Supports 2- and 4-layer KiCad 10 boards. A missing stack opens an illustrative template based on nominal thickness. Check all values or **Import stackup…** from a board with matching layers. The whole donor stack is imported, including finish metadata.
+2. Enter thicknesses in µm and Dk. Use finished copper thickness. An asterisk flags assumptions or template values. The section is schematic. Nominal board thickness is the sum of copper and dielectrics excluding mask.
+3. Choose F.Cu or B.Cu and verify that the adjacent copper forms a continuous reference plane. Enter trace width, edge gap and target in ohms. Select calculation, width search or gap search and click **Calculate**. The result shows estimated impedance, signed error and width / gap. **Stop** ends a search after the current sample.
+4. **Use suggested values** copies the dimensions into the calculator. Routing stays unchanged. For new routing enter the values in **Pair…** in mm. For example, 150 and 160 µm correspond to 0.150 and 0.160 mm. Verify manufacturing limits and tolerances.
+5. **Save copy and run DRC** creates a run folder containing the project, a board backup, before.json, after.json and stackup.json with settings and counts. Only the stackup and nominal thickness are updated. Use KiCad for compound dielectrics and unsupported layer sequences.
+
+[Модель и ограничения / Model and limitations](REFERENCE.md#stack-model)
