@@ -180,11 +180,11 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-58"></a>58 | ✓ | Визуально сравнивать две произвольные разводки | Visually compare any two layouts | 🟡 |
 | <a id="item-59"></a>59 | ✓ | Показывать расстановку компонентов в движении | Animate component placement | 🟡 |
 | <a id="item-60"></a>60 | ✓ | Показывать карту конфликтов трассировки в реальном времени | Display a live routing conflict map | 🟡 |
-| <a id="item-61"></a>61 | ☐ | Запускать PCB Assist из KiCad через плагин | Launch PCB Assist from a KiCad plugin | 🟡 |
-| <a id="item-62"></a>62 | ☐ | Устанавливать помощник одной командой | Install PCB Assist with a single command | 🟡 |
+| <a id="item-61"></a>61 | ✓ | Запускать PCB Assist из KiCad через плагин | Launch PCB Assist from a KiCad plugin | 🟡 |
+| <a id="item-62"></a>62 | ✓ | Устанавливать помощник одной командой | Install PCB Assist with a single command | 🟡 |
 | <a id="item-63"></a>63 | ☐ | Добавить поддержку Windows | Support Windows | 🔴 |
 | <a id="item-64"></a>64 | ☐ | Автоматически проверять наличие обновлений | Check for updates automatically | 🟢 |
-| <a id="item-65"></a>65 | ☐ | Встроить демонстрационные проекты в GUI | Include demo projects in the GUI | 🟢 |
+| <a id="item-65"></a>65 | ✓ | Встроить демонстрационные проекты в GUI | Include demo projects in the GUI | 🟢 |
 
 ## 7. Наглядные инструменты / Visual tools
 

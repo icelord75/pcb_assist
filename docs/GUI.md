@@ -2,6 +2,17 @@
 
 [English](#english) · [Конфигурация](REFERENCE.md) · [Первый проект](GETTING_STARTED.md)
 
+## Установка, демо и запуск из KiCad
+
+Из корня репозитория выполните `python3 -B tools/install.py`. Для установки в профиль Linux нужны KiCad 10 с Python-модулями pcbnew и wx, kicad-cli, PyQt6 с CreateNewSession и g++ с C++17. Установщик проверяет зависимости. Он работает без sudo и загрузки пакетов.
+
+- Запустите **PCB Assist** из меню приложений или командой `~/.local/bin/pcb-assist`. Для обновления повторите установку из обновлённого репозитория с прежними параметрами.
+- Выберите **Демо → Открыть копию**. Обычный делитель подходит для расстановки. На второй плате можно проверить дуги и вырез. Каждый выбор создаёт проект в `~/tmp/pcb-assist-demos`. Исходные примеры сохраняются. После загрузки нажмите **Мастер**.
+- При наличии полного [локального набора](REGRESSION.md) выполните `python3 -B tools/install.py --local-demos`. В каталог добавятся шесть проектов по путям из локального манифеста. Приватные платы не входят в поставку. Если переместили исходники, повторите установку с этим параметром.
+- В редакторе плат KiCad 10 сохраните плату, обновите список внешних плагинов или заново откройте редактор. В меню **Инструменты → Внешние плагины** выберите **PCB Assist** и подтвердите путь. Откроется отдельный процесс с последней сохранённой версией. Несохранённые изменения остаются в редакторе. Результаты не импортируются обратно автоматически.
+
+Пакет хранится в `~/.local/share/pcb-assist/<идентификатор>`, ярлык в `~/.local/share/applications/pcb-assist.desktop`, плагин в `scripting/plugins/pcb_assist_action.py` каталога настроек KiCad. Установщик печатает пути. Для отката закройте программу и восстановите соседние копии `.bak-…-install-…` у изменённых файлов. Для новых файлов без предыдущей версии используйте корзину. Не удаляйте сборку, на которую ссылается восстановленный ярлык или команда запуска.
+
 Каждый расчёт, включая соревнование и продолжение с паузы, работает в закрытой папке `~/tmp/pcb-assist-*`. После завершения, остановки или ошибки программа один раз переносит копии всех вариантов, отчёты и журналы в выбранную папку. При паузе сохраняется полное состояние с проверкой контрольных сумм. Дождитесь появления результата в истории перед перезагрузкой. Если копирование не удалось, в журнале останется путь к рабочей копии. После успешного сохранения рабочая копия перемещается в корзину через `gio trash`. Если домашняя папка доступна только для чтения, используется `/tmp`.
 
 Запуск из корневой папки репозитория
@@ -176,6 +187,17 @@ GUI показывает снимки после проходов. На быст
 
 <a id="english"></a>
 ## English
+
+### Installation, demos and KiCad integration
+
+Run `python3 -B tools/install.py` from the repository root. The installer checks for Linux, KiCad 10 with pcbnew and wx, kicad-cli, PyQt6 with CreateNewSession and a C++17 g++ compiler. It installs for the current user without sudo or package downloads.
+
+- Launch **PCB Assist** from the application menu or run `~/.local/bin/pcb-assist`. Repeat the command from an updated checkout with the same options to upgrade.
+- Select **Demos → Open copy**. Try placement on the simple divider or inspect the arcs and cutout on the second board. Each selection creates a separate project under `~/tmp/pcb-assist-demos`. Click **Wizard** after loading.
+- With the full [local regression pack](REGRESSION.md), run `python3 -B tools/install.py --local-demos` to link six more boards by path. The package excludes private boards. Repeat that command if the sources move.
+- In KiCad 10 PCB Editor save the board and refresh external plugins or reopen the editor. Choose **Tools → External Plugins → PCB Assist** and confirm the file. The last saved board opens in a separate process. Unsaved edits stay in KiCad. Results are never imported automatically.
+
+The installer prints paths for the app under `~/.local/share/pcb-assist/<id>`, command, desktop shortcut and action plugin in the KiCad settings directory. To roll back, close the application and restore adjacent `.bak-…-install-…` copies. Move new entries with no predecessor to Trash. Keep the package referenced by the restored launcher.
 
 Each desktop run, seed race and continuation works in a private `~/tmp/pcb-assist-*` directory. On completion, stop or error the application copies all variants, reports and logs to the chosen destination once. Pauses retain a complete checkpoint with verified hashes. Wait for the result in History before rebooting. If copying fails, the log shows the recoverable working directory. After a successful save, the working copy goes to Trash via `gio trash`. A read-only home triggers a fallback to `/tmp`.
 

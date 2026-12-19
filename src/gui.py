@@ -3,6 +3,7 @@
 from project_paths import ASSETS, ROOT, SRC
 import crash_report
 import live_race
+import demos
 import copy
 from manual import draft, pose
 from net_pick import candidates as net_hits, pad_path
@@ -770,6 +771,7 @@ class Window(QWidget):
         self.compare_btn=self.button(top,'Сравнить…','Compare…',self.compare_layouts)
         self.wizard_context=None
         self.wizard_pending=False
+        self.demo_btn=self.button(top,'Демо','Demos',lambda:demos.choose(self))
         self.wizard_btn=self.button(top,'Мастер','Wizard',self.open_wizard)
         self.open_btn=self.button(top,'＋  Открыть плату','＋  Open board',self.choose)
         main=row(outer)
@@ -1137,6 +1139,7 @@ class Window(QWidget):
         copper=bool(self.base and (self.base['traces'] or self.base['vias']))
         self.history_btn.setEnabled(idle)
         self.open_btn.setEnabled(idle)
+        self.demo_btn.setEnabled(idle)
         self.wizard_btn.setEnabled(idle)
         for button,featured in ((self.wizard_btn,ready),(self.open_btn,idle and not self.base)):
             style='primary' if featured else ''
@@ -1631,7 +1634,7 @@ class Window(QWidget):
         self.title.setText(self.src.name)
         self.title.setToolTip(str(self.src))
         self.output=run_workspace.results()
-        if HOME/'examples' in self.src.parents:
+        if HOME/'examples' in self.src.parents or demos.BASE in self.src.parents:
             self.title.setText('DEMO   /   '+self.src.name)
         self.files={}
         self.search.clear()
