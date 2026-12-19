@@ -12,6 +12,7 @@ from PyQt6.QtGui import QDesktopServices, QColor
 from PyQt6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QPlainTextEdit,
                              QPushButton, QVBoxLayout, QListWidget, QListWidgetItem, QLineEdit)
 import fabrication
+import silkscreen
 
 
 class FabricationDialog(QDialog):
@@ -41,8 +42,19 @@ class FabricationDialog(QDialog):
         self.rules.setOpenExternalLinks(True)
         self.rules.setWordWrap(True)
         layout.addWidget(self.rules)
-        note = QLabel(t('Проверяется сохранённая плата. Двойной щелчок по строке с XY откроет участок. Для заказа сверьте непроверенные параметры с заводом.',
-                        'Uses the saved board. Double-click a finding with XY to locate it. Confirm unchecked parameters with the vendor.'))
+        silk = QHBoxLayout()
+        layout.addLayout(silk)
+        self.fix = QPushButton(t('Исправить шелкографию','Fix silkscreen'))
+        self.fix.clicked.connect(lambda:self.start(fix=True))
+        self.legend = QLabel()
+        self.legend.setWordWrap(True)
+        silk.addWidget(self.fix)
+        silk.addWidget(self.legend,1)
+        self.copy_button = QPushButton(t('Копия в KiCad','Copy in KiCad'))
+        self.copy_button.clicked.connect(self.open_copy)
+        silk.addWidget(self.copy_button)
+        note = QLabel(t('Проверяется сохранённая плата. Двойной щелчок по XY покажет участок исходника или результата трассировки. Исправленную копию смотрите в KiCad.',
+                        'Uses the saved board. Double-click XY to locate it on a source or routed board. Inspect corrected copies in KiCad.'))
         note.setWordWrap(True)
         layout.addWidget(note)
         self.status = QPlainTextEdit()
@@ -98,6 +110,10 @@ class FabricationDialog(QDialog):
         self.path.setText(self.boards.currentData())
         self.status.clear()
         p = self.options.currentData()
+        self.fix.setEnabled(silkscreen.supported(p or {}))
+        self.legend.setText(t('Правки на копии. ZIP при успешной проверке.',
+                              'Edits a copy. Builds ZIP on success.') if self.fix.isEnabled() else
+                            t('Выберите профиль с нормами шелкографии.','Select a profile with legend limits.'))
         self.run.setEnabled(bool(p))
         self.audit.setEnabled(bool(p))
         self.rules.clear()
@@ -107,7 +123,8 @@ class FabricationDialog(QDialog):
                           via_hole_mm=t('Отверстие via','Via hole'),via_ring_mm=t('Поясок via','Via ring'),
                           via_pad_mm=t('Площадка via','Via pad'),zone_gap_mm=t('Заливка','Zone gap'),
                           drill_mm=t('Сверло','Drill'),finished_pth_mm='PTH',npth_mm='NPTH',
-                          thickness_mm=t('Толщина','Thickness'))
+                          thickness_mm=t('Толщина','Thickness'),silk_height_mm=t('Текст','Text height'),
+                          silk_stroke_mm=t('Штрих','Stroke'))
             values = [f'{label} {p[key]:g} {units}' for key,label in labels.items() if key in p]
             link = t('Требования завода','Vendor rules')
             if 'edge_mm' in p:
@@ -115,6 +132,7 @@ class FabricationDialog(QDialog):
             self.rules.setText(' · '.join(values)+f' · <a style="color:#65dfc2" href="{p["source"]}">{link}</a>')
 
     def clear_results(self):
+        self.copy_button.setEnabled(False)
         self.info = {}
         self.results.clear()
         self.groups.clear()
@@ -156,9 +174,18 @@ class FabricationDialog(QDialog):
             item.setToolTip(text)
             self.results.addItem(item)
 
+    def open_copy(self):
+        path = self.info['silk']['board']
+        if not QProcess.startDetached('pcbnew',[path]):
+            self.status.appendPlainText(self.t('Не удалось открыть KiCad','Could not launch KiCad'))
+
     def locate(self,item):
         f = self.info['findings'][item.data(Qt.ItemDataRole.UserRole)]
         if not f['points'] or not self.isVisible():
+            return
+        if 'silk' in self.info:
+            self.status.appendPlainText(self.t('Координаты относятся к исправленной плате. Откройте «Копия в KiCad».',
+                                               'These coordinates refer to the corrected board. Use Copy in KiCad.'))
             return
         path = Path(self.info['source'])
         before = path==self.owner.src
@@ -174,18 +201,20 @@ class FabricationDialog(QDialog):
         canvas.focus(*canvas.mark[0])
 
     def busy(self, value):
+        self.fix.setEnabled(not value and silkscreen.supported(self.options.currentData() or {}))
         for w in (self.audit,self.run,self.boards,self.options):
             w.setEnabled(not value)
 
-    def start(self,only=False):
+    def start(self,only=False,fix=False):
         self.clear_results()
         src = self.boards.currentData()
         pid = self.options.currentData()['id']
-        self.root = self.owner.output/(Path(src).stem+'-fab-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+        self.root = self.owner.output/(Path(src).stem+('-silk-' if fix else '-fab-')+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
         self.folder.setEnabled(False)
         self.busy(True)
         self.status.setPlainText(self.t('Проверяю копию…','Checking snapshot…'))
-        self.proc.start(sys.executable,['-B',fabrication.__file__,src,str(self.root),pid]+(['--dfm-only'] if only else []))
+        worker = silkscreen if fix else fabrication
+        self.proc.start(sys.executable,['-B',worker.__file__,src,str(self.root),pid]+(['--dfm-only'] if only else []))
 
     def read(self):
         data = bytes(self.proc.readAllStandardOutput()).decode(errors='replace').strip()
@@ -209,12 +238,20 @@ class FabricationDialog(QDialog):
             return
         ok = code==0 and 'zip' in info and (self.root/info['zip']).is_file()
         self.show_results(info)
-        if info['dfm_only']:
+        if info['dfm_only'] and 'silk' not in info:
             title = t('DFM завершён','DFM finished') if info['complete'] else t('Сбой DFM','DFM failed')
         else:
             title = t('ZIP собран','ZIP built')+' · '+info['zip'] if ok else t('Экспорт заблокирован','Export blocked')
         lines = [title+' · '+t('Ошибки','Errors')+f" {len(info['errors'])} · "+
                  t('Предупреждения','Warnings')+f" {len(info['warnings'])}",str(self.root)]
+        if 'silk' in info:
+            s = info['silk']
+            self.copy_button.setEnabled(Path(s['board']).is_file())
+            lines.insert(0,' · '.join([t('Ошибки','Errors')+f" {s['before']['errors']} → {s['after']['errors']}",
+                            t('Предупреждения','Warnings')+f" {s['before']['warnings']} → {s['after']['warnings']}"]))
+            lines.insert(1,' · '.join([t('Надписи','Labels')+f" {s['labels']}",t('Сдвинуто','Moved')+f" {s['moved']}",
+                            t('Линии и дуги','Lines and arcs')+f" {s['graphics']}",
+                            t('Пропущено','Skipped')+f" {len(s['skipped'])}",t('Библиотеки','Libraries')+f" {len(s['library_warnings'])}"]))
         if 'holes' in info:
             lines.append(' · '.join(f"{k} {v}" for k,v in info['holes'].items())+
                          t(' · пазов ',' · slots ')+str(info['slots']))

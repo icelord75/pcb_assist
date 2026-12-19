@@ -196,6 +196,38 @@ def process_drc(pcb,root,r):
         r['assumptions'].append('Возможен лимит выдачи KiCad / KiCad listing may be capped · '+', '.join(r['limited']))
 
 
+def silk_section(s):
+    if not s:
+        return ''
+    reasons = {'no_space':'Нет места / No space','protected':'Защищено / Protected',
+               'conflict':'Конфликт DRC / DRC conflict'}
+    def details(label,items):
+        lines = []
+        for c in items:
+            description = [c['ref'],c['text'] or '',c['layer'],str(c['xy'])]
+            if 'reason' in c:
+                description.append(reasons[c['reason']])
+            else:
+                if c['xy']!=c['new_xy']:
+                    description.append('→ '+str(c['new_xy']))
+                for field,caption in [('height','Высота / Height'),('stroke','Штрих / Stroke')]:
+                    if field in c and c[field]!=c['old_'+field]:
+                        description.append(f"{caption} {c['old_'+field]} → {c[field]}")
+            lines.append('<li title="'+escape(c['uuid'])+'">'+escape(' · '.join(filter(None,description)))+'</li>')
+        return f'<details><summary>{label} ({len(lines)})</summary><ol>{"".join(lines)}</ol></details>'
+    a,b = s['before'],s['after']
+    return f"""<h2>Шелкография / Silkscreen · mm</h2>
+<p><a href="before/dfm.html">До / Before</a> → <a href="after/dfm.html">После / After</a>
+ · Ошибки / Errors {a['errors']} → {b['errors']} · Предупреждения / Warnings {a['warnings']} → {b['warnings']}</p>
+<p>Копия / Copy · {escape(s['board'])}</p>
+<p>Надписи / Labels {s['labels']} · Линии и дуги / Lines and arcs {s['graphics']}</p>
+{details('Сдвинуты / Moved',[c for c in s['changes'] if c['xy']!=c['new_xy']])}
+{details('Все изменения / All edits',s['changes'])}
+{details('Пропущены / Skipped',s['skipped'])}
+<details><summary>Библиотеки / Libraries ({len(s['library_warnings'])})</summary>
+<pre>{escape(chr(10).join(s['library_warnings']))}</pre></details>"""
+
+
 def write_report(root,r):
     r.setdefault('findings',[])
     r['findings'].sort(key=lambda f:f['level']=='warnings')
@@ -219,6 +251,7 @@ th{{background:#193045;position:sticky;top:0}}.errors td:nth-child(2){{color:#ff
 .warnings td:nth-child(2){{color:#ffcc71}}td{{overflow-wrap:anywhere}}</style>
 <h1>PCB Assist · DFM · {esc(p.get('id',''))}</h1><p>{esc(r.get('source',''))}</p>
 <p>{head} · Ошибки / Errors {len(r['errors'])} · Предупреждения / Warnings {len(r['warnings'])}</p>
+{silk_section(r.get('silk'))}
 <p>{esc(p.get('source',''))}</p><ul>{lines(r.get('assumptions',[]))}</ul>
 <details open><summary>Нет нормы / Missing limits</summary>{esc(', '.join(LABELS[k] for k in r.get('missing',[])))}</details>
 <details><summary>Профиль и измерения / Profile and measurements</summary>

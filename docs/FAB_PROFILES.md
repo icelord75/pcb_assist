@@ -93,3 +93,9 @@ File checks cover job layer functions, polarity, origin, project ID, graphics pr
 **Interpretation.** Project DRC uses project rules, exclusions and schematic when available. A second copy checks the same filled copper against process limits, retaining stricter board-wide minima. Project-specific custom rules run in the first pass. Legend text height and stroke are checked. Review thin graphics manually since they may form filled artwork. Review intentional shared mask openings as well. Slots use their minor drill dimension. Confirm tool allowances, special openings, castellations, mask colour and mounting holes with the vendor. The profiles assume milling. V-scoring requires a separate 0.40 mm clearance.
 
 Counts refer to findings. An object can trigger several rules or appear in both passes. KiCad may cap repeated violations. Missing values mean no dedicated process check. Starting foil is user-selected because finished copper thickness can differ.
+
+## Шелкография / Silkscreen
+
+Профиль задаёт минимальную высоту текста `silk_height_mm` и толщину штриха `silk_stroke_mm` в миллиметрах. Для `rezonit-4-18-adv` в каталоге указаны 1,00 и 0,15 мм соответственно. Автокоррекция применяет только заданные нормы. Нарушения высоты и толщины текста блокируют экспорт. Тонкая графика остаётся предупреждением, поскольку штрих может быть частью залитой фигуры. Проверьте графику вручную. [Порядок проверки в GUI](GUI.md#автокоррекция-шелкографии--fix-silkscreen).
+
+Profiles specify minimum text height (`silk_height_mm`) and stroke (`silk_stroke_mm`) in millimetres. The catalog sets 1.00 and 0.15 mm respectively for `rezonit-4-18-adv`. Automatic correction uses only supplied limits. Text height and stroke failures block export. Thin artwork triggers a warning because strokes may belong to filled shapes. Review it manually. [GUI walkthrough](GUI.md#автокоррекция-шелкографии--fix-silkscreen).

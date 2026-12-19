@@ -646,3 +646,21 @@ python3 -B src/fabrication.py board.kicad_pcb runs/check-01 rezonit-4-18-adv --d
 Без --dfm-only при успешной проверке создаётся ZIP. Код 0 означает отсутствие блокирующих ошибок. Проверяйте поле complete в report.json, оно указывает, завершился ли анализ. Отчёт dfm.html содержит список с фильтрами. Проектный DRC записан в drc.json, технологический проход KiCad в clearance.json. Координаты findings[].points в мм в системе координат платы KiCad.
 
 Omit --dfm-only to also package a passing board. Exit code 0 means no blocking errors. Check complete in report.json for analysis completion. Open dfm.html for searchable findings. Project DRC is in drc.json, the separate KiCad process pass in clearance.json. Coordinates in findings[].points use KiCad board coordinates in mm.
+
+## Коррекция шелкографии / Silkscreen correction
+
+```bash
+python3 -B src/silkscreen.py board.kicad_pcb runs/silk-01 rezonit-4-18-adv
+```
+
+**RU.** Аргументы по порядку — сохранённая плата с соседним `.kicad_pro`, новая папка запуска и идентификатор профиля из [каталога](FAB_PROFILES.md). Нужны KiCad CLI и Python с модулем pcbnew. Код возврата 0 означает готовый ZIP. При блокирующих замечаниях изучите отчёт и копию, при техническом сбое — журнал. Повторное использование существующей папки запрещено.
+
+На F.Silkscreen и B.Silkscreen проверяются видимые надписи стандартным штриховым шрифтом, незалитые линии и дуги. Подбор места для текста компонента идёт от исходной точки с шагом 0,1 мм в радиусе 1,5 мм. Угол и сторона сохраняются. Отдельные надписи платы остаются на месте. Помощник пропускает заблокированные объекты, заливки, окружности, многоугольники, отдельные текстовые знаки полярности и посадочные места с logo или polarity в имени. Смысл произвольного рисунка из линий неизвестен. Заблокируйте особо важную графику в KiCad до запуска.
+
+В `input/` остаётся снимок, в `corrected/` — проект с правками и резервной копией. В плату переносятся только проверенные поля по UUID. Обратная подстановка должна восстановить исходный файл побайтно. Независимая проверка шелкографии в `guard/` и `trial-*/guard/` снимает исключения на временных копиях. До пяти попыток позволяют исключить конфликтующие изменения. Затем выполняются обычные проверки проекта и профиля. Отчёты `before/dfm.html` и `after/dfm.html` сравниваются в корневом `dfm.html`. Поле `silk` файла `report.json` содержит исходную контрольную сумму, изменения, пропуски, счётчики и предупреждения библиотек. Архив в `export/` создаётся только после успешных проверок. Схема сверяется при наличии одноимённого файла.
+
+**EN.** Positional arguments are a saved board with an adjacent `.kicad_pro`, a new run directory and a [profile ID](FAB_PROFILES.md). Requires KiCad CLI and Python with pcbnew. Exit code 0 means a ZIP was built. Review the report and copy for blocking findings or the log for technical failures. Existing output directories are rejected.
+
+The tool considers visible default stroke-font labels and unfilled lines and arcs on F.Silkscreen and B.Silkscreen. Footprint labels are tried nearest first on a 0.1 mm grid within 1.5 mm. Orientation and side stay fixed. Free board text stays in place. Locked items, filled shapes, circles, polygons, standalone polarity signs and footprints named with logo or polarity are skipped. Arbitrary line art has no reliable semantic tags. Lock critical graphics in KiCad first.
+
+The snapshot stays in `input/`. The edited project and its backup go in `corrected/`. Only approved UUID-based fields are transferred. Reversing the edits must reproduce the original bytes. Independent silk checks in `guard/` and `trial-*/guard/` clear exclusions on temporary copies. Up to five attempts drop conflicting edits. Project and profile checks follow. The root `dfm.html` compares `before/dfm.html` and `after/dfm.html`. The `silk` object in `report.json` records the input checksum, edits, skips, counts and library warnings. A ZIP appears under `export/` only on success. Schematic parity runs when a matching schematic is available.

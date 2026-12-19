@@ -507,3 +507,21 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 **Производство → выберите плату и профиль → Только DFM**. Появится отчёт без архива. Отфильтруйте группу замечаний или введите обозначение, например MODE. Двойной щелчок по строке с координатами закрывает окно и показывает место на исходнике или результате. Нажмите **HTML-отчёт** для просмотра всех записей в браузере. **Проверить и собрать ZIP** запускает те же проверки. Ошибки блокируют архив. Предупреждения и отсутствующие нормы требуют отдельного просмотра. [Профили и границы проверки](FAB_PROFILES.md#dfm).
 
 **Fabrication → select board and profile → DFM only** generates a report without a ZIP. Select a group or search by name, for example MODE. Double-click a row with coordinates to close the dialog and focus the source or result board. **HTML report** opens the searchable log. **Check and build ZIP** runs the same checks and blocks packaging on errors. Review warnings and missing process limits. [Rules and limitations](FAB_PROFILES.md#dfm).
+
+## Автокоррекция шелкографии / Fix silkscreen
+
+### Русский
+
+1. Сохраните плату в KiCad. В окне **Производство** выберите исходник или результат трассировки и профиль завода. Проверьте высоту текста и толщину штриха в строке норм. Кнопка недоступна, если обе нормы отсутствуют.
+2. Нажмите **Исправить шелкографию**. В новой папке появится отдельный проект. Помощник сначала проверит исходное состояние, затем увеличит слишком мелкие надписи и утолщит подходящие линии и дуги. При нехватке места надпись компонента может сместиться на расстояние до 1,5 мм. Сам компонент останется на месте.
+3. Откройте **HTML-отчёт**. Сравните ошибки и предупреждения до и после. Проверьте списки смещённых надписей, пропусков и отличий от библиотек. Причины пропуска включают защиту объекта, нехватку места и конфликт DRC.
+4. Через **Копия в KiCad** проверьте читаемость, привязку обозначений к деталям, полярность и логотипы на обеих сторонах. Координаты из отчёта относятся к копии. Дополнительно проверьте полученные слои в Gerber Viewer.
+5. При успешной проверке ZIP лежит в папке `export/`. Предупреждения могут остаться. Согласуйте спорные места с заводом. Для отката откройте исходный проект. Новую попытку запускайте с исходной платы, чтобы смещения не накапливались.
+
+### English
+
+1. Save the board in KiCad. In **Fabrication**, select the source or routed result and the process profile. Check text height and stroke in the limits row. The action is disabled when both limits are missing.
+2. Click **Fix silkscreen**. PCB Assist checks a snapshot, enlarges undersized labels and widens eligible lines and arcs in a new project. Footprint text may move by up to 1.5 mm to find room. Components stay in place.
+3. Open **HTML report**. Compare errors and warnings. Review moved labels, skipped items and library differences. Skips include protected objects, insufficient room and DRC conflicts.
+4. Use **Copy in KiCad** to inspect readability, label ownership, polarity and logos on both sides. Coordinates refer to the corrected copy. Inspect the plotted layers in Gerber Viewer as well.
+5. Successful checks produce a ZIP under `export/`. Warnings may remain. Confirm questionable items with the vendor. Reopen the original to roll back. Start new attempts from the original to avoid cumulative label movement.
