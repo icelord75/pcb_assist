@@ -2,7 +2,7 @@
 
 [English](../README.md) · [Русский](../README.ru.md)
 
-[GUI instructions · Настройка в GUI](../GUI.md#contact-windows)
+[GUI instructions · Настройка в GUI](GUI.md#contact-windows)
 
 ## Experimental CLI · Grid 2
 
@@ -13,7 +13,7 @@ The router allows each contact to exit along its own grid line across the narrow
 The following example assumes your own single-sheet two-layer project, with matching project settings, rules and a schematic. Supply the placement/audit profile, a frozen-copper snapshot and your own routing settings. A complete reroute requires unlocked tracks. For a two-layer project without frozen nets, `protected.json` can contain `{"layers":2,"pads":{},"copper":{}}`. Use a new directory for every run.
 
 ```bash
-python3 -B detour.py board.kicad_pcb runs/try-01 --reroute --seed 7 \
+python3 -B src/detour.py board.kicad_pcb runs/try-01 --reroute --seed 7 \
   --grid2 grid2.json --profile profile.json --frozen protected.json --via-limit 98
 ```
 

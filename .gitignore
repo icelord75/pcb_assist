@@ -16,3 +16,4 @@ fixtures/
 *.zip
 *.dsn
 *.ses
+backups/

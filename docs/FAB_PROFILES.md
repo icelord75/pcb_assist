@@ -20,7 +20,7 @@ Sources reviewed on 2026-12-18. Vendor links lead to the published process limit
 
 ## Профили / Profiles
 
-[JSON](../fabricators.json) · L — слои / layers · W/S — дорожка и зазор / track and gap (mm)
+[JSON](../assets/fabricators.json) · L — слои / layers · W/S — дорожка и зазор / track and gap (mm)
 
 | Регион / Region | Завод / Vendor | Услуга / Service | L | W/S | ID |
 |---|---|---|---|---|---|

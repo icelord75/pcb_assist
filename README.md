@@ -8,7 +8,7 @@
 ![Linux](https://img.shields.io/badge/Platform-Linux-555555)
 ![RU / EN](https://img.shields.io/badge/Language-RU%20%2F%20EN-6758A5)
 
-**English** · [Русский](README.ru.md) · [Desktop guide](GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md) · [Roadmap](ROADMAP.md)
+**English** · [Русский](README.ru.md) · [Desktop guide](docs/GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md) · [Roadmap](ROADMAP.md)
 
 PCB Assist is a local placement and routing tool for **KiCad 10 on Linux**. Open a board, choose the stages to run, and compare the result with the original. Each run gets its own directory with a KiCad project copy, DRC findings and an offline HTML report.
 
@@ -42,21 +42,21 @@ Open `runs/divider/report/index.html` in a browser. For your own board, start wi
 ## What it does
 
 - **Placement.** Keep connectors and other fixed parts in place. Specify movable parts, candidate angles, admissible areas and proximity targets in a JSON profile. Probe pad escape paths before committing to a position.
-- [Trial routing and placement retries](GUI.md#adaptive-placement) test competing paths, then try moving eligible SMD parts before repeating a single run or a whole seed race.
-- **[Reroute a selection](GUI.md#area-routing).** Drag a rectangle on a routed two- or four-layer board. Crossing segments stay whole and exterior fills are verified after saving.
-- **[Differential pair routing](GUI.md#diff-pair).** Connect two open nets together on one layer with gap, length difference and coupled coverage limits.
-- **[Return paths and stitching](GUI.md#ground).** Inspect ground vias at layer changes and stitch overlapping ground fills on a checked copy.
-- **[Routing priorities and crosstalk](GUI.md#priority).** Route selected nets first or last and inspect close parallel runs ranked by length and gap.
-- **[Straighten tracks](GUI.md#straighten).** Simplify existing copper on a copy of the board, within a rectangle or on a single net while keeping vias fixed.
-- **[Compare layouts](GUI.md#layout-comparison).** Click a track, pad or via to select its net. Compare two boards with synchronized views and highlighted routing differences.
-- **[Signal checks](GUI.md#signals).** Locate digital tracks near sensitive nets and inspect gaps in adjacent ground fills.
-- **[Power tracks](GUI.md#power-widths).** Find narrow sections by net and widen eligible tracks on a separate two- or four-layer copy.
-- **[Power decoupling](GUI.md#decoupling).** Review schematic supply pins, place loose capacitors and compare pad distance with routed length and via count.
-- **[Mechanics](GUI.md#mechanics).** Draw placement keepouts, reserve mating space and orient loose SMD connectors toward accessible edges.
-- **[Soldering assistant](GUI.md#solder-export).** Export a saved source or result as a standalone assembly guide and board configuration. Requires the separate solder-helper and its HTML template.
+- [Trial routing and placement retries](docs/GUI.md#adaptive-placement) test competing paths, then try moving eligible SMD parts before repeating a single run or a whole seed race.
+- **[Reroute a selection](docs/GUI.md#area-routing).** Drag a rectangle on a routed two- or four-layer board. Crossing segments stay whole and exterior fills are verified after saving.
+- **[Differential pair routing](docs/GUI.md#diff-pair).** Connect two open nets together on one layer with gap, length difference and coupled coverage limits.
+- **[Return paths and stitching](docs/GUI.md#ground).** Inspect ground vias at layer changes and stitch overlapping ground fills on a checked copy.
+- **[Routing priorities and crosstalk](docs/GUI.md#priority).** Route selected nets first or last and inspect close parallel runs ranked by length and gap.
+- **[Straighten tracks](docs/GUI.md#straighten).** Simplify existing copper on a copy of the board, within a rectangle or on a single net while keeping vias fixed.
+- **[Compare layouts](docs/GUI.md#layout-comparison).** Click a track, pad or via to select its net. Compare two boards with synchronized views and highlighted routing differences.
+- **[Signal checks](docs/GUI.md#signals).** Locate digital tracks near sensitive nets and inspect gaps in adjacent ground fills.
+- **[Power tracks](docs/GUI.md#power-widths).** Find narrow sections by net and widen eligible tracks on a separate two- or four-layer copy.
+- **[Power decoupling](docs/GUI.md#decoupling).** Review schematic supply pins, place loose capacitors and compare pad distance with routed length and via count.
+- **[Mechanics](docs/GUI.md#mechanics).** Draw placement keepouts, reserve mating space and orient loose SMD connectors toward accessible edges.
+- **[Soldering assistant](docs/GUI.md#solder-export).** Export a saved source or result as a standalone assembly guide and board configuration. Requires the separate solder-helper and its HTML template.
 - **Routing.** Grid 2 routes both copper layers including ground. Grid 4 expects a ground plane on In1.Cu and routes on F.Cu, In2.Cu and B.Cu. Both use a 0.05 mm grid and derive the work area from Edge.Cuts, including arcs and cutouts.
 - **Review.** Inspect live routing passes, compare before and after, and check opens, DRC and schematic parity. Temporary routing frames may still contain conflicts. Validate power paths, return currents, matching, clearances and mechanics before fabrication.
-- **Experimental GUI and CLI (Grid 2).** [Single runs and seed races](GUI.md#contact-windows). Protect shared contact windows and try a local clearance repair with a via budget. [Commands and limitations](docs/DETOUR.md).
+- **Experimental GUI and CLI (Grid 2).** [Single runs and seed races](docs/GUI.md#contact-windows). Protect shared contact windows and try a local clearance repair with a via budget. [Commands and limitations](docs/DETOUR.md).
 
 ## How did other routers do?
 
@@ -77,7 +77,7 @@ iCESIO already had 226 DRC errors and 236 schematic discrepancies. Pro started w
 
 A later run used a corrected project and protected the LCD and keypad contact windows. With seed 7, smoothing left one new clearance error near a mounting hole. The experimental CLI rerouted SCL through the opposite side, used one extra via and finished with **98 vias, 0 opens and 0 schematic discrepancies**. Both original edge clearance errors and one footprint library warning remain. The screenshot shows this later audit.
 
-The repository includes [small teaching boards](examples/). The two benchmark designs are shown in screenshots only. The [Russian reference](REFERENCE.md) covers the JSON fields and the [walkthrough](GETTING_STARTED.md) covers a complete KiCad project.
+The repository includes [small teaching boards](examples/). The two benchmark designs are shown in screenshots only. The [Russian reference](docs/REFERENCE.md) covers the JSON fields and the [walkthrough](docs/GETTING_STARTED.md) covers a complete KiCad project.
 
 ## Tests
 
@@ -93,3 +93,11 @@ Copyright © 2026 icelord75.
 
 - **Source code**, including code samples in the guides, is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`).
 - **Documentation and screenshots** are licensed under [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0.txt) (`CC-BY-4.0`). When sharing them, credit [PCB Assist by icelord75](https://github.com/icelord75/pcb_assist), link to the [license](https://creativecommons.org/licenses/by/4.0/) and indicate any changes.
+
+## Project layout
+
+Run `gui.py`, `assist.py`, `grid2.py` (2 layers) or `grid.py` (4 layers) from the root. For other commands add `src/` before the script name, e.g. `python3 -B src/compare.py --help`. Relative board paths are resolved from your working directory.
+
+- [src](src/) contains Python modules and auxiliary commands. [native](native/) holds C++ sources and headers.
+- [assets](assets/) contains icons, the report template and fabrication profiles.
+- [tests](tests/), [examples](examples/) and [docs](docs/) contain tests, example projects and guides. Local runs and backups are ignored by Git.
