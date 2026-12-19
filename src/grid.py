@@ -21,10 +21,38 @@ from reroute4 import locked_signature, verify_locks
 LAYERS = [k.F_Cu,k.In2_Cu,k.B_Cu]
 
 
+def net_token(name):
+    """Encode whitespace for the native text protocol, including literal prefix collisions."""
+    if name.startswith('@hex:') or any(c.isspace() for c in name):
+        return '@hex:' + name.encode().hex()
+    return name
+
+
+def angled_boxes(center, size, degrees):
+    """Outer cover of a rotated rectangle, including narrow corners, in mm."""
+    cx, cy = center
+    w, h = (v / 2 for v in size)
+    a = math.radians(-degrees)
+    c, s = math.cos(a), math.sin(a)
+    points = [(cx+x*c-y*s, cy+x*s+y*c) for x,y in
+              ((-w,-h), (w,-h), (w,h), (-w,h))]
+    bottom, top = min(y for _,y in points), max(y for _,y in points)
+    count = max(1, math.ceil((top-bottom)/.02))
+    for i in range(count):
+        lo = bottom + (top-bottom)*i/count
+        hi = top if i+1 == count else bottom + (top-bottom)*(i+1)/count
+        xs = [x for x,y in points if lo <= y <= hi]
+        for (x,y),(u,v) in zip(points,points[1:]+points[:1]):
+            for level in (lo,hi):
+                if min(y,v) < level < max(y,v):
+                    xs.append(x+(u-x)*(level-y)/(v-y))
+        yield (min(xs),lo), (max(xs),hi)
+
+
 def export(b, cfg, out, *, pending=None):
     if b.GetCopperLayerCount()!=4:
         raise ValueError('Expected F / GND / signal / B')
-    if not any(z.GetNetname()=='GND' and z.GetLayer()==k.In1_Cu for z in b.Zones()):
+    if not any(not z.GetIsRuleArea() and z.GetNetname()=='GND' and z.IsOnLayer(k.In1_Cu) for z in b.Zones()):
         raise ValueError('Expected an In1.Cu ground plane')
     def ticks(pt):
         return [(v-o)*20 for v,o in zip(pt,origin)]
@@ -87,6 +115,11 @@ def export(b, cfg, out, *, pending=None):
                 shape(p,z,bb[:2],bb[2:],.095,1)
             if p.GetShape()==k.PAD_SHAPE_CIRCLE:
                 shape(p,z,xy(p),xy(p),(bb[2]-bb[0])/2)
+            elif (p.GetOrientationDegrees() % 90 and not p.GetDrillSize().x
+                  and p.GetShape() in (k.PAD_SHAPE_RECT, k.PAD_SHAPE_ROUNDRECT, k.PAD_SHAPE_OVAL)):
+                for low, high in angled_boxes(k.ToMM(p.ShapePos(LAYERS[z])), k.ToMM(p.GetSize()),
+                                               p.GetOrientationDegrees()):
+                    shape(p,z,low,high,0,1)
             else:
                 shape(p,z,bb[:2],bb[2:],0,1)
             if n and n not in fixed and ref not in cfg['connected']:
@@ -102,9 +135,7 @@ def export(b, cfg, out, *, pending=None):
     for n,v in sorted(groups.items()):
         if len(v)<2 and n!='GND':
             continue
-        if any(c.isspace() for c in n):
-            raise ValueError('Grid net names cannot contain whitespace')
-        emit('n',v[0][0],kind(n),n)
+        emit('n',v[0][0],kind(n),net_token(n))
         if n in ranks:
             emit('priority',ranks[n])
         if n in cfg['partial'] and n!='GND':
@@ -122,6 +153,8 @@ def apply(board, origin, paths, cfg=None):
     ox,oy=[round(c*1e6) for c in origin]
     for row in paths:
         n,w,*pts=row.split()
+        if n.startswith('@hex:'):
+            n=bytes.fromhex(n[5:]).decode()
         v=list(map(int,pts))
         prev=None
         for x,y,z in zip(v[::3],v[1::3],v[2::3]):

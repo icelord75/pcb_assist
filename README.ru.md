@@ -8,7 +8,7 @@
 ![Linux](https://img.shields.io/badge/Platform-Linux-555555)
 ![RU / EN](https://img.shields.io/badge/Language-RU%20%2F%20EN-6758A5)
 
-[English](README.md) · **Русский** · [Интерфейс](docs/GUI.md) · [Первый проект](docs/GETTING_STARTED.md) · [Справочник](docs/REFERENCE.md) · [План развития](ROADMAP.md)
+[English](README.md) · **Русский** · [Интерфейс](docs/GUI.md) · [Первый проект](docs/GETTING_STARTED.md) · [Справочник](docs/REFERENCE.md) · [План развития](ROADMAP.md) · [Регрессия на шести платах](docs/REGRESSION.md#русский)
 
 PCB Assist помогает расставлять компоненты и разводить платы в **KiCad 10 под Linux**. Откройте плату, выберите этапы работы и сравните результат с исходником. Для каждого запуска программа создаёт отдельную папку с копией проекта, результатами DRC и автономным HTML-отчётом.
 
