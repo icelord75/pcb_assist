@@ -129,7 +129,12 @@ def review(root):
                     or abs(math.remainder(fp.GetOrientationDegrees()-position['angle'],360))>.00001
                     or fp.IsFlipped()!=(position['side']=='B')):
                 raise ValueError('Placement changed · '+ref)
-        grid=json.loads((root/('grid2.json' if job['layers']==2 else 'grid.json')).read_text())
+        grid_path=root/('grid2.json' if job['layers']==2 else 'grid.json')
+        if job.get('auto_grid'):
+            actual=sorted(root.glob('forecast-*/'+grid_path.name))
+            if actual:
+                grid_path=actual[-1]
+        grid=json.loads(grid_path.read_text())
         info=dict(locked=len(locks),contacts=0)
         if grid.get('contact_refs'):
             import grid_rules

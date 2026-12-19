@@ -104,8 +104,8 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-14"></a>14 | ✓ | Автоматически ориентировать разъёмы к краю платы | Automatically orient connectors toward the board edge | 🟡 |
 | <a id="item-15"></a>15 | ✓ | Резервировать место для кабелей и подключения разъёмов | Reserve clearance for cables and connector mating | 🟡 |
 | <a id="item-16"></a>16 | ☐ | Подбирать сторону установки каждого компонента | Choose the mounting side for each component | 🔴 |
-| <a id="item-17"></a>17 | ☐ | Показывать тепловую карту плотности размещения | Display a placement density heatmap | 🟡 |
-| <a id="item-18"></a>18 | ☐ | Прогнозировать загруженность каналов трассировки | Predict routing congestion | 🔴 |
+| <a id="item-17"></a>17 | ✓ | Показывать тепловую карту плотности размещения | Display a placement density heatmap | 🟡 |
+| <a id="item-18"></a>18 | ✓ | Прогнозировать загруженность каналов трассировки | Predict routing congestion | 🔴 |
 | <a id="item-19"></a>19 | ✓ | Пробовать трассировку сложных участков во время расстановки | Trial-route difficult areas during placement | 🔴 |
 | <a id="item-20"></a>20 | ✓ | Сдвигать мешающие компоненты при неудачной трассировке и повторять попытку | Move obstructing components and retry failed routes | 🔴 |
 
@@ -125,7 +125,7 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-30"></a>30 | ✓ | Улучшать готовую разводку с сохранением удачных участков | Improve an existing layout while preserving good routes | 🔴 |
 | <a id="item-31"></a>31 | ✓ | Учитывать приоритеты групп цепей при трассировке | Route net groups in priority order | 🟡 |
 | <a id="item-32"></a>32 | ☐ | Поддержать шести- и восьмислойные платы | Support six- and eight-layer boards | 🔴 |
-| <a id="item-33"></a>33 | ☐ | Автоматически подбирать параметры сетки | Automatically tune routing grid settings | 🟡 |
+| <a id="item-33"></a>33 | ✓ | Автоматически подбирать параметры сетки | Automatically tune routing grid settings | 🟡 |
 | <a id="item-34"></a>34 | ☐ | Приостанавливать расчёт, сохранять состояние и продолжать позже | Pause routing, save progress and resume later | 🟡 |
 
 ## 4. Инженерный анализ / Engineering analysis

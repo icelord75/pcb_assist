@@ -55,6 +55,18 @@ Click **Run on copy**. Follow progress in the main window. **Stop** cancels the 
 
 Blocks require a schematic. New links require placement mode, matching schematic and board, and a loose two-pad SMD outside the outline. If the list is empty, check locks, existing rules and whether a preplaced anchor has an eligible pin.
 
+### Карта и автосетка / Map and auto grid
+
+1. В **Мастере** нажмите **Карта…**. Красный показывает участки с расчётной нагрузкой от 100 %. Щёлкните по участку или выберите строку справа. Белая рамка выделит ячейку. Справа появятся координаты центра, цепи с наибольшим вкладом и соседние детали.
+2. Переключитесь на **Плотность · верх** или **Плотность · низ**. Обе стороны показаны сверху. 100 % означает, что всю доступную площадь этой ячейки занимают габариты деталей. На карте каналов 100 % означает, что оценка потребности в трассировке достигла расчётной ёмкости участка. Дорожки ещё могут обойти его. Карта отражает текущую расстановку, детали за контуром перечислены отдельно.
+3. **Автосетка** включена по умолчанию в мастере. После расстановки помощник проверит смещения сетки. Лучшее применится автоматически только при улучшении оценки и только для текущего запуска. Снимите флажок для точного повторения исходной сетки. При закреплённых точках подключения к переходным отверстиям сохраняется исходная сетка.
+4. Сравните [оценки смещения](REFERENCE.md#grid-phase) в `forecast-1/tuning.json` и проверьте итоговые DRC, обрывы и число переходных. Улучшение локальной оценки не гарантирует более короткие дорожки или успешную трассировку.
+
+1. In **Wizard**, open **Map…**. Red marks estimated demand of 100% or more. Click a cell or select a row. The white frame shows the selection. The panel lists cell centers, leading nets and nearby parts.
+2. Switch to **Density · top** or **Density · bottom**. Both sides are viewed from above. On density maps, 100% means footprint boxes cover the available cell area. On the demand map it means estimated routing demand reaches local capacity. Detours may still work. The preview uses current positions and lists parked parts separately.
+3. **Auto grid** defaults to on in Wizard. After placement, a better grid phase is applied automatically to this run only. Clear the checkbox to reproduce the original grid. Fixed via connection points preserve the original grid.
+4. Compare [phase scores](REFERENCE.md#grid-phase) in `forecast-1/tuning.json` and check final DRC, opens and vias. A better local score does not guarantee shorter traces or successful routing.
+
 ## Первый запуск
 
 1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/PCB-Assist/runs.

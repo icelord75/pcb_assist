@@ -706,3 +706,24 @@ After a successful analysis, the wizard writes the KiCad XML comparison to the r
 Новая пара добавляет в копию `place` сторону детали, квадрат поиска вокруг целевого вывода и `max_mm`, равный радиусу. Существующие привязки, защита контактов, фиксация и группы перестановки сохраняются. Имена узлов не заполняют `groups`.
 
 A new pair adds the part side, a square search area around the anchor pin and a radius-based `max_mm` to the run copy of `place`. Existing bindings, contact protection, locks and swap groups are preserved. Functional block names never populate `groups`.
+
+<a id="grid-phase"></a>
+## Карты и подбор сетки / Maps and grid phase selection
+
+**RU.** Карта делит поле на ячейки от 1 мм, по 10 × 10 проб на ячейку. Контур и вырезы ограничивают рабочую площадь. Плотность — доля объединения габаритных прямоугольников деталей с площадками на выбранной стороне. Оценка каналов распределяет манхэттенскую длину связей по прямоугольникам между выводами с учётом ширины и зазора. Для цепей до 512 точек используется минимальное остовное дерево, для более крупных — соседние точки в порядке X, Y. Учитываются площадки, контактные окна, закреплённая медь и два либо три сигнальных слоя. В Grid 4 земля отнесена к In1.Cu. Карта приблизительная. Она не моделирует полную геометрию заливок и реальные обходы.
+
+**EN.** The map samples 10 × 10 points per cell, with a minimum cell size of 1 mm. The outline and cutouts clip available area. Density measures the union of footprint boxes for parts with pads on the selected side. The demand estimate spreads Manhattan connection length over pin bounding rectangles, accounting for width and clearance. Nets up to 512 points use a minimum spanning tree. Larger nets use neighbors sorted by X then Y. Pads, contact windows, locked copper and two or three signal layers contribute to capacity. Grid 4 assigns GND to In1.Cu. This estimate omits detailed fills and actual detours.
+
+| Поле / Field | Русский | English |
+|---|---|---|
+| `job.json → auto_grid` | Автоподбор до трассировки, один вариант сетки для всех seed | Tune before routing, one shared phase for all seeds |
+| `forecast-N/tuning.json` | Отчёт после очередной расстановки | Report for placement round N |
+| `original`, `selected` | Исходное и выбранное начало сетки, мм | Initial and selected grid origin, mm |
+| `phases[].rms_um` | Среднеквадратичное смещение точек подключения, мкм | RMS connection point displacement, µm |
+| `phases[].blocked` | Сообщения движка о закрытых выходах. Пустой список означает успешную проверку. Отсутствие поля означает, что проверка не выполнена | Blocked exit diagnostics. An empty list means the probe passed. A missing field means no completed probe |
+| `reason` | `improved` — улучшение, `baseline` — исходная, `fixed-via` — защищённые точки, `probe-error` — сбой проверки | Improved score, baseline retained, fixed via roots or probe error |
+| `forecast-N/grid2.json`, `forecast-N/grid.json` | Настройки для очередного запуска движка | Effective rules for that routing round |
+
+Шаг остаётся 0,05 мм. Оцениваются 25 смещений в пределах ±0,02 мм по каждой оси с интервалом 0,01 мм. Движок проверяет исходное и четыре лучших альтернативных положения. Новые заблокированные выходы запрещены. Приоритет имеет меньшее число сообщений о блокировке, затем меньшее смещение. При равенстве оценок, сбое проверки или наличии закреплённых переходных точек частично разведённых цепей сохраняется исходная сетка. Файлы проекта не меняются.
+
+Pitch stays at 0.05 mm. The tuner scores 25 offsets within ±0.02 mm per axis in 0.01 mm increments. The native engine checks the baseline and four best alternatives. New blocked exits disqualify a phase. Fewer blocked diagnostics rank first, then smaller RMS displacement. Ties, probe failures and fixed via roots of partially routed nets preserve the original phase. Project files stay unchanged.

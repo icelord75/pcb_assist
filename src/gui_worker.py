@@ -510,8 +510,24 @@ def execute(root):
 
     if spec['route']:
         attempt_seed=spec['seed']
+        initial_rules=dict(rules)
         for iteration in range(4):
             base=pcb
+            if spec.get('auto_grid'):
+                from grid_tune import tune
+                rules=dict(initial_rules)
+                try:
+                    result=tune(load(base),rules,spec['seed'],spec.get('reroute',False))
+                except (ValueError,RuntimeError,OSError,subprocess.SubprocessError) as exc:
+                    result=dict(changed=False,reason='probe-error',error=str(exc))
+                folder=root/f'forecast-{iteration+1}'
+                folder.mkdir()
+                save(folder/'tuning.json',result)
+                if result['changed']:
+                    rules['origin']=result['selected']
+                print('Grid ·',result['reason'],result.get('selected',''),flush=True)
+                grid=folder/grid.name
+                save(grid,rules)
             failure=None
             try:
                 routed=route_once(base)

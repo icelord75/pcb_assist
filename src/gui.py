@@ -1586,7 +1586,7 @@ class Window(QWidget):
             self.start(straighten=selection)
         dialog.deleteLater()
 
-    def start(self,power_mode=None,signals=None,straighten=None,stitch=None,pair=None,functions=None):
+    def start(self,power_mode=None,signals=None,straighten=None,stitch=None,pair=None,functions=None,auto_grid=False):
         button=self.pair_btn if pair else self.smooth_btn if straighten is not None else self.power_btn if power_mode or signals else self.go
         if not button.isEnabled():
             return
@@ -1597,6 +1597,8 @@ class Window(QWidget):
             self.job['decoupling']=copy.deepcopy(self.decoupling)
         if self.access:
             self.job['access']=copy.deepcopy(self.access)
+        if auto_grid:
+            self.job['auto_grid']=True
         self.job['edits']=copy.deepcopy(self.edits)
         self.job['sha256']=self.base.get('sha256')
         self.job['fixes']=self.base['edges']['fixes']

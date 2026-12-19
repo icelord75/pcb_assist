@@ -164,6 +164,12 @@ class Wizard(QDialog):
         bar=QHBoxLayout()
         main.addLayout(bar)
         button(bar,t('Настройки…','Settings…'),self.configure)
+        self.channels=button(bar,t('Карта…','Map…'),self.show_channels)
+        self.auto_grid=QCheckBox(t('Автосетка','Auto grid'))
+        self.auto_grid.setChecked(True)
+        self.auto_grid.setToolTip(t('После расстановки выбрать лучшее смещение сетки 0,05 мм только для копии.',
+                                   'After placement choose a better 0.05 mm grid phase for this copy only.'))
+        bar.addWidget(self.auto_grid)
         button(bar,t('Не знаю','Not sure'),self.defaults)
         bar.addStretch()
         button(bar,t('Отмена','Cancel'),self.reject)
@@ -205,6 +211,12 @@ class Wizard(QDialog):
             self.refresh()
         except (ValueError,KeyError) as exc:
             self.analysis.setText('DRC · '+str(exc))
+
+    def show_channels(self):
+        from congestion_gui import Channels
+        dialog=Channels(self)
+        dialog.exec()
+        dialog.deleteLater()
 
     def options_for_links(self):
         if not self.roles or self.baseline['parity']!=0 or self.action.currentData()!='place':
@@ -301,6 +313,7 @@ class Wizard(QDialog):
             '3. A vendor adds a final check. Keep project rules if undecided.\n'
             '4. One run is faster. Two compare quality and require a schematic.'))
         try:
+            self.channels.setEnabled(False)
             self.blocks.setEnabled(False)
             self.extra=set()
             self.contacts=set()
@@ -313,6 +326,7 @@ class Wizard(QDialog):
             if self.hashes[str(w.src)]!=w.base['sha256']:
                 raise ValueError(t('Переоткройте плату','Reopen board'))
             self.grid=grid
+            self.channels.setEnabled(bool(self.base.get("contours")) and w.layers in (2,4))
             grid_rules.priorities(grid)
             from settings_editor import check_classes
             check_classes(grid)
@@ -447,7 +461,7 @@ class Wizard(QDialog):
             if self.roles:
                 report=dict(self.roles,parts=roles.assigned(self.roles,self.cfg,w.decoupling,self.approved),
                             approved=self.approved,radius_mm=self.radius)
-            w.start(functions=report)
+            w.start(functions=report,auto_grid=self.auto_grid.isChecked())
         finally:
             w.edits=old
         if w.proc:
@@ -477,6 +491,17 @@ class Result(QDialog):
         layout.addWidget(self.details)
         self.details.setPlainText(t(*PRESETS[ctx['preset']][:2])+' · '+t(*ACTIONS[ctx['task']])+
                                   '\n'+ctx['tip']+'\n'+ctx['summary']+'\n')
+        if w.root:
+            for file in sorted(Path(w.root).glob('forecast-*/tuning.json')):
+                try:
+                    result=read(file)
+                    message={'fixed-via':t('Сохранены закреплённые переходы','Fixed via roots preserved'),
+                             'baseline':t('Исходная сетка','Original grid'),
+                             'improved':t('Улучшена оценка выходов','Better anchor score')}.get(
+                                 result['reason'],t('Подбор пропущен','Tuning skipped'))
+                    self.details.appendPlainText(t('Сетка','Grid')+' · '+message+' '+str(result.get('selected','')))
+                except (OSError,ValueError,KeyError):
+                    pass
         self.bar=QHBoxLayout()
         layout.addLayout(self.bar)
         button(self.bar,t('К плате','Back to board'),self.accept)
