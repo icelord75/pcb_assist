@@ -2,7 +2,7 @@
 """Route a two-layer KiCad board on a 0.05 mm grid in a new directory."""
 from project_paths import NATIVE
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 import json
 import math
@@ -140,6 +140,63 @@ def apply(board, cfg, lines):
             board.Add(obj)
 
 
+def diagnostics(report):
+    """Independent imports get new track UUIDs. Match each reported item by position and description."""
+    return Counter((row['type'],row['severity'],row.get('description',''),
+                    tuple(sorted((i.get('description',''),json.dumps(i.get('pos'),sort_keys=True))
+                                 for i in row['items'])))
+                   for group in ('violations','unconnected_items','schematic_parity')
+                   for row in report.get(group,[]))
+
+
+def refill(pcb, board, cfg, src):
+    tag = '.bak-'+date.today().strftime('%Y%m%d')
+    shutil.copy2(pcb, str(pcb)+tag+'-grid2')
+    pro = pcb.with_suffix('.kicad_pro')
+    if pro.exists():
+        shutil.copy2(pro, str(pro)+tag+'-grid2')
+    contacts.protect_fills(board,cfg)
+    k.SaveBoard(str(pcb), board)
+    if src.with_suffix('.kicad_pro').exists():
+        shutil.copy2(src.with_suffix('.kicad_pro'), pro)
+    shutil.copy2(pcb, str(pcb)+tag+'-refill')
+    report=pcb.parent/'refill.json'
+    subprocess.run(['kicad-cli','pcb','drc','--refill-zones','--save-board',
+                    '--severity-all','--all-track-errors','--format','json','-o',report,pcb], check=True)
+    return diagnostics(json.loads(report.read_text()))
+
+
+def select_paths(src, out, pcb, board, cfg):
+    raw=out/'paths.raw'
+    paths=out/'paths'
+    if raw.exists():
+        folder=out/'unsmoothed'
+        folder.mkdir()
+        reference=snapshot(src,folder)
+        original=k.LoadBoard(str(reference))
+        for track in list(original.GetTracks()):
+            original.Delete(track)
+        with raw.open() as stream:
+            apply(original,cfg,stream)
+        before=refill(reference,original,cfg,src)
+    with paths.open() as stream:
+        apply(board,cfg,stream)
+    after=refill(pcb,board,cfg,src)
+    if raw.exists():
+        extra=after-before
+        if extra:
+            paths.rename(out/'paths.rejected')
+            shutil.copy2(raw,paths)
+            for file in [pcb,pcb.with_suffix('.kicad_pro'),out/'refill.json']:
+                if (folder/file.name).exists():
+                    if file.exists():
+                        file.rename(folder/('candidate-'+file.name))
+                    shutil.copy2(folder/file.name,file)
+            print('Grid 2 · smoothing rejected by DRC ·',sum(extra.values()),flush=True)
+        (out/'smoothing.json').write_text(json.dumps(dict(accepted=not extra,
+            new_checks=sorted({key[0] for key in extra})),indent=2)+'\n')
+
+
 def route(args):
     src = args.board.resolve()
     rules = args.config or src.with_name('grid2.json')
@@ -154,6 +211,8 @@ def route(args):
     board = k.LoadBoard(str(pcb))
     if board.GetCopperLayerCount() != 2:
         raise ValueError('grid2 requires exactly two copper layers')
+    from board_rules import resolve
+    cfg.update(resolve(board,cfg,2,out))
     tracks = list(board.GetTracks())
     if tracks and not args.reroute:
         raise ValueError('Existing copper. Use --reroute for a full reroute on a copy')
@@ -170,26 +229,15 @@ def route(args):
                     '-o', binary], check=True)
     command = [binary, out/'paths', str(args.seed), str(round(cfg['width_mm']*1000)),
                *[str(cfg[key]) for key in ('gap_mm','via_mm','drill_mm','edge_mm','passes')]]
+    if getattr(args,'smooth',False):
+        command.append('--smooth')
     with (out/'input').open() as data, (out/'passes.log').open('x') as log:
         result = subprocess.run(command, stdin=data, stderr=log, timeout=7200)
     if result.returncode:
         with (out/'passes.log').open() as log:
             print(''.join(log.readlines()[:3]).strip(), file=sys.stderr)
         raise ValueError(f'Routing failed ({result.returncode}). See {out/"passes.log"}')
-    with (out/'paths').open() as paths:
-        apply(board, cfg, paths)
-    tag = '.bak-'+date.today().strftime('%Y%m%d')
-    shutil.copy2(pcb, str(pcb)+tag+'-grid2')
-    pro = pcb.with_suffix('.kicad_pro')
-    if pro.exists():
-        shutil.copy2(pro, str(pro)+tag+'-grid2')
-    contacts.protect_fills(board,cfg)
-    k.SaveBoard(str(pcb), board)
-    if src.with_suffix('.kicad_pro').exists():
-        shutil.copy2(src.with_suffix('.kicad_pro'), pro)
-    shutil.copy2(pcb, str(pcb)+tag+'-refill')
-    subprocess.run(['kicad-cli','pcb','drc','--refill-zones','--save-board',
-                    '--format','json','-o',out/'refill.json',pcb], check=True)
+    select_paths(src,out,pcb,board,cfg)
     if cfg['contact_refs']:
         contacts.audit(k.LoadBoard(str(pcb)),cfg,out/'contacts.json')
     profile = json.loads(args.profile.read_text()) if args.profile else {}
@@ -202,7 +250,7 @@ def route(args):
         raise ValueError('Audit failed, no metrics')
     metrics = json.loads(report.read_text())
     active = metrics['active']
-    if active['parts'] != metrics['base']['parts']:
+    if any(active[key] != metrics['base'][key] for key in ('parts','pad_shapes')):
         raise ValueError('Footprint or pad changed')
     print('grid2:',active['drc'], 'seed', args.seed, 'report', out/'report'/'index.html')
     return check.returncode
@@ -216,6 +264,7 @@ def main():
     p.add_argument('--profile', type=Path, help='Additional checks in the final audit')
     p.add_argument('--seed', type=int, default=7)
     p.add_argument('--reroute', action='store_true', help='Replace unlocked tracks and vias on the copy')
+    p.add_argument('--smooth', action='store_true', help='Straighten solved paths before import, retain paths.raw')
     args = p.parse_args()
     if not 0 <= args.seed <= 4294967295:
         p.error('seed must be an unsigned 32-bit integer')

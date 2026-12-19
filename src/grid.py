@@ -11,6 +11,7 @@ import sys
 from collections import defaultdict
 
 from board_outline import Outline
+from board_rules import FOUR, resolve
 from assist import snapshot, view
 from place import k, box, xy
 from router import pour
@@ -37,6 +38,9 @@ def export(b, cfg, out, *, pending=None):
             type(v) in (int,float) and math.isfinite(v) for v in origin):
         raise ValueError('Expected origin [x,y]')
     emit(*(round(v-origin[i//2],6) for i,v in enumerate((min(xs),max(xs),min(ys),max(ys)))))
+    dims=resolve(b,cfg,4)
+    if dims!=FOUR:
+        emit('@rules',*(dims[key] for key in FOUR))
     from grid_rules import priorities
     ranks=priorities(cfg)
     outline.emit(origin, emit)
@@ -113,7 +117,8 @@ def export(b, cfg, out, *, pending=None):
             emit('p',x,y,z,ref)
 
 
-def apply(board, origin, paths):
+def apply(board, origin, paths, cfg=None):
+    dims=resolve(board,cfg or {},4)
     ox,oy=[round(c*1e6) for c in origin]
     for row in paths:
         n,w,*pts=row.split()
@@ -124,8 +129,8 @@ def apply(board, origin, paths):
             if z==3:
                 t=k.PCB_VIA(board)
                 t.SetPosition(q)
-                t.SetWidth(450000)
-                t.SetDrill(200000)
+                t.SetWidth(k.FromMM(dims['via_mm']))
+                t.SetDrill(k.FromMM(dims['drill_mm']))
                 prev=None
             else:
                 if prev is None:
@@ -155,7 +160,8 @@ def main():
     frozen=json.loads((root/'critical.json').read_text())
     b=k.LoadBoard(str(args.stage.resolve()))
     locks=locked_signature(b)
-    initial = view(b,{})["parts"]
+    initial = view(b,{})
+    resolve(b,cfg,4,out)
     verify(b,frozen)
     with (out/'input').open('x') as stream:
         export(b,cfg,stream)
@@ -169,7 +175,7 @@ def main():
             print(''.join(log.readlines()[:3]).strip(),file=sys.stderr)
         parser.exit(1,f"Routing failed ({result.returncode}). See {out/'passes.log'}\n")
     with (out/'paths').open() as lines:
-        apply(b,cfg['origin'],lines)
+        apply(b,cfg['origin'],lines,cfg)
     if not args.no_pour:
         pour(b,json.loads((root/'routing.json').read_text())['pour'])
     k.ZONE_FILLER(b).Fill(b.Zones())
@@ -184,7 +190,8 @@ def main():
     saved=k.LoadBoard(str(pcb))
     verify(saved,frozen)
     verify_locks(saved,locks)
-    if initial != view(saved,{})["parts"]:
+    final=view(saved,{})
+    if any(initial[key]!=final[key] for key in ('parts','pad_shapes')):
         raise ValueError("Footprint or pad changed")
     audit = subprocess.run([sys.executable,'-B',Path(__file__).with_name('assist.py'),pcb,out/'report',
                     '--profile',root/'profile.json','--frozen',root/'critical.json'])

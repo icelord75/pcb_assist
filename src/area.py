@@ -92,7 +92,9 @@ def plans(board,rect,cfg,held,skip):
         first=group[0]
         net=first.GetNetname()
         layer=first.GetLayer()
-        width=(150000 if kind(cfg,net)==1 else 100000) if four else round(cfg['width_mm']*1e6)
+        width=round(cfg.get('width_mm',.1)*1e6)
+        if four and kind(cfg,net)==1:
+            width=max(width,150000)
         if first.GetWidth()!=width or layer not in grid.LAYERS:
             continue
         edge={frozenset(ends(t)):t for t in group}
@@ -208,7 +210,7 @@ def search(board,exe,base,cfg,four,plan,folder,seed):
 
 def apply(board,cfg,four,paths):
     if four:
-        grid.apply(board,cfg['origin'],paths)
+        grid.apply(board,cfg['origin'],paths,cfg)
     else:
         grid2.apply(board,cfg,paths)
 
@@ -259,6 +261,8 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
     if board.GetCopperLayerCount() not in (2,4) or not src.with_suffix('.kicad_sch').is_file():
         raise ValueError('Area routing requires Grid 2/4 and a matching schematic')
     cfg=dict(rules) if four else grid2.settings(rules)
+    from board_rules import resolve
+    cfg = {**cfg, **resolve(board, cfg, board.GetCopperLayerCount())}
     if four:
         for key in 'power digital sensitive pair partial mounts connected start'.split():
             cfg.setdefault(key,[])

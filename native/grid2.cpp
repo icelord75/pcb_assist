@@ -89,6 +89,9 @@ bool ok(Cell c,int id){return !c.stop||c.stop==id;}
 bool route(Net &n){
     n.tree.clear();n.paths.clear();n.painted.clear();
     vector<Pad> pads=n.pads;
+    vector<int> vias;
+    vector<int> nearest(pads.size(),INT_MAX);
+    size_t scanned=0;
     auto add=[&](Pad a){
         if(a.thru)for(int l:{0,2})n.tree.push_back(a.p%N+l*N);
         else n.tree.push_back(a.p);
@@ -96,10 +99,16 @@ bool route(Net &n){
     add(pads.back());pads.pop_back();
     while(!pads.empty()){
         int ix=0,dd=INT_MAX;
-        for(int j=0;j<int(pads.size());j++)for(int p:n.tree){
-            int d=oct(p,pads[j].p)+(pads[j].thru||p/N==pads[j].p/N?0:180);
-            if(d<dd){dd=d;ix=j;}
+        for(int j=0;j<int(pads.size());j++){
+            for(size_t k=scanned;k<n.tree.size();k++){
+                int p=n.tree[k];
+                int d=oct(p,pads[j].p)+(pads[j].thru||p/N==pads[j].p/N?0:180);
+                nearest[j]=min(nearest[j],d);
+            }
+            if(nearest[j]<dd){dd=nearest[j];ix=j;}
         }
+        scanned=n.tree.size();
+        nearest.erase(nearest.begin()+ix);
         Pad a=pads[ix];pads.erase(pads.begin()+ix);
         ++stamp;
         priority_queue<Step> q;
@@ -131,7 +140,7 @@ bool route(Net &n){
                               && abs(Y(v)-Y(p))*pitch<2*viaRadius-eps;
             };
             if(ok(grid[vp],n.id)&&ok(grid[other],n.id)
-               &&none_of(n.painted.begin(),n.painted.end(),nearVia))
+               &&none_of(vias.begin(),vias.end(),nearVia))
                 push(other,p,g+cost(grid[vp],penalty*6)+470);
         }
         if(end<0){conflict("unreachable",n.name,a.p,1,a.ref);cerr<<"unreachable "<<n.name<<" "<<a.ref<<"\n";return false;}
@@ -142,6 +151,7 @@ bool route(Net &n){
         }
         for(int p:path){
             n.painted.push_back(p);
+            if(p/N==3)vias.push_back(p);
             if(p/N==3)for(int l:{0,2})n.tree.push_back(p%N+l*N);
             else n.tree.push_back(p);
         }
@@ -163,9 +173,10 @@ void output(string file){
         out<<"\n";
     }
 }
+#include "grid2_smooth.h"
 #include "live.h"
 int run(int argc,char**argv){
-    if(argc!=9||!(cin>>leftEdge>>rightEdge>>topEdge>>bottomEdge))return 3;
+    if((argc!=9 && !(argc==10 && string(argv[9])=="--smooth"))||!(cin>>leftEdge>>rightEdge>>topEdge>>bottomEdge))return 3;
     widthUm=stoi(argv[3]);radius=widthUm/2000.;
     gap=stod(argv[4]);viaRadius=stod(argv[5])/2;drillRadius=stod(argv[6])/2;
     edge=stod(argv[7]);passLimit=stoi(argv[8]);
@@ -306,7 +317,16 @@ int run(int argc,char**argv){
         if(count<=20)for(auto &n:nets)if(n.score)cerr<<" "<<n.name<<":"<<n.score;
         cerr<<"\n";
         live.publish(pass,total,"");
-        if(!total){if(!trialMode)output(argv[1]);return 0;}
+        if(!total){
+            if(!trialMode){
+                if(argc==10){
+                    output(string(argv[1])+".raw");
+                    polish::finish();
+                }
+                output(argv[1]);
+            }
+            return 0;
+        }
     }
     return 1;
 }

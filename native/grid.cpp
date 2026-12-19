@@ -20,25 +20,29 @@ struct Net{
 };
 vector<Net> nets;
 vector<int> viaMask;
-const double radius[]={.05,.075,.05};
-const double gap[]={.11,.15,.11};
+double radius[]={.05,.075,.05};
+double gap[]={.11,.15,.11};
+double viaRadius=.225,drillRadius=.1,edge=.25;
+int span=12;
 void forbid(Cell &c,int id){if(!c.stop)c.stop=id;else if(c.stop!=id)c.stop=-1;}
 // Rasterize fixed obstacles. A cell can be free, owned by one net, or forbidden.
 void shape(int id,int kind,int layer,double x,double y,double u,double v,double r,int rect,int special){
  double dx=u-x,dy=v-y,s=dx*dx+dy*dy;
- for(int j=max(0,int(min(y,v))-int(20*r)-21);j<=min(H-1,int(max(y,v))+int(20*r)+21);j++)
- for(int i=max(0,int(min(x,u))-int(20*r)-21);i<=min(W-1,int(max(x,u))+int(20*r)+21);i++){
+ double reach=max(1.,max(viaRadius,radius[1])+max({.45,gap[0],gap[1],gap[2]}));
+ int margin=ceil(20*(r+reach))+1;
+ for(int j=max(0,int(min(y,v))-margin);j<=min(H-1,int(max(y,v))+margin);j++)
+ for(int i=max(0,int(min(x,u))-margin);i<=min(W-1,int(max(x,u))+margin);i++){
   double t=s?clamp(((i-x)*dx+(j-y)*dy)/s,0.,1.):0;
   double a=rect?clamp(double(i),x,u):x+t*dx,b=rect?clamp(double(j),y,v):y+t*dy;
   double d=hypot(a-i,b-j)*.05-r;
-  if(d>1)continue;
+  if(d>reach)continue;
   int p=at(i,j,0);
-  if(((rect || (x==u && y==v)) && d<.185-1e-6)||(!rect && layer==3 && d<.225-1e-6)) viaMask[p]=1;
+  if(((rect || (x==u && y==v)) && d<drillRadius+.085-1e-6)||(!rect && layer==3 && d<viaRadius-1e-6)) viaMask[p]=1;
   for(int k=0;k<3;k++){
    double g=max(gap[k],gap[kind]);
-   if(k==2 && special==1)g=.45;
+   if(k==2 && special==1)g=max(g,.45);
    if(special==2&&!rect)g=max(g,.18);
-   if(d<max(g,layer==1||layer==3?.125:0.)+.225-1e-6)forbid(map0[k][p+3*N],id);
+   if(d<max(g,layer==1||layer==3?.125:0.)+viaRadius-1e-6)forbid(map0[k][p+3*N],id);
    if(d<max(g,layer==3?.125:0.)+radius[k]-1e-6)for(int l=0;l<3;l++)if(l==layer||layer==3)forbid(map0[k][p+l*N],id);
   }
  }
@@ -47,14 +51,14 @@ vector<int> stencil[3][4][3];
 void init(){
  for(int a=0;a<3;a++)for(int b=0;b<3;b++)for(int l=0;l<4;l++)
  for(int h=0;h<4;h++)if(h==3||l==3||h==l)
- for(int j=-12;j<=12;j++)for(int i=-12;i<=12;i++){
-  double d=(l==3?.225:radius[a])+(h==3?.225:radius[b])+max({gap[a],gap[b],(l==3&&h!=0&&h!=2)||(h==3&&l==1)?.125:0.});
+ for(int j=-span;j<=span;j++)for(int i=-span;i<=span;i++){
+  double d=(l==3?viaRadius:radius[a])+(h==3?viaRadius:radius[b])+max({gap[a],gap[b],(l==3&&h!=0&&h!=2)||(h==3&&l==1)?.125:0.});
   if(hypot(i,j)*.05<d-1e-6)stencil[a][l][b].push_back(i+W*j+N*(h-l));
  }
  for(int i=0;i<N;i++){
   double d=min({(X(i)+originX)*.05-leftEdge,rightEdge-(X(i)+originX)*.05,(Y(i)+originY)*.05-topEdge,bottomEdge-(Y(i)+originY)*.05});
   for(int k=0;k<3;k++)for(int l=0;l<4;l++)
-   if(d<.25+(l==3?.225:radius[k])-1e-6 ||(l==3&&viaMask[i])) map0[k][i+l*N].stop=-1;
+   if(d<edge+(l==3?viaRadius:radius[k])-1e-6 ||(l==3&&viaMask[i])) map0[k][i+l*N].stop=-1;
  }
 }
 void paint(Net &n,int val){
@@ -80,13 +84,24 @@ bool route(Net &n){
  n.tree.clear();n.paths.clear();n.painted.clear();
  Cell *grid=map0[n.kind].data();bool ground=n.name=="GND";
  vector<Pad> pads=n.pads;
+ vector<int> nearest(pads.size(),INT_MAX);
+ size_t scanned=0;
  auto add=[&](Pad a){if(a.thru)for(int l=0;l<3;l++)n.tree.push_back(a.p%N+l*N);else n.tree.push_back(a.p);};
  if(!ground){add(pads.back());pads.pop_back();}
  while(!pads.empty()){
   int ix=0,dd=INT_MAX;
-  if(!ground)for(int j=0;j<int(pads.size());j++)for(int p:n.tree){
-   int d=oct(p,pads[j].p)+(pads[j].thru||p/N==pads[j].p/N?0:180);
-   if(d<dd){dd=d;ix=j;}
+  if(!ground){
+   // Tree only grows. Ties still select the first remaining pad.
+   for(int j=0;j<int(pads.size());j++){
+    for(size_t k=scanned;k<n.tree.size();k++){
+     int p=n.tree[k];
+     int d=oct(p,pads[j].p)+(pads[j].thru||p/N==pads[j].p/N?0:180);
+     nearest[j]=min(nearest[j],d);
+    }
+    if(nearest[j]<dd){dd=nearest[j];ix=j;}
+   }
+   scanned=n.tree.size();
+   nearest.erase(nearest.begin()+ix);
   }
   Pad a=pads[ix];pads.erase(pads.begin()+ix);
   if(ground&&a.thru&&onPlane(a.p)){add(a);continue;}
@@ -163,7 +178,20 @@ int run(int argc,char**argv){
  if(argc!=3||!(cin>>leftEdge>>rightEdge>>topEdge>>bottomEdge))return 3;
     trialMode=string(argv[1])=="--trial";
     diagnostics=trialMode||getenv("PCB_ASSIST_DIAG");
-    field::setup(leftEdge,rightEdge,topEdge,bottomEdge,14,4*(3*sizeof(Cell)+4*sizeof(int))+sizeof(int));
+    cin>>ws;
+    if(cin.peek()=='@'){
+        string tag;
+        double width,via,drill;
+        if(!(cin>>tag>>width>>gap[0]>>gap[1]>>gap[2]>>via>>drill>>edge)
+           ||tag!="@rules"||width<.1||width>2||via>2||drill<=0||drill>=via||edge<.25||edge>2)return 3;
+        for(double g:gap)if(g<.11||g>1)return 3;
+        radius[0]=radius[2]=width/2;
+        radius[1]=max(.075,width/2);
+        viaRadius=via/2;
+        drillRadius=drill/2;
+        span=ceil(20*(2*max(radius[1],viaRadius)+max({gap[0],gap[1],gap[2]})));
+    }
+    field::setup(leftEdge,rightEdge,topEdge,bottomEdge,span+2,4*(3*sizeof(Cell)+4*sizeof(int))+sizeof(int));
     for(auto &cells:map0)cells.resize(M);
     viaMask.resize(N);
     dist0.resize(M); pre.resize(M); goal.resize(M); mark.resize(M);
@@ -192,11 +220,11 @@ int run(int argc,char**argv){
  }
  for(auto &n:nets)if(n.pads.empty())return 3;
  init();
-    contour::apply({.30,.325,.30},.475,[](int k,int p,bool via){
+    contour::apply({edge+radius[0],edge+radius[1],edge+radius[2]},edge+viaRadius,[](int k,int p,bool via){
         if(via)map0[k][p+3*N].stop=-1;
         else for(int l:{0,1,2})map0[k][p+l*N].stop=-1;
     });
-    region.mask({radius[0],radius[1],radius[2]},.225,[](int k,int p,bool via){
+    region.mask({radius[0],radius[1],radius[2]},viaRadius,[](int k,int p,bool via){
         if(via)map0[k][p+3*N].stop=-1;
         else for(int l:{0,1,2})map0[k][p+l*N].stop=-1;
     });

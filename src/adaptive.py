@@ -142,6 +142,10 @@ def engine(board,raw,out,seed,escape=None):
     if layers==2:
         from grid2 import export,settings
         rules=settings(rules)
+        from board_rules import resolve
+        rules = {**rules, **resolve(board, rules, 2)}
+        if escape is not None:
+            escape={**escape,**resolve(board,escape,2)}
         args=[str(round(rules['width_mm']*1000)),
               *[str(rules[k]) for k in ('gap_mm','via_mm','drill_mm','edge_mm')],
               str(min(3,rules['passes']))]

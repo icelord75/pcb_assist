@@ -36,6 +36,8 @@ def tune(board,rules,seed,reroute=False):
     if layers==2:
         from grid2 import export,settings
         cfg=settings(deepcopy(rules))
+        from board_rules import resolve
+        cfg = {**cfg, **resolve(board, cfg, 2)}
         if tracks and (not reroute or any(t.IsLocked() for t in tracks)):
             return dict(changed=False,reason='copper')
         for t in tracks:

@@ -16,6 +16,8 @@ def checked(func):
         if layers == 2:
             from grid2 import settings, export
             rules = settings(cfg['escape'])
+            from board_rules import resolve
+            rules = {**rules, **resolve(board, rules, 2)}
             engine='grid2.cpp'
             args=[str(round(rules['width_mm']*1000)),
                   *[str(rules[key]) for key in ('gap_mm','via_mm','drill_mm','edge_mm')],'1']

@@ -258,7 +258,7 @@ python3 -B src/freeze.py "$m" "$work/mid.json"
 Это отдельная команда. Для неё нужны KiCad 10, Python с pcbnew, kicad-cli и g++ с C++17. Внешний JAR не требуется. Команда не выбирает движок автоматически. Для прежнего четырёхслойного процесса остаётся [grid.py](#grid).
 
 ```text
-python3 -B grid2.py BOARD OUT [--config FILE] [--profile FILE] [--seed N] [--reroute]
+python3 -B grid2.py BOARD OUT [--config FILE] [--profile FILE] [--seed N] [--reroute] [--smooth]
 ```
 
 | Аргумент | Действие |
@@ -269,12 +269,13 @@ python3 -B grid2.py BOARD OUT [--config FILE] [--profile FILE] [--seed N] [--rer
 | --profile | Дополнительные проверки и подсветка в отчёте assist.py. Конфиг размещения здесь не передвигает детали. Проверка сверления по SMD включена всегда. |
 | --seed | Целое число от 0 до 4294967295, по умолчанию 7. Меняет порядок обхода цепей. |
 | --reroute | Полностью заменяет дорожки и переходные **на копии**. Без флага плата с трассами отклоняется. Заблокированная медь останавливает запуск в обоих случаях. |
+| --smooth | После успешного поиска выпрямляет участки между ответвлениями на том же слое. Проверяет оба варианта в KiCad. |
 
 ### Настройки grid2.json
 
 [Пример делителя](../examples/divider/grid2.json) · [Пример iCESIO](../examples/icesio-grid2.json)
 
-Все поля необязательны. Единица длины — миллиметр. Подберите ширину и зазоры под свои цепи и производство. Трассировщик применяет одну ширину ко всем сетям, в том числе к питанию. Классы KiCad и пользовательские правила учитываются при итоговой проверке. При поиске пути действуют параметры из таблицы.
+Все поля необязательны. Единица длины — миллиметр. Подберите ширину и зазоры под свои цепи и производство. Трассировщик применяет одну ширину ко всем сетям, в том числе к питанию. Поиск учитывает минимумы загруженного проекта и зазоры классов. Пользовательские условия .kicad_dru проверяет KiCad после трассировки.
 
 | Ключ | По умолчанию | Смысл |
 |---|---|---|
@@ -340,7 +341,7 @@ python3 -B grid.py /path/to/staged/board.kicad_pcb "$work4/grid" --seed 42
 | Ключ | Значение |
 |---|---|
 | origin | Необязательная привязка [x,y] в мм. По умолчанию вычисляется по Edge.Cuts. |
-| power | Имена цепей питания шириной 0,15 мм. Остальные дорожки 0,10 мм. Переходные 0,45/0,20 мм. |
+| power | Имена цепей питания. Базовая ширина 0,15 мм, для остальных 0,10 мм. Базовый переход 0,45/0,20 мм. Минимумы проекта могут увеличить эти размеры. |
 | digital | Цифровые цепи с зазором 0,45 мм до объектов sensitive. Класс power имеет приоритет при совпадении. |
 | sensitive | Имена чувствительных цепей, например закреплённый аналоговый вход. |
 | pair | Имена цепей с дополнительным зазором минимум 0,18 мм вокруг непрямоугольных объектов движка. Совместную трассировку дифпары и согласование длин выполняйте отдельно. |
@@ -782,3 +783,17 @@ python3 -B src/dc.py board.kicad_pcb options.json new-directory
 Outside pour layers, resistance uses centerline length and cross-section. Junctions use endpoints, straight centerline taps and contacts. Crossings, overlaps and side contacts without shared nodes may produce incorrect topology. Check DRC. Arcs display as chords. Pads are ideal contacts and plated barrels link layer centers. After refilling a snapshot, all same-net copper on each pour layer shares a four-neighbor square mesh. Density uses face currents. Limits are 1.8 million raster cells per layer and 1.6 million nodes when adding sheets. Small gaps and necks can disappear. Compare multiple pitches, especially for ΔV changes above 5%. This sensitivity check cannot bound local peak errors. Temperature is fixed. Self-heating, components and external connections are excluded.
 
 ρ(T) = 1.7241 × 10⁻⁵ [1 + 0.00393 (T − 20)] Ω·mm · [NBS Circular 31](https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular31.pdf#page=63) · [SuiteSparse UMFPACK API](https://raw.githubusercontent.com/DrTimothyAldenDavis/SuiteSparse/dev/UMFPACK/Include/umfpack.h)
+
+## Ограничения KiCad и выпрямление / KiCad limits and straightening
+
+В папке маршрута файл `routing-rules.json` содержит запрошенные (`requested`) и применённые (`effective`) размеры в мм. Проверяйте его при переносе проекта. Оставьте одноимённый `.kicad_pro` рядом с платой. У старых плат KiCad может загрузить встроенные настройки. Размеры, недоступные KiCad при загрузке, помощник восстановить не может.
+
+- Ширина округляется вверх до 1 мкм. Для перехода учитываются минимальный диаметр, сверло и два кольца меди. Учитывается также отступ меди от края платы.
+- Grid 2 берёт максимальный зазор используемых классов. Grid 4 учитывает зазоры отдельно для обычных цепей, питания и цифровых сигналов. Для неизвестного составного имени используется наибольший зазор из таблицы. Рекомендуемые ширины классов не считаются минимумами. Ограничения вне диапазона движка останавливают запуск. Проверки специальных правил, отверстий, маски и заливок в KiCad остаются обязательными.
+- Для Grid 2 флаг `--smooth` сохраняет исходные пути в `paths.raw`. Проверка выполняется после перезаливки. При новых замечаниях в сравнении восстанавливаются исходные пути и плата. Диагностика находится в `smoothing.json`, отклонённый вариант путей в `paths.rejected`. Используйте только плату из финального отчёта. Данные в `unsmoothed/` служат для сравнения.
+
+The route folder contains `routing-rules.json` with requested and effective dimensions in mm. Keep the matching `.kicad_pro` beside the board. KiCad may load embedded settings from legacy boards. The router can only use rules available at load time.
+
+- Track width rounds up to the next whole micrometre. Via size accounts for the minimum diameter, drill and annular ring on both sides. Copper edge clearance also applies.
+- Grid 2 uses the largest active class clearance. Grid 4 separates ordinary, power and digital nets. Unknown composite class names use the largest listed clearance. Preferred track widths are not minimums. Unsupported limits stop the run. KiCad DRC remains necessary for conditional rules, holes, masks and fills.
+- With Grid 2 `--smooth`, the original paths are in `paths.raw`. Both variants are checked after zone refill. Additional diagnostics restore the original routes and board. See `smoothing.json` and, on rejection, `paths.rejected`. Use the final report for the selected board. The `unsmoothed/` folder is for comparison.

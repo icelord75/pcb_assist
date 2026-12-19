@@ -205,6 +205,8 @@ def repair(src,out,base,cfg,profile,frozen,limit):
     b=k.LoadBoard(str(pcb))
     if b.GetCopperLayerCount()!=2:
         raise ValueError('Only Grid 2 boards are supported')
+    from board_rules import resolve
+    cfg = {**cfg, **resolve(b, cfg, 2)}
     verify(b,frozen)
     locks=locked_signature(b)
     original=window_state(b,cfg)

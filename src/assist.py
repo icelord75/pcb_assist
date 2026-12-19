@@ -68,6 +68,12 @@ def display_refs(board):
         yield ref,fp
 
 
+def sorted_pads(pads, shapes):
+    """Preserve duplicate pad numbers and the matching drill/layer outlines."""
+    pairs = sorted(zip(pads,shapes,strict=True), key=lambda pair: (pair[0],json.dumps(pair[1],sort_keys=True)))
+    return [p for p,_ in pairs], [g for _,g in pairs]
+
+
 def view(board, cfg):
     bb = board.GetBoardEdgesBoundingBox()
     try:
@@ -86,6 +92,8 @@ def view(board, cfg):
             pad_shapes[ref].append(pad_geometry(p,board))
             pads.append([p.GetNumber(),p.GetNetname(),*xy(p),*k.ToMM(p.GetSize()),
                          p.GetOrientationDegrees(),k.ToMM(p.GetDrillSize().x)])
+        # KiCad may reorder pads on save. Keep geometry paired, including duplicate numbers.
+        pads, pad_shapes[ref] = sorted_pads(pads,pad_shapes[ref])
         parts[ref] = dict(xy=xy(f),side='B' if f.IsFlipped() else 'F',
                           value=f.GetValue(),angle=round(f.GetOrientationDegrees()%360,3),
                           box=box(f),pads=pads,fp=str(f.GetFPID().GetLibItemName()))

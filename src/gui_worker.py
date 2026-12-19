@@ -473,6 +473,8 @@ def execute(root):
         args=[pcb,out,'--seed',str(spec['seed'])]
         if layers==2:
             script='grid2.py'
+            if optimize:
+                args+=['--smooth']
             args+=['--profile',profile,'--config',grid]
             if spec['reroute']:
                 args+=['--reroute']

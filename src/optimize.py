@@ -858,6 +858,8 @@ def main():
     if layers==2 and args.grid2:
         from grid2 import settings
         grid=settings(read(args.grid2))
+        from board_rules import resolve
+        grid = {**grid, **resolve(b, grid, 2)}
     masks=bad_masks(b,base) if layers==2 or args.width_only else {}
     if layers==2 or args.width_only:
         masks.update(contacts.stored(b))

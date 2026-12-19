@@ -2109,6 +2109,9 @@ class Window(QWidget):
             stamp=paths.stat().st_mtime_ns
             if stamp!=self.frame:
                 cfg=read(folder/'route'/('grid2.json' if self.layers==2 else 'grid.json'))
+                dimensions=folder/'route'/'routing-rules.json'
+                if dimensions.is_file():
+                    cfg.update(read(dimensions)['effective'])
                 data=paths_frame(paths.read_text(),cfg['origin'],cfg.get('via_mm',.45),cfg.get('drill_mm',.20))
                 for field in self.initial_copper:
                     data[field]=self.initial_copper[field]+data[field]
