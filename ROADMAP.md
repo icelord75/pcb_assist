@@ -34,6 +34,16 @@
 | 4 | [38](#item-38) → [46](#item-46) → [28](#item-28) | Проверять возвратные пути и земляные переходы, добавлять сшивку земли | Review return paths and ground vias, add ground stitching | Pro v0.6, iCESIO |
 | 5 | [26](#item-26) | Совместно трассировать линии дифференциальных пар | Route differential pairs together | Pro v0.6 USB |
 
+## Четвёртая десятка / Fourth set of ten priorities
+
+| Этап / Stage | Задачи / Items | Цель | Goal | Проверка / Validation |
+|---:|---|---|---|---|
+| 1 | [11](#item-11) → [12](#item-12) | Распознавать роли деталей по схеме и собирать функциональные узлы | Infer component roles from the schematic and group parts into functional blocks | iCESIO, Pro v0.6 |
+| 2 | [18](#item-18) → [17](#item-17) → [33](#item-33) | Предсказывать перегрузку каналов, показывать плотность размещения и подбирать параметры сетки | Predict routing congestion, visualize placement density and tune grid settings | iCESIO, Pro v0.6 |
+| 3 | [41](#item-41) → [45](#item-45) | Проверять кварцевые генераторы и токовые контуры импульсных преобразователей | Check crystal oscillator layouts and switching converter current loops | Pro v0.6 · Y1, U4 |
+| 4 | [36](#item-36) → [35](#item-35) | Рассчитывать падение напряжения и строить карту токовой нагрузки | Calculate voltage drop and map current loading | Pro v0.6 |
+| 5 | [50](#item-50) | Проверять доступ к деталям для ручной пайки | Check component accessibility for hand soldering | iCESIO, Pro v0.6 |
+
 ## 1. Интерфейс / Desktop interface
 
 | № | Готово / Done | Русский | English | Сложность / Complexity |
@@ -88,8 +98,8 @@ An independent toggle for every preset. Explain each question in plain language,
 
 | № | Готово / Done | Русский | English | Сложность / Complexity |
 |---:|:---:|---|---|:---:|
-| <a id="item-11"></a>11 | ☐ | Распознавать назначение компонентов по схеме | Infer component roles from the schematic | 🔴 |
-| <a id="item-12"></a>12 | ☐ | Группировать компоненты по функциональным узлам | Group components into functional blocks | 🔴 |
+| <a id="item-11"></a>11 | ✓ | Распознавать назначение компонентов по схеме | Infer component roles from the schematic | 🔴 |
+| <a id="item-12"></a>12 | ✓ | Группировать компоненты по функциональным узлам | Group components into functional blocks | 🔴 |
 | <a id="item-13"></a>13 | ✓ | Сопоставлять развязывающие конденсаторы с выводами питания | Match decoupling capacitors to supply pins | 🟡 |
 | <a id="item-14"></a>14 | ✓ | Автоматически ориентировать разъёмы к краю платы | Automatically orient connectors toward the board edge | 🟡 |
 | <a id="item-15"></a>15 | ✓ | Резервировать место для кабелей и подключения разъёмов | Reserve clearance for cables and connector mating | 🟡 |

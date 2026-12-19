@@ -86,7 +86,15 @@ def baseline(src):
                         *(['--schematic-parity'] if parity else []),'-o',path,pcb],
                        check=True,stdout=subprocess.DEVNULL)
         report=json.loads(path.read_text())
-        return dict(errors=sum(v['severity']=='error' for v in report['violations']),
+        roles=None
+        if parity:
+            import xml.etree.ElementTree as ET
+            from roles import scan
+            try:
+                roles=scan(pcb)
+            except (ValueError,OSError,subprocess.SubprocessError,RuntimeError,ET.ParseError) as exc:
+                roles={'error':str(exc)}
+        return dict(roles=roles,errors=sum(v['severity']=='error' for v in report['violations']),
                     warnings=sum(v['severity']=='warning' for v in report['violations']),
                     opens=len(report['unconnected_items']),
                     parity=len(report['schematic_parity']) if parity else None)

@@ -1586,7 +1586,7 @@ class Window(QWidget):
             self.start(straighten=selection)
         dialog.deleteLater()
 
-    def start(self,power_mode=None,signals=None,straighten=None,stitch=None,pair=None):
+    def start(self,power_mode=None,signals=None,straighten=None,stitch=None,pair=None,functions=None):
         button=self.pair_btn if pair else self.smooth_btn if straighten is not None else self.power_btn if power_mode or signals else self.go
         if not button.isEnabled():
             return
@@ -1629,6 +1629,8 @@ class Window(QWidget):
         try:
             root=self.output/(self.src.stem+'-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
             root.mkdir(parents=True,exist_ok=False)
+            if functions is not None:
+                (root/'blocks.json').write_text(json.dumps(functions,ensure_ascii=False,indent=2))
             (root/'job.json').write_text(json.dumps(self.job,indent=2))
         except OSError as err:
             QMessageBox.warning(self,'PCB Assist',str(err))

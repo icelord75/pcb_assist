@@ -39,6 +39,22 @@ Choose a preset. **Beginner mode** toggles hints without changing answers. **Not
 
 Click **Run on copy**. Follow progress in the main window. **Stop** cancels the entire job. Compare opens, DRC, schematic parity, length, vias and bends. Select a finding and click **Locate**. If no candidate qualifies, inspect **Candidates**. Review engineering limitations even with zero opens. Fabrication and assembly export remain separate actions.
 
+### Узлы и привязки / Blocks and placement links
+
+1. Откройте **Мастер**, дождитесь сверки со схемой и нажмите **Узлы**. Найдите деталь по обозначению, роли или цепи. Жёлтым отмечена выбранная деталь, бирюзовым — её узел. Справа показаны выводы, цепи и основание для группировки.
+2. Проверьте роль и узел. Имя узла можно ввести вручную. Низкая уверенность означает, что связь стоит проверить по схеме. Общая шина питания сама по себе не определяет владельца конденсатора.
+3. Для расстановки выберите **Можно привязать**. В поле **Привязка** выберите конкретную пару выводов, например `1 → AC1.2` у C4. Исходно стоит **Без новой пары**. Проверьте общий радиус поиска (по умолчанию 4 мм) и нажмите **Применить**. Для снятия новой связи снова выберите **Без новой пары**. **Отмена** отбросит изменения в открытом диалоге.
+4. Запустите расчёт. В папке запуска появится [blocks.json](REFERENCE.md#blocks). Исправления роли и названия узла меняют описание. На расстановку влияют только подтверждённые пары и существующие правила. Исходные файлы остаются прежними.
+
+Без схемы просмотр узлов недоступен. Новые пары доступны при совпадении схемы с платой в режиме расстановки для свободных двухконтактных SMD за контуром. Если список пуст, проверьте фиксацию, существующие правила и наличие установленной детали с подходящим выводом.
+
+1. Open **Wizard**, wait for the schematic check and select **Blocks**. Search by reference, role or net. Gold marks the selection and teal marks its block. Review the pins, nets and grouping evidence on the right.
+2. Edit the role or enter a block name. Verify low-confidence hints against the schematic. Sharing a power rail alone cannot identify which device a capacitor belongs to.
+3. For placement, filter by **Available links**. Choose a **Binding** such as `1 → AC1.2` for C4. The default is **No new link**. Check the shared radius (4 mm by default) and click **Apply**. Select **No new link** again to undo a new binding. **Cancel** discards edits made in this dialog.
+4. Start the run and inspect [blocks.json](REFERENCE.md#blocks) in its folder. Role and block edits are descriptive. Only confirmed pairs and existing rules affect placement. Source files stay unchanged.
+
+Blocks require a schematic. New links require placement mode, matching schematic and board, and a loose two-pad SMD outside the outline. If the list is empty, check locks, existing rules and whether a preplaced anchor has an eligible pin.
+
 ## Первый запуск
 
 1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/PCB-Assist/runs.

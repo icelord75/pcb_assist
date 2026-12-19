@@ -686,3 +686,23 @@ The snapshot stays in `input/`. The edited project and its backup go in `correct
 **EN.** The wizard reads `profile.json`, plus `grid2.json` for two layers or `grid.json`, `critical.json` and `routing.json` for four. It respects manual GUI edits. Define contact windows and keepouts explicitly. If a grid file is absent, review engine defaults in Settings. Verify name-based suggestions in Net roles. Analog and digital presets share geometric screening. Enter targets in mm, for example `/VIN=0.5, +3V3=0.3`. Supply your own widths based on current, copper thickness and temperature rise. The wizard checks geometry and performs no thermal simulation.
 
 A completed run stores selections, input hashes, protected positions and comparison in `wizard.json`. Independent checks of locked copper, contact windows and selected engineering constraints go into `wizard-review.json`. For vendor checks open `wizard-dfm/dfm.html`. Reopen the source board to roll back. Treat cancelled or failed jobs as incomplete.
+
+<a id="blocks"></a>
+## blocks.json · Узлы мастера / Wizard blocks
+
+При успешном анализе мастер сохраняет в корне запуска снимок сверки с XML KiCad. Роли определяются по обозначению, символу, номиналу, функциям выводов и цепям. Группировка учитывает локальные связи. Для общего питания подсказка с низкой уверенностью возможна при расстоянии до вывода не более 3 мм и преимуществе перед следующим кандидатом не менее 0,5 мм. Неоднозначные детали могут остаться без узла.
+
+After a successful analysis, the wizard writes the KiCad XML comparison to the run directory. Roles use the reference, symbol, value, pin functions and nets. Local connections suggest functional blocks. A shared supply can yield a low-confidence hint if the nearest eligible pin is within 3 mm and the next device is at least 0.5 mm farther away. Ambiguous parts may remain unassigned.
+
+| Поле / Field | Русский | English |
+|---|---|---|
+| `matched`, `missing` | Число совпавших выводов и список обозначений, отсутствующих на плате | Matched pin count and references missing from the PCB |
+| `parts[ref]` | Роль, узел, уверенность, причина, выводы и связи | Role, block, confidence, reason, pins and links |
+| `status`, `errors` | Только на плате, DNP или расхождение. Список несовпавших выводов | Board only, DNP or mismatch. List of mismatched pins |
+| `options`, `binding` | Возможные пары до проверки блокировок и фактическая привязка при наличии | Candidate pairs before lock checks and effective binding if present |
+| `approved` | Только новые подтверждения, например `{"C4":["1","AC1","2"]}` | New approvals only, e.g. `{"C4":["1","AC1","2"]}` |
+| `radius_mm` | 0,1–50 мм, по умолчанию 4 мм | 0.1–50 mm, default 4 mm |
+
+Новая пара добавляет в копию `place` сторону детали, квадрат поиска вокруг целевого вывода и `max_mm`, равный радиусу. Существующие привязки, защита контактов, фиксация и группы перестановки сохраняются. Имена узлов не заполняют `groups`.
+
+A new pair adds the part side, a square search area around the anchor pin and a radius-based `max_mm` to the run copy of `place`. Existing bindings, contact protection, locks and swap groups are preserved. Functional block names never populate `groups`.

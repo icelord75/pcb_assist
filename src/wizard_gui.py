@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLa
 import fabrication
 import wizard
 import grid_rules
+import roles
 from manual import pose, draft
 
 PRESETS=[
@@ -70,6 +71,9 @@ class Wizard(QDialog):
         self.resize(960,720)
         self.base=w.base
         self.baseline=None
+        self.roles=None
+        self.approved={}
+        self.radius=4.0
         self.hashes=wizard.verify_inputs(wizard.inputs(w))
         self.schematic=w.src.with_suffix('.kicad_sch').is_file()
         main=QVBoxLayout(self)
@@ -82,6 +86,8 @@ class Wizard(QDialog):
         self.begin=QCheckBox(t('Я новичок','Beginner mode'))
         self.begin.setChecked(True)
         head.addWidget(self.begin)
+        self.blocks=button(head,t('Узлы…','Blocks…'),self.edit_blocks)
+        self.blocks.setEnabled(False)
         self.analysis=label(main,t('Проверяю копию в KiCad…','Running KiCad checks on a copy…'))
         body=QHBoxLayout()
         main.addLayout(body,1)
@@ -104,6 +110,8 @@ class Wizard(QDialog):
             if self.outside and key!='place':
                 continue
             self.action.addItem(t(*ACTIONS[key]),key)
+        if self.outside and not self.action.count() and self.schematic and not total and w.layers in (2,4):
+            self.action.addItem(t(*ACTIONS['place']),'place')
         form.addRow(t('1  Задача','1  Task'),self.action)
         self.fixed=QLineEdit()
         form.addRow(t('2  Фиксация','2  Fix in place'),self.fixed)
@@ -135,7 +143,7 @@ class Wizard(QDialog):
         left.addLayout(tools)
         self.ports=button(tools,t('Механика…','Mechanics…'),lambda:self.edit(w.mechanics))
         self.caps=button(tools,t('Развязка…','Decoupling…'),lambda:self.edit(w.decouple))
-        self.roles=button(tools,t('Роли цепей…','Net roles…'),self.edit_signals)
+        self.net_roles=button(tools,t('Роли цепей…','Net roles…'),self.edit_signals)
         self.help=label(left)
         self.help.setStyleSheet('background:#193448;padding:10px;border-radius:7px;color:#bce4fa')
         self.summary=label(left)
@@ -182,6 +190,13 @@ class Wizard(QDialog):
             if code:
                 raise ValueError(bytes(self.check.readAllStandardError()).decode(errors='replace')[-450:])
             d=json.loads(bytes(self.check.readAllStandardOutput()))
+            report=d.pop('roles',None)
+            if report and 'parts' in report:
+                self.roles=report
+                self.blocks.setToolTip(self.t('Сверено выводов','Matched pins')+f" · {report['matched']}")
+            else:
+                self.blocks.setText(self.t('Узлы недоступны','Blocks unavailable'))
+                self.blocks.setToolTip(report['error'] if report else self.t('Нет схемы','No schematic'))
             self.baseline=d
             self.analysis.setText(self.t('До','Before')+f"   ·   DRC {d['errors']}   ·   "+
                 self.t('Обрывы','Opens')+f" {d['opens']}   ·   "+self.t('Предупреждения','Warnings')+
@@ -190,6 +205,23 @@ class Wizard(QDialog):
             self.refresh()
         except (ValueError,KeyError) as exc:
             self.analysis.setText('DRC · '+str(exc))
+
+    def options_for_links(self):
+        if not self.roles or self.baseline['parity']!=0 or self.action.currentData()!='place':
+            return {}
+        return roles.available(self.roles['parts'],self.cfg,self.base,
+                               self.required|self.extra|self.contacts,
+                               set(self.w.access.get('ports',{}))|set(self.w.edits),self.w.decoupling)
+
+    def edit_blocks(self):
+        from roles_gui import Blocks
+        dialog=Blocks(self)
+        if dialog.exec():
+            self.roles=dialog.report
+            self.approved=dialog.approved
+            self.radius=dialog.radius.value()
+            self.refresh()
+        dialog.deleteLater()
 
     def configure(self):
         self.w.configure()
@@ -269,6 +301,9 @@ class Wizard(QDialog):
             '3. A vendor adds a final check. Keep project rules if undecided.\n'
             '4. One run is faster. Two compare quality and require a schematic.'))
         try:
+            self.blocks.setEnabled(False)
+            self.extra=set()
+            self.contacts=set()
             self.cfg=w.rule_set['profile'] if w.rule_set else read(w.files['profile'])
             grid=w.rule_set['grid'] if w.rule_set else read(w.files['grid']) or self.cfg.get('escape',{})
             if w.layers==2:
@@ -284,8 +319,8 @@ class Wizard(QDialog):
             import signal_check
             import power
             kind=self.preset.currentIndex()
-            self.roles.setVisible(kind in (2,3,4,5))
-            self.roles.setEnabled(False)
+            self.net_roles.setVisible(kind in (2,3,4,5))
+            self.net_roles.setEnabled(False)
             self.caps.setEnabled(w.decouple_btn.isEnabled())
             self.ports.setEnabled(w.mechanics_btn.isEnabled())
             self.power.setVisible(kind in (1,4,5))
@@ -304,7 +339,7 @@ class Wizard(QDialog):
             self.classes=classes
             self.signals=w.signal_settings or signal_check.suggest(classes,grid)
             signal_check.validate(self.signals)
-            self.roles.setEnabled(True)
+            self.net_roles.setEnabled(True)
             shown=', '.join(self.signals.get('analog',[])+self.signals.get('digital',[]))
             self.nets.setVisible(kind in (2,3,4,5))
             self.nets.setText(shown[:90]+('…' if len(shown)>90 else '') if shown else t('Цепи не определены','No nets identified'))
@@ -333,7 +368,11 @@ class Wizard(QDialog):
             if refs-w.base['parts'].keys():
                 raise ValueError('REF · '+', '.join(sorted(refs-w.base['parts'].keys())))
             current=draft(self.base,w.edits)['parts']
-            bad=set(wizard.misplaced(current,self.cfg.get('place',{})))
+            self.blocks.setEnabled(bool(self.roles))
+            self.effective=roles.approved_profile(self.cfg,self.base,self.approved,self.options_for_links(),self.radius)
+            if self.roles:
+                self.blocks.setText(t('Узлы','Blocks')+f" · {len(self.roles['parts'])}"+(f'  +{len(self.approved)}' if self.approved else ''))
+            bad=set(wizard.misplaced(current,self.effective.get('place',{})))
             self.pinned=set(self.base.get('preplaced',[]))|refs
             if bad and (not placing or bad & self.pinned):
                 self.error.setText(t('Расстояние, сторона или угол вне профиля. Проверьте фиксацию',
@@ -341,10 +380,10 @@ class Wizard(QDialog):
             if self.outside:
                 self.help.setText('1. '+t('Детали за контуром. Сначала расставим их по профилю.','Parts outside the outline. Place these using the profile first.')+'\n'+self.help.text().split('\n',1)[-1])
                 self.error.setText(t('За контуром, нужна расстановка','Outside board, placement required')+' · '+', '.join(self.outside))
-                missing=set(self.outside)-set(self.cfg.get('place',{}))
+                missing=set(self.outside)-set(self.effective.get('place',{}))
                 if missing or refs.intersection(self.outside) or not placing:
                     raise ValueError(self.error.text()+' · '+t('Проверьте правила и фиксацию','Check placement rules and locks'))
-            if not task or w.zone.isChecked() or (placing and not w.place.isEnabled()):
+            if not task or w.zone.isChecked() or (placing and not w.place.isEnabled() and not self.approved):
                 raise ValueError(t('Проверьте слои, локальный режим и блокировки','Review layers, local mode and locks'))
             if w.base['edges']['status']!='ok' and not (w.repair.isEnabled() and w.repair.isChecked()):
                 raise ValueError('Edge.Cuts')
@@ -364,40 +403,56 @@ class Wizard(QDialog):
             if self.hashes[str(w.src)]!=w.base['sha256']:
                 raise ValueError(self.t('Переоткройте плату','Reopen board'))
             task=self.action.currentData()
-            w.place.setChecked(task=='place')
-            w.rotate.setChecked(True)
-            if task=='place' and self.contacts and w.adaptive.isEnabled():
-                w.adaptive.setChecked(True)
-            w.route.setChecked(True)
-            w.reroute.setChecked(task=='reroute')
-            w.escape.setChecked(task=='place' and w.escape.isEnabled())
-            w.optimize.setChecked(True)
-            w.detour.setChecked(w.layers==2 and self.schematic)
-            w.race=self.race
-            w.enable()
-            if not w.go.isEnabled():
-                raise ValueError(self.t('Запуск заблокирован','Run blocked'))
-            ctx=dict(before={**self.baseline,**wizard.metrics(w.base)},task=task,preset=self.preset.currentIndex(),
-                     goal=self.goal.currentData(),fab=(self.fab.currentData() or {}).get('id'),
-                     widths=self.widths,signals=self.signals if self.signal.isChecked() else None,
-                     inputs=self.hashes,summary=self.summary.text(),tip=self.tip.text())
-            positions=draft(self.base,w.edits)['parts']
-            auto=set(w.access.get('ports',{}))
-            pinned=(self.pinned-auto if task=='place' else set(positions))|self.required|self.extra
-            ctx['protected']={ref:{k:positions[ref][k] for k in ('xy','side','angle')} for ref in pinned}
-            old=w.edits
-            w.edits=copy.deepcopy(old)
+            original=w.rule_set
+            if self.approved:
+                w.rule_set=dict(profile=self.effective,grid=self.grid,link=bool(original and original.get('link')))
+                w.enable()
             try:
-                for ref in self.extra|(self.contacts-self.required if task=='place' else set()):
-                    w.edits[ref]=dict(pose(w.base['parts'][ref]),lock=True)
-                w.start()
+                self.launch(task)
             finally:
-                w.edits=old
-            if w.proc:
-                w.wizard_context=ctx
-                self.accept()
+                w.rule_set=original
+                w.enable()
         except (ValueError,OSError) as exc:
             self.error.setText(str(exc))
+
+    def launch(self,task):
+        w=self.w
+        w.place.setChecked(task=='place')
+        w.rotate.setChecked(True)
+        if task=='place' and self.contacts and w.adaptive.isEnabled():
+            w.adaptive.setChecked(True)
+        w.route.setChecked(True)
+        w.reroute.setChecked(task=='reroute')
+        w.escape.setChecked(task=='place' and w.escape.isEnabled())
+        w.optimize.setChecked(True)
+        w.detour.setChecked(w.layers==2 and self.schematic)
+        w.race=self.race
+        w.enable()
+        if not w.go.isEnabled():
+            raise ValueError(self.t('Запуск заблокирован','Run blocked'))
+        ctx=dict(before={**self.baseline,**wizard.metrics(w.base)},task=task,preset=self.preset.currentIndex(),
+                 goal=self.goal.currentData(),fab=(self.fab.currentData() or {}).get('id'),
+                 widths=self.widths,signals=self.signals if self.signal.isChecked() else None,
+                 inputs=self.hashes,summary=self.summary.text(),tip=self.tip.text())
+        positions=draft(self.base,w.edits)['parts']
+        auto=set(w.access.get('ports',{}))
+        pinned=(self.pinned-auto if task=='place' else set(positions))|self.required|self.extra
+        ctx['protected']={ref:{k:positions[ref][k] for k in ('xy','side','angle')} for ref in pinned}
+        old=w.edits
+        w.edits=copy.deepcopy(old)
+        try:
+            for ref in self.extra|(self.contacts-self.required if task=='place' else set()):
+                w.edits[ref]=dict(pose(w.base['parts'][ref]),lock=True)
+            report=None
+            if self.roles:
+                report=dict(self.roles,parts=roles.assigned(self.roles,self.cfg,w.decoupling,self.approved),
+                            approved=self.approved,radius_mm=self.radius)
+            w.start(functions=report)
+        finally:
+            w.edits=old
+        if w.proc:
+            w.wizard_context=ctx
+            self.accept()
 
     def reject(self):
         if self.check.state()!=QProcess.ProcessState.NotRunning:
