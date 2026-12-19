@@ -38,6 +38,10 @@ def load(pcb):
 
 
 def preview(src):
+    event('preview',data=preview_data(src))
+
+
+def preview_data(src):
     # Even project sidecars produced by KiCad must stay off the user's project.
     with TemporaryDirectory(prefix='pcb-assist-read-') as temp:
         copy=Path(temp)/src.name
@@ -101,7 +105,7 @@ def preview(src):
     data['layers']=b.GetCopperLayerCount()
     data['locked']=sum(t.IsLocked() for t in b.GetTracks())
     data['net_count']=len({p[1] for v in data['parts'].values() for p in v['pads'] if p[1]})
-    event('preview',data=data)
+    return data
 
 
 def via_limit(rules,count,reroute):

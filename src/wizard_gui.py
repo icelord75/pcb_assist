@@ -687,6 +687,7 @@ class Result(QDialog):
             self.title.setText(t('Проверьте замечания','Review findings') if review else t('Трассировка проверена','Routing verified'))
             if not review:
                 self.title.setStyleSheet('font-size:20px;color:#68e2c7')
+            self.action(t('Итоги и карта…','Dashboard…'),w.dashboard)
             self.action('KiCad',w.open_pcb)
             if w.active.get('traces') or w.active.get('vias'):
                 self.action(t('Автодоводка…','Auto-finish…'),lambda:w.auto_finish(True))

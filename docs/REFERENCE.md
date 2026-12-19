@@ -848,3 +848,17 @@ A new run points to its predecessor via `continue.json`. Validation covers the s
 Шаблон записывает также значения по умолчанию для переносимых полей. Минимальные размеры проекта KiCad проверяются при запуске. Файлы профиля открываются в редакторе через **Загрузить профиль…**.
 
 Templates include defaults for portable fields. KiCad project minima are enforced at run time. Open these files via **Load profile…** in the settings editor.
+
+## Расчёт показателей карты / Dashboard metrics
+
+| Показатель / Metric | Русский | English |
+|---|---|---|
+| Изгибы / Bends | Непараллельные участки в узлах с двумя концами одной цепи на одном слое. Для платы с дугами показатель скрыт, чтобы не считать шаги аппроксимации. | Non-collinear degree-two junctions per net and layer. Hidden for boards with arcs to avoid counting tessellation. |
+| Ширина / Width | Приоритет у цели из power_widths. Без цели сравниваются соседние ширины. Одинаковые сегменты группируются до разветвления, переходного или границы блокировки. | A power_widths target takes precedence over adjacent width. Equal-width segments are grouped until a branch, via or change of lock state. |
+| Переходные / Via pairs | Путь до 5 мм между двумя переходными одной цепи с возвратом на прежний слой. Пропускаются известные блокировки, цепи заливок и пересечения с областью своих площадок. Возможность прямого обхода требует отдельной проверки. | A path of at most 5 mm between two vias of one net returning to the same layer. Known locks, pour nets and own-pad regions are skipped. A legal bypass still needs verification. |
+| Плотность / Congestion | Для каждого слоя и квадрата суммируется длина дорожек внутри него, умноженная на ширину с общим зазором. Деление на площадь квадрата даёт оценку спроса на место. Порог 65% и минимум три цепи. Сторона квадрата от 2 мм, около 1/50 длинной стороны платы. Центр должен находиться внутри контура вне вырезов. | Sum trace length inside each square times width plus general clearance per layer, then divide by square area. Mark demand at 65% or more with at least three nets. Cell size is approximately 1/50 of the longest board edge, minimum 2 mm. Centers must lie inside the outline and outside cutouts. |
+| Проходы / Passes | Последовательные строки «номер, точки, цепи» из route/passes.log, для соревнования из trials/SEED/route/passes.log. | Numeric pass, point and net counts from route/passes.log or trials/SEED/route/passes.log in a race. |
+
+Оценка плотности может превышать 100%, поскольку полосы зазоров перекрываются. Она не моделирует токовую нагрузку, нагрев или заполнение медью полигонов. Число кандидатов на обход не равно числу переходных, которые можно удалить.
+
+Demand can exceed 100% because clearance bands overlap. It does not model current, heating or filled zone area. Candidate count does not predict how many vias can be removed.

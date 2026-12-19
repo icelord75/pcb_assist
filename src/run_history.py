@@ -145,6 +145,7 @@ def show(window):
     cont=button('Продолжить','Resume',resume)
     source=button('Исходник','Source',lambda:open_board(board()))
     result=button('Результат','Result',lambda:open_board(Path(current()['result'])))
+    dashboard=button('Итоги…','Dashboard…',lambda:window.dashboard(current()))
     report=button('Отчёт','Report',lambda:window.open_path(Path(current()['report'])/'index.html'))
     folder=button('Папка','Folder',lambda:window.open_path(Path(current()['folder'])))
     cleanup=button('Очистить…','Clean up…',clean)
@@ -155,6 +156,7 @@ def show(window):
         cont.setEnabled(r.get('state')=='paused' and (root/'paused.json').is_file())
         folder.setEnabled(bool(r) and root.is_dir())
         result.setEnabled(Path(r.get('result','')).is_file())
+        dashboard.setEnabled(bool(r.get('report')) and (Path(r['report'])/'metrics.json').is_file())
         report.setEnabled(bool(r.get('report')) and (Path(r['report'])/'index.html').is_file())
         try:
             items=candidates(root,r.get('state'))

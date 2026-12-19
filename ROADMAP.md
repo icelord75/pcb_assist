@@ -195,8 +195,8 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-71"></a>71 | ☐ | Вращать 3D-модель собранной платы | Rotate a 3D view of the populated board | 🔴 |
 | <a id="item-72"></a>72 | ☐ | Показывать объёмный разрез стека с переходными отверстиями | Show a 3D stack cross-section with plated vias | 🟡 |
 | <a id="item-73"></a>73 | ☐ | Сравнивать ход соревнования по миниатюрам плат и живому рейтингу | Show live board previews and rankings during a routing race | 🔴 |
-| <a id="item-74"></a>74 | ☐ | Отмечать на карте сужения, лишние переходы и перегрузки | Map neckdowns, redundant vias and congestion | 🔴 |
-| <a id="item-75"></a>75 | ☐ | Сводить итоговые показатели, графики и сравнение с оригиналом на одном экране | Summarize metrics, trends and changes from the original on one dashboard | 🟡 |
+| <a id="item-74"></a>74 | ✓ | Отмечать на карте сужения, лишние переходы и перегрузки | Map neckdowns, redundant vias and congestion | 🔴 |
+| <a id="item-75"></a>75 | ✓ | Сводить итоговые показатели, графики и сравнение с оригиналом на одном экране | Summarize metrics, trends and changes from the original on one dashboard | 🟡 |
 | <a id="item-76"></a>76 | ☐ | Экспортировать иллюстрации платы в PNG, SVG и постер | Export board artwork as PNG, SVG and printable posters | 🟡 |
 
 ## Проверка результатов / Validation

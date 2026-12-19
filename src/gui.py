@@ -882,6 +882,7 @@ class Window(QWidget):
         self.issues.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Expanding)
         self.issues.currentRowChanged.connect(self.locate)
         right.addWidget(self.issues,1)
+        self.dashboard_btn=self.button(right,'Итоги и карта…','Dashboard…',self.dashboard)
         self.kicad=self.button(right,'Открыть в KiCad','Open in KiCad',self.open_pcb)
         self.html=self.button(right,'HTML-отчёт','HTML report',lambda:self.open_path(self.report/'index.html'))
         self.stack_btn=self.button(right,"Стек и импеданс…","Stackup & impedance…",self.edit_stack)
@@ -1233,6 +1234,7 @@ class Window(QWidget):
         self.after.setEnabled(bool(self.base))
         self.folder.setEnabled(bool(self.root))
         self.kicad.setEnabled(bool(self.result))
+        self.dashboard_btn.setEnabled(bool(ready))
         self.html.setEnabled(bool(self.result))
         self.solder.setEnabled(bool(ready and self.src))
         self.stack_btn.setEnabled(bool(ready and self.src and self.layers in (2,4)))
@@ -1241,6 +1243,25 @@ class Window(QWidget):
     def side_change(self):
         self.canvas.layer=self.side.currentData() or '*'
         self.canvas.update()
+
+    def dashboard(self,record=None):
+        from dashboard_gui import Dashboard
+        if record:
+            request=dict(board=record['board'],report=record['report'],root=record['folder'])
+        elif self.result and not self.before.isChecked():
+            request=dict(board=str(self.src),report=str(self.report),root=str(self.root))
+        else:
+            try:
+                rules=self.rule_set['grid'] if self.rule_set else (
+                    read(Path(self.files['grid'])) if self.files.get('grid') else {})
+                request=dict(board=str(self.src),sha256=self.base.get('sha256'),
+                             targets=self.power_widths,gap=rules.get('gap_mm'))
+            except (ValueError,OSError,AttributeError) as exc:
+                QMessageBox.warning(self,'PCB Assist',str(exc))
+                return
+        dialog=Dashboard(self,self.t,request)
+        dialog.exec()
+        dialog.deleteLater()
 
     def compare_layouts(self):
         from layout_dialog import Comparison
