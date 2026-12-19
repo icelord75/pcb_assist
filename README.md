@@ -39,6 +39,22 @@ python3 -B grid2.py examples/divider/divider.kicad_pcb runs/divider --seed 7
 
 Open `runs/divider/report/index.html` in a browser. For your own board, start with a saved project and keep the matching schematic, project settings, rules and libraries together. Review external library paths and hierarchical sheets separately.
 
+## From setup to power checks
+
+**Routing wizard.** Open a board and click **Wizard**. Here the automotive preset is selected for P13Live Pro v0.6. The wizard is set to compare two runs on copies while preserving 222 locked copper items.
+
+![Beginner mode with the automotive preset and a two-run comparison](docs/screenshots/wizard-en.png)
+
+**Where will tracks compete for space?** Click **Map** in the wizard. Near J3, estimated demand reaches 147% of the available routing area. Select a row to identify the nets and parts involved. The router may still find a detour.
+
+![Channel demand forecast with the busiest cell near J3 selected](docs/screenshots/channels-en.png)
+
+**Where does current concentrate?** On the routed board, open **Power → DC**. A 100 mA test load gives an estimated 9.42 mV drop from L2.2 to U2.8. Color shows current density in the +3V3 pour on In2.Cu. Copper temperature is a user input.
+
+![Current density in the +3V3 pour with 35 µm copper](docs/screenshots/current-en.png)
+
+[DC analysis](docs/GUI.md#dc) uses NumPy and, for large networks, SciPy or SuiteSparse UMFPACK. It includes filled zones.
+
 ## What it does
 
 - **Placement.** Keep connectors and other fixed parts in place. Specify movable parts, candidate angles, admissible areas and proximity targets in a JSON profile. Probe pad escape paths before committing to a position.

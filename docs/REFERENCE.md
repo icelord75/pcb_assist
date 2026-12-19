@@ -759,3 +759,26 @@ These are PCB Assist review heuristics. The path graph excludes pours. Totals de
 Локальная диагностика сохраняется в отдельной папке `crash-ГГГГММДД-ЧЧММСС-…` в каталоге запуска или результатов. Если папку создать нельзя, используется временный каталог. `index.html` и `report.json` содержат этап, категорию, версии, код завершения при наличии, seed, число слоёв, переключатели, до 32 000 последних символов журнала и имена доступных промежуточных файлов. Данные проекта остаются локальными. Публичная сводка строится отдельно из разрешённых полей. Неперехватываемое завершение процесса интерфейса, отключение питания или ошибка записи на диск могут помешать созданию отчёта.
 
 Local diagnostics use a new `crash-YYYYMMDD-HHMMSS-…` directory in the run or output folder, falling back to temporary storage if directory creation fails. Files `index.html` and `report.json` include phase, category, versions, exit code when available, seed, layers, switches, up to 32,000 trailing log characters and available intermediate filenames. Project data stays local. A separate allowlist builds the public summary. An uncatchable GUI termination, power loss or disk write error may prevent report creation.
+
+<a id="dc"></a>
+## DC · № 36, 35
+
+```sh
+python3 -B src/dc.py board.kicad_pcb options.json new-directory
+```
+
+```json
+{"net":"+3V3","source":"L2.2","volts":3.3,"loads":{"U2.8":0.1},
+ "return_path":false,"temp_c":20,"wall_um":20,"step_mm":0.05,
+ "copper_um":{"F.Cu":35,"In1.Cu":35,"In2.Cu":35,"B.Cu":35},"compare":true}
+```
+
+**RU.** Требуются KiCad pcbnew, PyQt6, NumPy и для более 256 неизвестных SciPy или libumfpack. Выходной каталог должен быть новым. В GUI он находится в папке результатов под `dc-…/report/`. Входные параметры CLI задаются в В, **А**, °C, мкм и мм. Ключи нагрузок и источник имеют вид «позиция.номер». Один источник постоянного напряжения, одна цепь и положительные токи. Необязательные параметры — `sha256` для сверки платы, `copper_um` для замены толщин без изменения глубины слоёв, `return_path` для обратного тока (по умолчанию выключен), `compare` для сравнения с двойным шагом (включено). HTML содержит встроенные карты. В dc.json записаны входные данные, стек, напряжения, потери, токи участков со знаком от start к end и параметры карт.
+
+На слоях без заливок сопротивление считается по осевой длине и сечению. Узлы — концы, ответвления на оси прямых и контакты. Сложные пересечения, наложения и боковые касания без общего узла могут дать неверную топологию. Проверьте DRC. Дуги отображаются хордами. Площадки идеальны, металлизация моделируется между центрами слоёв. На слое с заливкой после перезаполнения копии вся медь цепи образует общую сетку квадратов с четырьмя соседями. Плотность рассчитана по токам через грани. Лимит поля — 1,8 млн ячеек на слой и 1,6 млн узлов при добавлении сетки. Мелкие зазоры и перемычки могут исчезнуть. Сравните несколько шагов, особенно при изменении ΔV более 5%. Это индикатор чувствительности, без гарантии точности локальных пиков. Температура задана, саморазогрев, сопротивление компонентов и внешние соединения исключены.
+
+**EN.** Requires KiCad pcbnew, PyQt6, NumPy and either SciPy or libumfpack above 256 unknowns. Use a fresh directory. GUI outputs are in `dc-…/report/`. CLI units are V, **A**, °C, µm and mm. Use reference.pin keys for one fixed source and positive loads on one net. Optional fields are `sha256` for board verification, `copper_um` for overrides at fixed layer depths, `return_path` for reverse flow (default false) and `compare` for double-pitch comparison (default true). HTML embeds maps. dc.json includes inputs, stack, voltages, losses, segment currents signed from start to end and map metadata.
+
+Outside pour layers, resistance uses centerline length and cross-section. Junctions use endpoints, straight centerline taps and contacts. Crossings, overlaps and side contacts without shared nodes may produce incorrect topology. Check DRC. Arcs display as chords. Pads are ideal contacts and plated barrels link layer centers. After refilling a snapshot, all same-net copper on each pour layer shares a four-neighbor square mesh. Density uses face currents. Limits are 1.8 million raster cells per layer and 1.6 million nodes when adding sheets. Small gaps and necks can disappear. Compare multiple pitches, especially for ΔV changes above 5%. This sensitivity check cannot bound local peak errors. Temperature is fixed. Self-heating, components and external connections are excluded.
+
+ρ(T) = 1.7241 × 10⁻⁵ [1 + 0.00393 (T − 20)] Ω·mm · [NBS Circular 31](https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular31.pdf#page=63) · [SuiteSparse UMFPACK API](https://raw.githubusercontent.com/DrTimothyAldenDavis/SuiteSparse/dev/UMFPACK/Include/umfpack.h)

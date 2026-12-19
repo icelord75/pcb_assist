@@ -615,3 +615,20 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 3. Open **HTML report**. Compare errors and warnings. Review moved labels, skipped items and library differences. Skips include protected objects, insufficient room and DRC conflicts.
 4. Use **Copy in KiCad** to inspect readability, label ownership, polarity and logos on both sides. Coordinates refer to the corrected copy. Inspect the plotted layers in Gerber Viewer as well.
 5. Successful checks produce a ZIP under `export/`. Warnings may remain. Confirm questionable items with the vendor. Reopen the original to roll back. Start new attempts from the original to avoid cumulative label movement.
+
+<a id="dc"></a>
+## Падение напряжения и карта тока / Voltage drop and current map
+
+1. Откройте разведённую плату и выберите **Питание → DC**. Анализируется открытый исходник. Чтобы проверить результат трассировки, сначала откройте его как плату.
+2. Выберите цепь и источник, проверьте напряжение и задайте токи нагрузок в **мА**. Ноль исключает нагрузку. Выводы с повторяющимися номерами на этой цепи недоступны. При смене цепи токи сбрасываются.
+3. Проверьте параметры стека. В отсутствие явного стека показан шаблон. Уточните толщины меди и стенки в мкм, температуру и шаг сетки. Нажмите **Рассчитать**.
+4. Выберите слой. Колесо меняет масштаб, перетаскивание сдвигает карту, строка таблицы показывает начало участка. Цвет обозначает плотность тока в А/мм² по логарифмической шкале каждого слоя. Таблица содержит дорожки вне слоёв с заливками и металлизированные отверстия. Для заливок смотрите поле на карте. Все нагрузки есть в HTML и JSON.
+5. Для обратного пути укажите опорный вывод GND, 0 В и включите **Возврат к источнику**. Выберите выводы земли нагрузок и задайте положительные токи. Вычтите полученное повышение потенциала земли из напряжения на выводе питания нагрузки.
+
+1. Open the routed board and choose **Power → DC**. To analyze a routing result, open that result as the source board first.
+2. Select the net and source pin, check voltage and enter load currents in **mA**. Zero disables a load. Duplicate pin numbers on that net are unavailable. Changing nets resets the loads.
+3. Verify the stack or assumed template. Set copper and hole plating in µm, temperature and mesh pitch. Click **Calculate**.
+4. Select a layer, scroll to zoom, drag to pan or select a table row to locate its start. Each layer has its own logarithmic current density scale in A/mm². Rows cover tracks outside sheet layers and plated holes. Use the map for sheet currents. HTML and JSON include all loads.
+5. For ground, select the reference pin at 0 V and enable **Return to reference**. Enter positive return currents at the load ground pins. Subtract local ground rise from the calculated supply pin voltage.
+
+[Модель и ограничения / Model and limits](REFERENCE.md#dc)

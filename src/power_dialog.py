@@ -1,7 +1,7 @@
 """Choose routed nets on the opened source, independent of routing stages."""
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QPushButton,QLabel,
-    QTableWidget,QTableWidgetItem,QAbstractItemView,QDoubleSpinBox,QLineEdit)
+    QTableWidget,QTableWidgetItem,QAbstractItemView,QDoubleSpinBox,QLineEdit,QMessageBox)
 
 
 class PowerDialog(QDialog):
@@ -18,6 +18,20 @@ class PowerDialog(QDialog):
         search=QLineEdit()
         search.setPlaceholderText(t('Поиск по цепи · фильтр сохраняет отметки','Filter nets · hidden checks stay selected'))
         box.addWidget(search)
+        dc=QPushButton(t('DC · падение напряжения и карта тока…','DC · voltage drop and current map…'))
+        dc.setAutoDefault(False)
+        def analyse():
+            from dc_gui import DcDialog
+            item=self.table.item(self.table.currentRow(),0)
+            try:
+                dialog=DcDialog(self,parent,frame,item.text() if item else None)
+            except (OSError,ValueError,KeyError) as exc:
+                QMessageBox.warning(self,'DC',str(exc))
+                return
+            dialog.exec()
+            dialog.deleteLater()
+        dc.clicked.connect(analyse)
+        box.addWidget(dc)
         groups={}
         for trace in frame['traces']:
             if trace[0]:

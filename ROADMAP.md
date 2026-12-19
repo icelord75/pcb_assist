@@ -132,8 +132,8 @@ An independent toggle for every preset. Explain each question in plain language,
 
 | № | Готово / Done | Русский | English | Сложность / Complexity |
 |---:|:---:|---|---|:---:|
-| <a id="item-35"></a>35 | ☐ | Строить тепловую карту токовой нагрузки | Map current loading across the board | 🔴 |
-| <a id="item-36"></a>36 | ☐ | Рассчитывать падение напряжения на дорожках | Calculate voltage drop along tracks | 🟡 |
+| <a id="item-35"></a>35 | ✓ | Строить тепловую карту токовой нагрузки | Map current loading across the board | 🔴 |
+| <a id="item-36"></a>36 | ✓ | Рассчитывать падение напряжения на дорожках | Calculate voltage drop along tracks | 🟡 |
 | <a id="item-37"></a>37 | ✓ | Находить узкие места в цепях питания | Find power distribution bottlenecks | 🟡 |
 | <a id="item-38"></a>38 | ✓ | Проверять пути возвратного тока | Check return current paths | 🔴 |
 | <a id="item-39"></a>39 | ✓ | Находить цифровые дорожки рядом с чувствительными аналоговыми цепями | Flag digital tracks near sensitive analog nets | 🟡 |
