@@ -710,6 +710,9 @@ class Window(QWidget):
         self.language.currentTextChanged.connect(self.switch)
         top.addWidget(self.language)
         self.compare_btn=self.button(top,'Сравнить…','Compare…',self.compare_layouts)
+        self.wizard_context=None
+        self.wizard_pending=False
+        self.wizard_btn=self.button(top,'Мастер','Wizard',self.open_wizard)
         self.open_btn=self.button(top,'＋  Открыть плату','＋  Open board',self.choose)
         main=row(outer)
         main.setSpacing(10)
@@ -1037,6 +1040,7 @@ class Window(QWidget):
         ready=idle and bool(self.base)
         copper=bool(self.base and (self.base['traces'] or self.base['vias']))
         self.open_btn.setEnabled(idle)
+        self.wizard_btn.setEnabled(idle)
         self.compare_btn.setEnabled(ready)
         self.config_btn.setEnabled(ready)
         self.rules_btn.setEnabled(ready and self.layers in (2,4))
@@ -1299,6 +1303,21 @@ class Window(QWidget):
         self.canvas.hot='' if before else self.last_part
         self.canvas.mark=[]
         self.canvas.update()
+
+    def open_wizard(self):
+        if self.proc:
+            return
+        if not self.base:
+            self.choose()
+            self.wizard_pending=bool(self.proc)
+            return
+        from wizard_gui import Wizard
+        try:
+            dialog=Wizard(self)
+            dialog.exec()
+            dialog.deleteLater()
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            QMessageBox.warning(self,'PCB Assist',str(exc))
 
     def choose(self):
         name,_=QFileDialog.getOpenFileName(self,self.t('Открыть плату','Open board'),
@@ -2105,6 +2124,16 @@ class Window(QWidget):
         self.proc=None
         self.stats()
         self.enable()
+
+        if self.wizard_pending:
+            self.wizard_pending=False
+            if self.phase=='ready':
+                QTimer.singleShot(0,self.open_wizard)
+        elif self.wizard_context:
+            from wizard_gui import Result
+            context,self.wizard_context=self.wizard_context,None
+            self.wizard_result=Result(self,context)
+            self.wizard_result.open()
 
     def open_path(self,path):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))

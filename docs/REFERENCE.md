@@ -664,3 +664,25 @@ python3 -B src/silkscreen.py board.kicad_pcb runs/silk-01 rezonit-4-18-adv
 The tool considers visible default stroke-font labels and unfilled lines and arcs on F.Silkscreen and B.Silkscreen. Footprint labels are tried nearest first on a 0.1 mm grid within 1.5 mm. Orientation and side stay fixed. Free board text stays in place. Locked items, filled shapes, circles, polygons, standalone polarity signs and footprints named with logo or polarity are skipped. Arbitrary line art has no reliable semantic tags. Lock critical graphics in KiCad first.
 
 The snapshot stays in `input/`. The edited project and its backup go in `corrected/`. Only approved UUID-based fields are transferred. Reversing the edits must reproduce the original bytes. Independent silk checks in `guard/` and `trial-*/guard/` clear exclusions on temporary copies. Up to five attempts drop conflicting edits. Project and profile checks follow. The root `dfm.html` compares `before/dfm.html` and `after/dfm.html`. The `silk` object in `report.json` records the input checksum, edits, skips, counts and library warnings. A ZIP appears under `export/` only on success. Schematic parity runs when a matching schematic is available.
+
+<a id="wizard"></a>
+## Сценарии мастера / Wizard presets
+
+[Инструкция / Walkthrough](GUI.md#мастер-разводки--routing-wizard)
+
+| Сценарий / Preset | Проверки и ввод / Checks and inputs |
+|---|---|
+| DIY | Геометрия, доступ, контакты и базовые проверки проекта. Слойность платы сохраняется. / Geometry, access, contacts and project checks. Keeps the original layer count. |
+| Силовой / Power | Целевые ширины по цепям, участки уже требуемого и их длина. / Width targets and total length below each target. |
+| Аналоговый / Analog | Чувствительные цепи, цифровые соседи, разрывы опорной земли. Для развязки подтвердите пары в редакторе. / Sensitive nets, digital neighbours and reference gaps. Confirm decoupling pairs in the editor. |
+| Цифровой / Digital | Роли цифровых цепей, параллельные участки и возвратный путь. Проверка импеданса доступна отдельно в редакторе стека. / Digital roles, parallel runs and return paths. Check impedance separately in the stackup editor. |
+| Автомобильный / Automotive | Ширины питания и проверка соседства датчиков с цифровыми линиями. Сверьте разъёмы и механику. / Supply widths and sensor proximity to digital traces. Review ports and mechanical clearances. |
+| Эксперт / Expert | Полный редактор настроек, ширины и роли цепей. / Full settings editor, widths and net roles. |
+
+**RU.** Мастер читает `profile.json`, `grid2.json` для двух слоёв или `grid.json`, `critical.json` и `routing.json` для четырёх. Учитываются ручные правки GUI. Защитные зоны и контакты требуют явного описания. Если файла сетки нет, проверьте параметры движка в редакторе. Подсказки по именам цепей требуют подтверждения через «Роли цепей». Аналоговый и цифровой сценарии используют общую геометрическую проверку. Ширины задаются в мм, например `/VIN=0.5, +3V3=0.3`. Подставьте свои значения из расчёта тока, толщины меди и нагрева. Это контроль ширины, тепловой расчёт не выполняется.
+
+В папке завершённого запуска `wizard.json` хранит выбор, хеши входов, защищённые позиции и сравнение. В `wizard-review.json` находятся результаты независимой проверки закреплённой меди, контактных окон и выбранных инженерных проверок. При выборе завода откройте `wizard-dfm/dfm.html`. Для отката откройте исходную плату. Промежуточные данные после отмены или сбоя не являются готовым проектом.
+
+**EN.** The wizard reads `profile.json`, plus `grid2.json` for two layers or `grid.json`, `critical.json` and `routing.json` for four. It respects manual GUI edits. Define contact windows and keepouts explicitly. If a grid file is absent, review engine defaults in Settings. Verify name-based suggestions in Net roles. Analog and digital presets share geometric screening. Enter targets in mm, for example `/VIN=0.5, +3V3=0.3`. Supply your own widths based on current, copper thickness and temperature rise. The wizard checks geometry and performs no thermal simulation.
+
+A completed run stores selections, input hashes, protected positions and comparison in `wizard.json`. Independent checks of locked copper, contact windows and selected engineering constraints go into `wizard-review.json`. For vendor checks open `wizard-dfm/dfm.html`. Reopen the source board to roll back. Treat cancelled or failed jobs as incomplete.

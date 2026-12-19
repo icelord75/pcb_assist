@@ -1,0 +1,543 @@
+"""Guided setup. The ordinary GUI worker owns the actual routing job."""
+import copy
+import json
+from pathlib import Path
+import re
+import sys
+
+from PyQt6.QtCore import Qt, QProcess, QPointF, QRectF
+from PyQt6.QtGui import QColor, QPen, QBrush, QPainter, QPolygonF
+from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel,
+    QPushButton, QComboBox, QCheckBox, QGraphicsScene, QGraphicsView,
+    QPlainTextEdit, QLineEdit, QGridLayout)
+
+import fabrication
+import wizard
+import grid_rules
+from manual import pose, draft
+
+PRESETS=[
+    ('DIY','DIY','Ручная пайка. Проверить доступ к контактам и нормы завода.',
+     'Hand assembly. Review contact access and process limits.'),
+    ('Силовая электроника','Power electronics','Проверить ширину и сужения. Для нагрева нужны ток, медь и допустимый перегрев.',
+     'Review widths and neckdowns. Heating needs current, copper and temperature rise.'),
+    ('Аналоговая электроника','Analog electronics','Проверить развязку и соседство чувствительных цепей с источниками помех.',
+     'Review decoupling and proximity between sensitive nets and noise sources.'),
+    ('Цифровая электроника','Digital electronics','Проверить тактирование и пары. Для импеданса нужны стек и цель из спецификации.',
+     'Check clocks and pairs. Impedance requires a stackup and specification target.'),
+    ('Автомобильная электроника','Automotive electronics','Проверить питание, датчики и разъёмы. Нужны рабочие токи и размеры кабелей.',
+     'Check power, sensors and ports. Confirm operating currents and cable dimensions.'),
+    ('Эксперт','Expert','Настройки открывают полный редактор. Ручные правила сохраняют приоритет.',
+     'Settings opens the full editor. Manual rules retain priority.')]
+ACTIONS={'place':('Расставить по профилю и развести','Place by profile and route'),
+         'finish':('Дотрассировать','Finish routing'),
+         'reroute':('Переразвести копию','Reroute copy')}
+
+
+def label(layout,text=''):
+    obj=QLabel(text)
+    obj.setTextFormat(Qt.TextFormat.PlainText)
+    obj.setWordWrap(True)
+    layout.addWidget(obj)
+    return obj
+
+
+def button(layout,text,callback):
+    obj=QPushButton(text)
+    obj.setAutoDefault(False)
+    obj.clicked.connect(lambda:callback())
+    layout.addWidget(obj)
+    return obj
+
+
+def read(path):
+    return json.loads(Path(path).read_text()) if path else {}
+
+
+class BoardMap(QGraphicsView):
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        if self.scene():
+            self.fitInView(self.sceneRect(),Qt.AspectRatioMode.KeepAspectRatio)
+
+
+class Wizard(QDialog):
+    def __init__(self,w):
+        super().__init__(w)
+        self.w=w
+        t=self.t=w.t
+        self.setWindowTitle(t('Мастер разводки','Routing wizard')+' · '+w.src.name)
+        self.resize(960,720)
+        self.base=w.base
+        self.baseline=None
+        self.hashes=wizard.verify_inputs(wizard.inputs(w))
+        self.schematic=w.src.with_suffix('.kicad_sch').is_file()
+        main=QVBoxLayout(self)
+        head=QHBoxLayout()
+        main.addLayout(head)
+        _,_,width,height=self.base['bounds']
+        title=label(head,f'{w.src.stem}   ·   {width:.2f} × {height:.2f} mm   ·   {w.layers}L   ·   '+
+                    str(len(self.base['parts']))+t(' деталей',' parts'))
+        title.setStyleSheet('font-size:18px;color:#68e2c7;font-weight:bold')
+        self.begin=QCheckBox(t('Я новичок','Beginner mode'))
+        self.begin.setChecked(True)
+        head.addWidget(self.begin)
+        self.analysis=label(main,t('Проверяю копию в KiCad…','Running KiCad checks on a copy…'))
+        body=QHBoxLayout()
+        main.addLayout(body,1)
+        left=QVBoxLayout()
+        right=QVBoxLayout()
+        body.addLayout(left,3)
+        body.addLayout(right,2)
+        self.preset=QComboBox()
+        for ru,en,*_ in PRESETS:
+            self.preset.addItem(t(ru,en))
+        left.addWidget(self.preset)
+        head.setStretch(0,1)
+        self.tip=label(left)
+        form=QFormLayout()
+        left.addLayout(form)
+        self.action=QComboBox()
+        total=len(w.base['traces'])+len(w.base['vias'])
+        self.outside=wizard.outside_refs(self.base)
+        for key in wizard.tasks(w.layers,total,w.base['locked'],w.place.isEnabled()):
+            if self.outside and key!='place':
+                continue
+            self.action.addItem(t(*ACTIONS[key]),key)
+        form.addRow(t('1  Задача','1  Task'),self.action)
+        self.fixed=QLineEdit()
+        form.addRow(t('2  Фиксация','2  Fix in place'),self.fixed)
+        self.fab=QComboBox()
+        self.fab.addItem(t('Правила проекта','Project rules'))
+        for p in fabrication.profiles():
+            if w.layers in p['layers']:
+                self.fab.addItem(p['vendor']+' · '+p['service'],p)
+        self.fab.setMinimumWidth(200)
+        self.fab.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        form.addRow(t('3  Проверить DFM','3  Check DFM'),self.fab)
+        self.goal=QComboBox()
+        for key,ru,en in [('fast','Быстро · один вариант','Fast · one run'),
+                          ('balanced','Баланс · два варианта','Balanced · two runs'),
+                          ('vias','Меньше переходных · два варианта','Fewest vias · two runs')]:
+            self.goal.addItem(t(ru,en),key)
+        form.addRow(t('4  Цель','4  Goal'),self.goal)
+        self.power=QLineEdit()
+        self.power.setPlaceholderText(t('Цепь=ширина мм, … · из расчёта тока и нагрева','Net=width mm, … · from current and rise calculations'))
+        self.power.setText(', '.join(f'{n}={v}' for n,v in w.power_widths.items()))
+        self.power.textChanged.connect(self.refresh)
+        left.addWidget(self.power)
+        self.signal=QCheckBox(t('Проверить соседство и возврат по предложенным цепям',
+                                'Screen suggested nets for coupling and return paths'))
+        self.signal.setChecked(True)
+        left.addWidget(self.signal)
+        self.nets=label(left)
+        tools=QHBoxLayout()
+        left.addLayout(tools)
+        self.ports=button(tools,t('Механика…','Mechanics…'),lambda:self.edit(w.mechanics))
+        self.caps=button(tools,t('Развязка…','Decoupling…'),lambda:self.edit(w.decouple))
+        self.roles=button(tools,t('Роли цепей…','Net roles…'),self.edit_signals)
+        self.help=label(left)
+        self.help.setStyleSheet('background:#193448;padding:10px;border-radius:7px;color:#bce4fa')
+        self.summary=label(left)
+        left.addStretch()
+        self.map=BoardMap()
+        self.map.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.map.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scene=QGraphicsScene(self)
+        self.map.setScene(self.scene)
+        self.map.setBackgroundBrush(QBrush(QColor('#091720')))
+        self.map.setRenderHint(QPainter.RenderHint.Antialiasing)
+        right.addWidget(self.map,1)
+        label(right,t('Обе стороны сверху · золотой — фиксация, голубой — контакты',
+                      'Both sides from top · gold locks, blue contacts'))
+        self.locks=label(right)
+        self.error=label(main)
+        self.error.setStyleSheet('color:#ffbd85')
+        bar=QHBoxLayout()
+        main.addLayout(bar)
+        button(bar,t('Настройки…','Settings…'),self.configure)
+        button(bar,t('Не знаю','Not sure'),self.defaults)
+        bar.addStretch()
+        button(bar,t('Отмена','Cancel'),self.reject)
+        self.go=button(bar,t('Запустить на копии','Run on copy'),self.run)
+        self.go.setObjectName('primary')
+        self.go.setEnabled(False)
+        self.required=set(w.base.get('protected_refs',[]))|w.profile_locks|set(w.edits)
+        refs=[ref for ref,part in w.base['parts'].items()
+              if re.match(r'^(J|P|H|SW|USB)\d',ref) or 'mountinghole' in part['fp'].lower()]
+        self.recommended=', '.join(sorted(set(refs)-self.required))
+        self.fixed.setText(self.recommended)
+        self.fixed.textChanged.connect(self.refresh)
+        for obj in (self.goal,self.preset,self.fab,self.action):
+            obj.currentIndexChanged.connect(self.refresh)
+        self.begin.toggled.connect(self.refresh)
+        self.check=QProcess(self)
+        self.check.finished.connect(self.checked)
+        self.check.errorOccurred.connect(lambda _:self.error.setText(self.check.errorString()))
+        self.check.start(sys.executable,['-B',wizard.__file__,str(w.src)])
+        self.refresh()
+
+    def checked(self,code,*args):
+        try:
+            if code:
+                raise ValueError(bytes(self.check.readAllStandardError()).decode(errors='replace')[-450:])
+            d=json.loads(bytes(self.check.readAllStandardOutput()))
+            self.baseline=d
+            self.analysis.setText(self.t('До','Before')+f"   ·   DRC {d['errors']}   ·   "+
+                self.t('Обрывы','Opens')+f" {d['opens']}   ·   "+self.t('Предупреждения','Warnings')+
+                f" {d['warnings']}   ·   "+self.t('По схеме','Parity')+' '+
+                (str(d['parity']) if self.schematic else self.t('нет схемы','no schematic')))
+            self.refresh()
+        except (ValueError,KeyError) as exc:
+            self.analysis.setText('DRC · '+str(exc))
+
+    def configure(self):
+        self.w.configure()
+        if self.w.rule_set:
+            self.power.setText(', '.join(f'{n}={v}' for n,v in self.w.power_widths.items()))
+        self.required=set(self.base.get('protected_refs',[]))|self.w.profile_locks|set(self.w.edits)
+        self.refresh()
+
+    def edit(self,fn):
+        fn()
+        self.refresh()
+
+    def edit_signals(self):
+        from signal_dialog import SignalDialog
+        dialog=SignalDialog(self.w,dict(self.base,net_classes=self.classes),self.grid,self.signals)
+        dialog.add.hide()
+        dialog.run.setText(self.t('Применить','Apply'))
+        if dialog.exec():
+            self.w.signal_settings=dialog.values()
+            self.signal.setChecked(True)
+            self.refresh()
+
+    def defaults(self):
+        self.fixed.setText(self.recommended)
+        self.goal.setCurrentIndex(0)
+        self.fab.setCurrentIndex(0)
+        self.action.setCurrentIndex(0)
+        self.begin.setChecked(True)
+        self.refresh()
+
+    def resizeEvent(self,e):
+        super().resizeEvent(e)
+        self.fit()
+
+    def fit(self):
+        bounds=QRectF(*self.base['bounds']).adjusted(-1,-1,1,1)
+        self.scene.setSceneRect(bounds)
+        self.map.fitInView(bounds,Qt.AspectRatioMode.KeepAspectRatio)
+
+    def draw(self,refs):
+        self.scene.clear()
+        data=draft(self.base,self.w.edits)
+        for ring in data['contours']:
+            self.scene.addPolygon(QPolygonF([QPointF(x,y) for x,y in ring]),QPen(QColor('#50c8ae'),.08))
+        for ref,p in data['parts'].items():
+            if ref in self.outside:
+                continue
+            x,y,u,v=p['box']
+            color='#71bafd' if ref in self.contacts else '#ffca72' if ref in refs else '#375865'
+            item=self.scene.addRect(x,y,u-x,v-y,QPen(QColor('#112737'),.06),QBrush(QColor(color)))
+            item.setToolTip(ref+' · '+p['value']+' · '+p['side'])
+        from access import corridor
+        zones=[z[1:] for z in self.w.access.get('zones',[])]
+        for ref,port in self.w.access.get('ports',{}).items():
+            part=data['parts'][ref]
+            zones.append(corridor(part['box'],part['angle'],port))
+        zones.extend(rule['cable'] for rule in self.cfg.get('fixed',{}).values() if 'cable' in rule)
+        for x,y,u,v in zones:
+            self.scene.addRect(x,y,u-x,v-y,QPen(QColor('#ff9566'),.13),QBrush(QColor(255,120,60,56)))
+        self.fit()
+
+    def refresh(self,*args):
+        w,t=self.w,self.t
+        self.go.setEnabled(False)
+        self.error.clear()
+        task=self.action.currentData()
+        placing=task=='place'
+        self.fixed.setEnabled(placing)
+        self.tip.setText(t(*PRESETS[self.preset.currentIndex()][2:]))
+        self.help.setVisible(self.begin.isChecked())
+        self.help.setText(t('1. Начните с текущей расстановки. В режиме переразводки снимается только незакреплённая медь копии.\n'
+            '2. Фиксация сохраняет место и угол. При расстановке введите обозначения через запятую.\n'
+            '3. Завод добавляет проверку результата. Если он неизвестен, оставьте правила проекта.\n'
+            '4. Один запуск быстрее. Два позволяют сравнить качество и требуют схемы.',
+            '1. Keep the current placement first. Rerouting removes unlocked copper from the copy.\n'
+            '2. Locks preserve position and angle. For placement enter comma-separated references.\n'
+            '3. A vendor adds a final check. Keep project rules if undecided.\n'
+            '4. One run is faster. Two compare quality and require a schematic.'))
+        try:
+            self.cfg=w.rule_set['profile'] if w.rule_set else read(w.files['profile'])
+            grid=w.rule_set['grid'] if w.rule_set else read(w.files['grid']) or self.cfg.get('escape',{})
+            if w.layers==2:
+                grid=grid_rules.settings(grid)
+            elif w.base['locked'] and not w.files.get('critical') and not grid.get('partial'):
+                raise ValueError(t('Нужны правила закреплённой меди','Locked copper rules required'))
+            if self.hashes[str(w.src)]!=w.base['sha256']:
+                raise ValueError(t('Переоткройте плату','Reopen board'))
+            self.grid=grid
+            grid_rules.priorities(grid)
+            from settings_editor import check_classes
+            check_classes(grid)
+            import signal_check
+            import power
+            kind=self.preset.currentIndex()
+            self.roles.setVisible(kind in (2,3,4,5))
+            self.roles.setEnabled(False)
+            self.caps.setEnabled(w.decouple_btn.isEnabled())
+            self.ports.setEnabled(w.mechanics_btn.isEnabled())
+            self.power.setVisible(kind in (1,4,5))
+            self.signal.setVisible(kind in (2,3,4,5))
+            names={pad[1] for p in self.base['parts'].values() for pad in p['pads'] if pad[1]}
+            self.widths={}
+            if kind in (1,4,5):
+                for entry in self.power.text().split(','):
+                    if entry.strip():
+                        net,sep,value=entry.strip().rpartition('=')
+                        if not sep or net not in names:
+                            raise ValueError(t('Проверьте имя цепи','Check net name')+' · '+entry)
+                        self.widths[net]=float(value)
+                power.validate(self.widths)
+            classes={n:self.base.get('net_classes',{}).get(n,'') for n in names}
+            self.classes=classes
+            self.signals=w.signal_settings or signal_check.suggest(classes,grid)
+            signal_check.validate(self.signals)
+            self.roles.setEnabled(True)
+            shown=', '.join(self.signals.get('analog',[])+self.signals.get('digital',[]))
+            self.nets.setVisible(kind in (2,3,4,5))
+            self.nets.setText(shown[:90]+('…' if len(shown)>90 else '') if shown else t('Цепи не определены','No nets identified'))
+            self.nets.setToolTip(shown)
+            self.contacts=set(grid.get('contact_refs',[]))
+            if self.contacts-set(self.base.get('contact_windows',{})):
+                raise ValueError(t('Нет контактных окон для ','No contact windows for ')+', '.join(sorted(self.contacts)))
+            self.extra=set(self.fixed.text().replace(',',' ').split())-self.required if placing else set()
+            refs=self.extra|self.required|self.contacts
+            self.draw(refs)
+            self.locks.setText(t('Защита','Protected')+' · '+(', '.join(sorted(refs)) or '—')+
+                       '\n'+t('Закреплено элементов меди','Locked copper items')+f" · {w.base['locked']}")
+            self.race=wizard.race_settings(self.goal.currentData(),w.seed.value(),self.schematic)
+            files=', '.join(Path(v).name for v in w.files.values() if v)
+            use_probe=placing and (bool(self.contacts) or bool(self.base['locked']) or w.adaptive.isChecked())
+            stages=[t('Сглаживание','Smoothing')]
+            if placing:
+                stages.insert(0,t('Пробная расстановка','Trial placement') if use_probe else t('Расстановка','Placement'))
+            if w.layers==2 and self.schematic:
+                stages.append(t('Автообход','Auto-detour'))
+            if self.fab.currentData():
+                stages.append('DFM')
+            self.summary.setText((files or t('Базовые правила сетки','Default grid rules'))+
+                '\nEdge.Cuts · '+w.base['edges']['status']+'   ·   Seed '+(self.race['seeds'] if self.race else str(w.seed.value()))+
+                '\n'+' · '.join(stages))
+            if refs-w.base['parts'].keys():
+                raise ValueError('REF · '+', '.join(sorted(refs-w.base['parts'].keys())))
+            current=draft(self.base,w.edits)['parts']
+            bad=set(wizard.misplaced(current,self.cfg.get('place',{})))
+            self.pinned=set(self.base.get('preplaced',[]))|refs
+            if bad and (not placing or bad & self.pinned):
+                self.error.setText(t('Расстояние, сторона или угол вне профиля. Проверьте фиксацию',
+                                     'Distance, side or angle outside profile. Review locks')+' · '+', '.join(sorted(bad)))
+            if self.outside:
+                self.help.setText('1. '+t('Детали за контуром. Сначала расставим их по профилю.','Parts outside the outline. Place these using the profile first.')+'\n'+self.help.text().split('\n',1)[-1])
+                self.error.setText(t('За контуром, нужна расстановка','Outside board, placement required')+' · '+', '.join(self.outside))
+                missing=set(self.outside)-set(self.cfg.get('place',{}))
+                if missing or refs.intersection(self.outside) or not placing:
+                    raise ValueError(self.error.text()+' · '+t('Проверьте правила и фиксацию','Check placement rules and locks'))
+            if not task or w.zone.isChecked() or (placing and not w.place.isEnabled()):
+                raise ValueError(t('Проверьте слои, локальный режим и блокировки','Review layers, local mode and locks'))
+            if w.base['edges']['status']!='ok' and not (w.repair.isEnabled() and w.repair.isChecked()):
+                raise ValueError('Edge.Cuts')
+            if not self.schematic:
+                self.error.setText(t('Без схемы нет проверки соответствия и автообхода.','No parity or auto-detour without a schematic.'))
+            self.go.setEnabled(self.baseline is not None)
+        except (OSError,ValueError,TypeError,KeyError,AttributeError,IndexError) as exc:
+            self.error.setText(str(exc))
+
+    def run(self):
+        w=self.w
+        self.refresh()
+        if not self.go.isEnabled():
+            return
+        try:
+            wizard.verify_inputs(wizard.inputs(w),self.hashes)
+            if self.hashes[str(w.src)]!=w.base['sha256']:
+                raise ValueError(self.t('Переоткройте плату','Reopen board'))
+            task=self.action.currentData()
+            w.place.setChecked(task=='place')
+            w.rotate.setChecked(True)
+            if task=='place' and self.contacts and w.adaptive.isEnabled():
+                w.adaptive.setChecked(True)
+            w.route.setChecked(True)
+            w.reroute.setChecked(task=='reroute')
+            w.escape.setChecked(task=='place' and w.escape.isEnabled())
+            w.optimize.setChecked(True)
+            w.detour.setChecked(w.layers==2 and self.schematic)
+            w.race=self.race
+            w.enable()
+            if not w.go.isEnabled():
+                raise ValueError(self.t('Запуск заблокирован','Run blocked'))
+            ctx=dict(before={**self.baseline,**wizard.metrics(w.base)},task=task,preset=self.preset.currentIndex(),
+                     goal=self.goal.currentData(),fab=(self.fab.currentData() or {}).get('id'),
+                     widths=self.widths,signals=self.signals if self.signal.isChecked() else None,
+                     inputs=self.hashes,summary=self.summary.text(),tip=self.tip.text())
+            positions=draft(self.base,w.edits)['parts']
+            auto=set(w.access.get('ports',{}))
+            pinned=(self.pinned-auto if task=='place' else set(positions))|self.required|self.extra
+            ctx['protected']={ref:{k:positions[ref][k] for k in ('xy','side','angle')} for ref in pinned}
+            old=w.edits
+            w.edits=copy.deepcopy(old)
+            try:
+                for ref in self.extra|(self.contacts-self.required if task=='place' else set()):
+                    w.edits[ref]=dict(pose(w.base['parts'][ref]),lock=True)
+                w.start()
+            finally:
+                w.edits=old
+            if w.proc:
+                w.wizard_context=ctx
+                self.accept()
+        except (ValueError,OSError) as exc:
+            self.error.setText(str(exc))
+
+    def reject(self):
+        if self.check.state()!=QProcess.ProcessState.NotRunning:
+            self.check.kill()
+            self.check.waitForFinished(2000)
+        super().reject()
+
+
+class Result(QDialog):
+    def __init__(self,w,ctx):
+        super().__init__(w)
+        self.w=w
+        self.ctx=ctx
+        t=self.t=w.t
+        self.setWindowTitle(t('Мастер · результат','Wizard · result'))
+        self.resize(860,615)
+        layout=QVBoxLayout(self)
+        self.title=label(layout,w.status.text())
+        self.title.setStyleSheet('font-size:20px;font-weight:bold;color:#ffce80')
+        self.details=QPlainTextEdit()
+        self.details.setReadOnly(True)
+        layout.addWidget(self.details)
+        self.details.setPlainText(t(*PRESETS[ctx['preset']][:2])+' · '+t(*ACTIONS[ctx['task']])+
+                                  '\n'+ctx['tip']+'\n'+ctx['summary']+'\n')
+        self.bar=QHBoxLayout()
+        layout.addLayout(self.bar)
+        button(self.bar,t('К плате','Back to board'),self.accept)
+        self.process=None
+        if not w.result:
+            if w.standings:
+                for row in w.standings['rows']:
+                    self.details.appendPlainText(f"Seed {row['seed']} · "+', '.join(row.get('reasons',[])+row.get('issues',[])))
+            self.details.appendPlainText(w.log.toPlainText()[-1400:])
+            if w.standings:
+                self.action(t('Варианты','Candidates'),w.show_race)
+            return
+        ctx['result']=str(w.result)
+        ctx['after']={**w.active['drc'],**wizard.metrics(w.active)}
+        ctx['issues']=w.active['issues']
+        matrix=QGridLayout()
+        layout.insertLayout(1,matrix)
+        def cell(row,col,text,color):
+            value=QLabel(str(text) if text is not None else '—')
+            value.setStyleSheet('font-weight:600;padding:3px 12px;background:#192c3d;color:'+color)
+            if col:
+                value.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            matrix.addWidget(value,row,col)
+        for col,text in enumerate((t('Показатель','Metric'),t('До','Before'),t('После','After'))):
+            cell(0,col,text,'#99bcdc')
+        for i,(key,ru,en) in enumerate([('opens','Обрывы','Opens'),('errors','Ошибки DRC','DRC errors'),
+                          ('warnings','Предупреждения','Warnings'),('parity','По схеме','Parity'),
+                          ('length','Длина, мм','Length, mm'),('vias','Переходные','Vias'),('bends','Изгибы','Bends')],1):
+            a=ctx['before'].get(key)
+            b=ctx['after'].get(key) if a is not None else None
+            cell(i,0,t(ru,en),'#dbeafe')
+            cell(i,1,a,'#b7cfdf')
+            color='#dbeafe' if i>4 or b is None else '#ffca72' if b else '#68e2c7'
+            cell(i,2,b,color)
+        self.details.appendPlainText(str(w.result))
+        self.hits=QComboBox()
+        self.hits.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.hits.hide()
+        layout.insertWidget(3,self.hits)
+        self.title.setText(t('Проверяю защиту и профиль…','Verifying protection and preset…'))
+        try:
+            (w.root/'wizard.json').write_text(json.dumps(ctx,ensure_ascii=False,indent=2))
+        except OSError as exc:
+            self.title.setText(str(exc))
+            return
+        self.process=QProcess(self)
+        self.process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.process.finished.connect(self.finished)
+        self.process.errorOccurred.connect(lambda _:self.title.setText(self.process.errorString()))
+        self.bar.itemAt(0).widget().setEnabled(False)
+        self.process.errorOccurred.connect(lambda _:self.bar.itemAt(0).widget().setEnabled(True))
+        self.process.start(sys.executable,['-B',wizard.__file__,'--review',str(w.root)])
+
+    def action(self,text,callback):
+        def open_action():
+            self.accept()
+            callback()
+        button(self.bar,text,open_action)
+
+    def reject(self):
+        if not self.process or self.process.state()==QProcess.ProcessState.NotRunning:
+            super().reject()
+
+    def finished(self,code,*args):
+        w,t=self.w,self.t
+        self.bar.itemAt(0).widget().setEnabled(True)
+        add=self.details.appendPlainText
+        review=w.phase!='done' or self.ctx['before']['parity'] is None or bool(self.ctx['after']['warnings'])
+        if self.ctx['before']['parity'] is None:
+            add(t('Схема не проверена','Schematic not checked'))
+        try:
+            if code:
+                raise ValueError(bytes(self.process.readAllStandardOutput()).decode(errors='replace')[-550:])
+            info=read(w.root/'wizard-review.json')
+            if 'signals' in info or 'power' in info:
+                w.read_findings({**w.active,**info})
+            add(t('Защита проверена · медь / окна','Protection verified · copper / windows')+
+                f"   {info['locked']} / {info['contacts']}")
+            if 'power' in info:
+                if not info['power']:
+                    review=True
+                    add(t('Нет целевых ширин. Токи и нагрев не проверены.','No target widths. Current and heating unchecked.'))
+                for name,row in info['power'].items():
+                    add(name+' · '+t('уже цели, мм','below target, mm')+f" {row['below']}")
+                    review |= bool(row['below'] or not row['total'])
+            if self.ctx['preset'] in (2,3,4,5) and 'signals' not in info:
+                review=True
+                add(t('Проверка сигналов выключена','Signal check disabled'))
+            if 'signals' in info:
+                s=info['signals']
+                add(t('Соседство / параллельные участки / разрывы опоры','Proximity / parallel runs / reference gaps')+
+                    f"   {len(s['near'])} / {len(s['parallel'])} / {len(s['gaps'])}")
+                if s['missing'] or s['unreferenced'] or not s['comparable']:
+                    review=True
+                    add(t('Проверка сигналов неполная','Partial signal screening'))
+                review |= bool(s['near'] or s['parallel'] or s['gaps'] or s['unreferenced'] or not s['comparable'])
+                for layer,mm in s['unreferenced'].items():
+                    add(layer+t(' · без соседней земли',' · no adjacent ground')+f' {mm:.2f} mm')
+            if 'dfm' in info:
+                d=info['dfm']
+                add(f"DFM · {self.ctx['fab']} · "+t('ошибки / предупреждения','errors / warnings')+
+                    f" {d['errors']} / {d['warnings']}")
+                review |= bool(d['errors'] or d['warnings'] or not d['complete'])
+                self.action('DFM',lambda:w.open_path(w.root/'wizard-dfm/dfm.html'))
+            self.title.setText(t('Проверьте замечания','Review findings') if review else t('Трассировка проверена','Routing verified'))
+            if not review:
+                self.title.setStyleSheet('font-size:20px;color:#68e2c7')
+            self.action('KiCad',w.open_pcb)
+            self.action(t('Производство','Fabrication'),w.export_fab)
+            self.action(t('Пайка','Assembly'),w.export_solder)
+        except (OSError,ValueError,KeyError) as exc:
+            self.title.setText(t('Проверка не завершена','Checks incomplete'))
+            add(str(exc))
+        for i,points in enumerate(w.findings):
+            if points and i>=len(w.rejects) and not w.issues.item(i).text().startswith(('＋ ','● ')):
+                self.hits.addItem(w.issues.item(i).text(),i)
+        if self.hits.count():
+            self.hits.show()
+            self.action(t('К замечанию','Locate'),lambda:w.locate(self.hits.currentData()))

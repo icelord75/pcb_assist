@@ -11,6 +11,34 @@ python3 -B gui.py "/путь к проекту/board.kicad_pcb"
 
 Проверено с Linux, PyQt6 6.10, KiCad 10, Python с pcbnew, kicad-cli и g++ с C++17. Нужна версия PyQt6 с QProcess.UnixProcessFlag.CreateNewSession. Выбор RU/EN вверху сохраняется в настройках Qt. Системные диалоги, исходные сообщения инструментов, имена цепей и существующие HTML-отчёты сохраняют собственный язык.
 
+## Мастер разводки / Routing wizard
+
+### Как попробовать
+
+Запустите `python3 -B gui.py examples/contours/divider.kicad_pcb`. После загрузки нажмите **Мастер**. Для своего проекта сначала нажмите **Открыть плату**. Оставьте рядом с платой файлы проекта, схему и [правила](REFERENCE.md#wizard). Дождитесь исходного DRC. Число обрывов перед трассировкой обычно больше нуля.
+
+Выберите сценарий. **Я новичок** показывает подсказки без изменения ответов. **Не знаю** восстанавливает рекомендуемую задачу и фиксацию, выбирает один запуск и правила проекта. Проверьте, что в списке фиксации остались нужные разъёмы.
+
+1. **Задача.** Если компоненты вынесены за габариты, мастер предложит расстановку по профилю. Убедитесь, что для них есть правила. Компоненты внутри контура сохраняют положение. При переразводке копии движок снимает незакреплённые дорожки и переходные. Завершение частичной разводки с сохранением существующей меди доступно для поддерживаемой закреплённой меди Grid 4.
+2. **Фиксация.** Введите обозначения через запятую. Проверьте карту с видом сверху. Золотистым выделены выбранные и защищённые детали, голубым — детали с контактными окнами. Наведите указатель на деталь, чтобы узнать обозначение и сторону. В «Механике» задайте зоны для кабелей. Защита KiCad, профиля и ранее установленные блокировки сохраняются.
+3. **Производство.** Оставьте правила проекта или выберите технологию подходящей слойности для дополнительного DFM результата. Сверьте ширины и зазоры в «Настройках». Выбор завода сам по себе не меняет правила трассировки.
+4. **Цель.** «Быстро» запускает обычный поиск с последовательными повторами при исчерпании проходов. «Баланс» и «Меньше переходных» сравнивают два seed на одной расстановке. Для выбора победителя нужна схема.
+
+Нажмите **Запустить на копии**. Наблюдайте за трассировкой в главном окне. **Остановить** завершает весь запуск. В итоге сравните обрывы, DRC, схему, длину, переходные и изгибы. Выберите замечание и нажмите **К замечанию**. Если ни один вариант не прошёл, изучите **Варианты**. Проверьте инженерные ограничения даже при нуле обрывов. Производство и экспорт для пайки запускаются отдельно.
+
+### Try the wizard
+
+Run `python3 -B gui.py examples/contours/divider.kicad_pcb`. After loading, click **Wizard**. For your own project, use **Open board** first. Keep the project, schematic and [rule files](REFERENCE.md#wizard) alongside the PCB. Wait for baseline DRC. Unrouted inputs normally have opens.
+
+Choose a preset. **Beginner mode** toggles hints without changing answers. **Not sure** restores the suggested task and locks, a single run and project rules. Review the connector list afterwards.
+
+1. **Task.** Parts parked outside the board bounds need placement rules. Parts inside the outline stay in place. Rerouting removes unlocked tracks and vias from the copy. Finishing a partial layout while preserving existing copper requires supported locked Grid 4 copper.
+2. **Fix in place.** Enter comma-separated references. Review both sides from above. Gold marks selected or protected parts, blue marks parts with contact windows. Hover for reference and side. Use Mechanics for cable clearances. KiCad, profile and existing manual locks are retained.
+3. **Check DFM.** Use project settings or select a process matching the layer count for a final manufacturing check. Review widths and clearances in Settings. Selecting a process leaves the routing rules intact.
+4. **Goal.** Fast uses the ordinary search with sequential retries on pass exhaustion. Balanced and Fewest vias compare two seeds on one placement. A schematic is required to select a winner.
+
+Click **Run on copy**. Follow progress in the main window. **Stop** cancels the entire job. Compare opens, DRC, schematic parity, length, vias and bends. Select a finding and click **Locate**. If no candidate qualifies, inspect **Candidates**. Review engineering limitations even with zero opens. Fabrication and assembly export remain separate actions.
+
 ## Первый запуск
 
 1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/PCB-Assist/runs.

@@ -48,7 +48,7 @@
 | <a id="item-8"></a>8 | ☐ | Очищать временные файлы из интерфейса | Clean up temporary files from the GUI | 🟢 |
 | <a id="item-9"></a>9 | ☐ | Переключать светлую и тёмную темы | Switch between light and dark themes | 🟢 |
 | <a id="item-10"></a>10 | ✓ | Добавить в GUI защиту контактных окон и автоматический обход препятствий из CLI | Bring contact window protection and automatic detours from the CLI to the GUI | 🟡 |
-| <a id="item-66"></a>66 | ☐ | Мастер разводки от открытия платы до проверенной копии | Guided routing wizard from board selection to a verified copy | 🔴 |
+| <a id="item-66"></a>66 | ✓ | Мастер разводки от открытия платы до проверенной копии | Guided routing wizard from board selection to a verified copy | 🔴 |
 
 ### № 66 · Мастер разводки / Routing wizard
 
