@@ -703,3 +703,19 @@ In both routers check `route/routing-rules.json` for actual widths, clearances, 
 5. Select a completed run and click **Clean up…**. Review the size and file list under details. Confirm moving the files to the desktop trash or cancel. Only known temporary files are eligible. Active, paused, stopped and failed runs are protected.
 
 Pause applies to full routing. Placement, area routing, optimization and DRC cannot be suspended mid-operation. Changing the engine or input may prevent resumption. Keep the run folder and use the original application version in that case. Snapshots containing symbolic links may fail integrity checks.
+
+## Именованные профили / Named profiles
+
+**RU.** Откройте плату и нажмите **Настройки…**. Над четырьмя вкладками выберите режим сохранения и нажмите **Сохранить профиль…**. Введите имя файла. По умолчанию помощник предлагает папку `~/PCB-Assist/profiles/`. Если имя занято, выберите новое.
+
+- **Профиль этой платы** сохраняет действующие настройки расстановки, трассировки, классов цепей и проверки выходов. Подходит для побайтно идентичной копии платы, даже с другим именем. После пересохранения в KiCad файл может измениться. Перед редактированием платы сохраните также шаблон, если хотите перенести параметры в следующую ревизию.
+- **Шаблон для плат с тем же числом слоёв** переносит шаг и зазор расстановки, проверку сверловки под SMD, размеры дорожек, переходных и зазоров. Grid 2 также переносит число проходов. Grid 4 переносит зазоры для силовых и цифровых цепей. Лимит переходных, привязки, цепи, приоритеты, начало сетки, смещения площадок, контактные окна и режим проверки выходов остаются от принимающей платы.
+
+Нажмите **Загрузить профиль…** и выберите файл. Режим определяется по содержимому. Проверьте старые и новые значения, затем нажмите **Загрузить**. Изменения попадают в редактор. **Применить** активирует их для текущего сеанса. **Сбросить изменения** возвращает состояние при открытии редактора. **Отмена** закрывает редактор без применения. Настройки соревнования, seed, ручные перемещения и отдельные файлы защищённой меди не входят в профиль. Для экспорта раздельных файлов под CLI по-прежнему доступно **Сохранить как…**.
+
+**EN.** Open a board and click **Settings…**. Select the save mode above the four tabs and click **Save profile…**. Enter a file name. The default directory is `~/PCB-Assist/profiles/`. Choose a new name if the file exists.
+
+- **This board only** saves active placement, routing, net class and pad escape settings. It accepts a byte-identical board copy even if renamed. Re-saving in KiCad may change the file. Save a template before editing the board if you intend to reuse settings on the next revision.
+- **Template for the same layer count** transfers placement pitch and gap, SMD drill overlap checks, track and via dimensions and clearances. Grid 2 includes pass count. Grid 4 includes power and digital clearances. The receiving board retains its via limit, component associations, nets, priorities, grid origin, pad offsets, contact windows and pad escape mode.
+
+Click **Load profile…**, choose a file, review the changes and click **Load**. The file determines the mode. **Apply** activates the settings for this session. **Reset changes** restores the editor's opening state. **Cancel** exits without applying. Race options, search seed, manual moves and external frozen copper files are outside these four tabs. **Save as…** still exports separate CLI files.

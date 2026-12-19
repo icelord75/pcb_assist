@@ -830,3 +830,21 @@ python3 -B src/finish.py examples/divider/divider.kicad_pcb runs/divider-finish
 **EN.** A run-level `pause.request` requests suspension after a conflicting pass. Each router writes `route/state.dat` and `route/state.json`, relative to `trials/<seed>/` in a race. State includes the next pass, net order, paths and painted cells, historical costs, random generator and Grid 2 retry counters. Exit code 75 plus a published `paused.json` indicates a saved run. The `live.paths` file is only a preview.
 
 A new run points to its predecessor via `continue.json`. Validation covers the snapshot, settings, state, engine input and executable digests. Occupancy is rebuilt from painted cells. Cleanup only considers `live.paths`, `router`, `input`, `paths`, `paths.raw` and `paths.rejected` at known locations within a completed run. The file list and metadata are checked again before invoking `gio trash`.
+
+## Профили редактора / Editor profiles
+
+`*.pcbprofile.json` · `format = pcb-assist.settings/1`
+
+| Поле / Field | Назначение | Purpose |
+|---|---|---|
+| `name` | Имя из названия файла при сохранении | Name derived from the file name at save time |
+| `layers` | 2 или 4, совпадает с открытой платой | 2 or 4, must match the open board |
+| `kind` | `board` для точной копии или `template` для переноса | Exact copy (`board`) or portable settings (`template`) |
+| `sha256` | Только `board`. Отпечаток файла платы при открытии | Board only. Digest of the PCB file when opened |
+| `mode` | Только `board`. Проверка выходов выключена (0), связана с трассировкой (1) или отдельная (2) | Board only. Pad escape off (0), linked (1) or custom (2) |
+| `profile` | Параметры расстановки. В шаблоне только `step`, `gap`, `no_smd_drill` | Placement settings. Templates only carry `step`, `gap`, `no_smd_drill` |
+| `grid` | Правила сетки. В шаблоне только размеры и число проходов для Grid 2 | Routing rules. Templates carry dimensions plus pass count for Grid 2 only |
+
+Шаблон записывает также значения по умолчанию для переносимых полей. Минимальные размеры проекта KiCad проверяются при запуске. Файлы профиля открываются в редакторе через **Загрузить профиль…**.
+
+Templates include defaults for portable fields. KiCad project minima are enforced at run time. Open these files via **Load profile…** in the settings editor.

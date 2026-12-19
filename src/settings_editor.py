@@ -435,6 +435,7 @@ class Settings(QDialog):
     def __init__(self,parent,data,profile,grid,enabled,lang,linked=False):
         super().__init__(parent)
         self.data=data
+        self.lang=lang
         self.t=t=lambda ru,en: ru if lang=='RU' else en
         self.layers=data['layers']
         if not isinstance(profile,dict) or not isinstance(grid,dict):
@@ -451,6 +452,18 @@ class Settings(QDialog):
         self.layout_box=QVBoxLayout(self)
         self.layout_box.addWidget(note(t('Изменения применяются к копии запуска. Исходные файлы сохраняются.',
                                          'Changes apply to run copies. Source files stay intact.')))
+        import presets
+        self.preset_kind=QComboBox()
+        self.preset_kind.addItem(t('Профиль этой платы','This board only'),'board')
+        self.preset_kind.addItem(t('Шаблон для плат с тем же числом слоёв','Template for the same layer count'),'template')
+        self.preset_kind.setToolTip(t('Профиль хранит настройки четырёх вкладок для этой версии платы. Шаблон переносит общие размеры и параметры без привязок.',
+                                        'A profile saves four tabs for this board revision. A template transfers general dimensions and settings without board-specific assignments.'))
+        self.preset_note=note('')
+        self.preset_note.setTextFormat(Qt.TextFormat.PlainText)
+        self.layout_box.addWidget(horizontal(self.preset_kind,
+            button(t('Сохранить профиль…','Save profile…'),lambda:presets.choose(self,True)),
+            button(t('Загрузить профиль…','Load profile…'),lambda:presets.choose(self,False))))
+        self.layout_box.addWidget(self.preset_note)
         self.tabs=QTabWidget()
         self.layout_box.addWidget(self.tabs)
         self.build()
@@ -460,10 +473,18 @@ class Settings(QDialog):
                                              button(t('Сохранить как…','Save as…'),self.export),
                                              button(t('Отмена','Cancel'),self.reject),accept))
 
-    def build(self):
+    def stage(self,candidate):
+        profile,grid,mode=candidate
+        self.build(candidate=(profile,grid,bool(mode)),linked=mode==1)
+
+    def build(self,*,candidate=None,linked=None):
+        if candidate is None:
+            self.preset_note.clear()
+            candidate=self.original
+            linked=self.linked
         t=self.t
         data=self.data
-        profile,grid,enabled=deepcopy(self.original)
+        profile,grid,enabled=deepcopy(candidate)
         index=self.tabs.currentIndex()
         while self.tabs.count():
             old=self.tabs.widget(0)
@@ -502,7 +523,7 @@ class Settings(QDialog):
         inner=scroll(self.custom)
         layout.addWidget(inner)
         self.mode.currentIndexChanged.connect(lambda i:inner.setVisible(i==2))
-        self.mode.setCurrentIndex((2 if 'escape' in profile and not self.linked else 1) if enabled else 0)
+        self.mode.setCurrentIndex((2 if 'escape' in profile and not linked else 1) if enabled else 0)
         inner.setVisible(self.mode.currentIndex()==2)
         self.tabs.addTab(pane,t('Проверка выходов','Pad escape'))
         self.tabs.setCurrentIndex(max(0,index))

@@ -64,7 +64,7 @@
 | <a id="item-4"></a>4 | ✓ | Рисовать запрещённые области на плате | Draw keepout areas on the board | 🟡 |
 | <a id="item-5"></a>5 | ✓ | Подсвечивать цепь по щелчку на дорожке или площадке | Click a track or pad to highlight its net | 🟢 |
 | <a id="item-6"></a>6 | ✓ | Показывать историю проектов и последних запусков | Show project history and recent runs | 🟢 |
-| <a id="item-7"></a>7 | ☐ | Сохранять и загружать профили настроек | Save and load settings profiles | 🟢 |
+| <a id="item-7"></a>7 | ✓ | Сохранять и загружать профили настроек | Save and load settings profiles | 🟢 |
 | <a id="item-8"></a>8 | ✓ | Очищать временные файлы из интерфейса | Clean up temporary files from the GUI | 🟢 |
 | <a id="item-9"></a>9 | ☐ | Переключать светлую и тёмную темы | Switch between light and dark themes | 🟢 |
 | <a id="item-10"></a>10 | ✓ | Добавить в GUI защиту контактных окон и автоматический обход препятствий из CLI | Bring contact window protection and automatic detours from the CLI to the GUI | 🟡 |
