@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import sys
 
 import pcbnew as k
-from assist import snapshot, view
+from assist import snapshot, view, display_refs
 from grid_rules import escape_rules
 from outline_repair import inspect_edges, corrected_copy
 
@@ -91,8 +91,8 @@ def preview(src):
                 except ValueError:
                     continue  # The worker rejects unsupported windows when selected.
         from board_outline import owns_edges
-        data['protected_refs']=[f.GetReference() for f in b.GetFootprints()
-                                if f.IsLocked() or owns_edges(f)]
+        data['protected_refs']=[ref for ref,f in display_refs(b)
+                                if ref!=f.GetReference() or f.IsLocked() or owns_edges(f)]
         data['ground_planes']=sum(not z.GetIsRuleArea() and z.IsOnLayer(k.In1_Cu)
                                    and z.GetNetname()=='GND' for z in b.Zones())
         data['sha256']=hashlib.sha256(copy.read_bytes()).hexdigest()
@@ -131,7 +131,7 @@ def apply_manual(root, pcb, board, cfg, edits):
     from board_outline import Outline, owns_edges
     from place import box, overlap, position, xy
     from reroute4 import locked_signature, verify_locks
-    fps = {f.GetReference(): f for f in board.GetFootprints()}
+    fps = dict(display_refs(board))
     if len(fps) != len(board.GetFootprints()):
         raise ValueError('Duplicate footprint references')
     locks = locked_signature(board)
@@ -139,7 +139,7 @@ def apply_manual(root, pcb, board, cfg, edits):
     moved = set()
     for ref, edit in edits.items():
         fp = fps.get(ref)
-        if not fp or ref in fixed or fp.IsLocked() or owns_edges(fp):
+        if not fp or ref!=fp.GetReference() or ref in fixed or fp.IsLocked() or owns_edges(fp):
             raise ValueError(f'{ref}: protected or missing footprint')
         x, y = edit['xy']
         turns = edit['turns']

@@ -163,6 +163,7 @@ void output(string file){
         out<<"\n";
     }
 }
+#include "live.h"
 int run(int argc,char**argv){
     if(argc!=9||!(cin>>leftEdge>>rightEdge>>topEdge>>bottomEdge))return 3;
     widthUm=stoi(argv[3]);radius=widthUm/2000.;
@@ -266,12 +267,14 @@ int run(int argc,char**argv){
         }
     mt19937 rng(stoul(argv[2]));
     int best=INT_MAX,stalled=0,remaining=INT_MAX;
+    LiveFrame live(trialMode);
     for(int pass=0;pass<passLimit;pass++){
         penalty=min(500,10+pass*4);
         // In tight contact rows a pair can keep swapping a single crossing.
         // A short low-cost pass lets it displace a neighbouring clean route.
         if(retry && remaining<=6 && stalled>=12 && stalled%12==0)
             penalty=70;
+        live.begin();
         shuffle(nets.begin(),nets.end(),rng);
         if(any_of(nets.begin(),nets.end(),[](const Net& n){return n.priority!=0;})){
             stable_sort(nets.begin(),nets.end(),[](const Net& a,const Net& b){return a.priority<b.priority;});
@@ -284,14 +287,14 @@ int run(int argc,char**argv){
         }
         for(auto &n:nets){
             if(pass&&n.score==0)continue;
-            paint(n,-1);if(!route(n))return 2;paint(n,1);
+            paint(n,-1);if(!route(n))return 2;paint(n,1);live.progress(pass,n.name);
         }
         int total=0,count=0;
         for(auto &n:nets){
             paint(n,-1);n.score=0;
             for(int p:n.painted)if(grid[p].used){
                 if(!n.score && pass+1==passLimit)conflict("congestion",n.name,p,1);
-                n.score++;grid[p].hist+=p/N==3?280:45;
+                live.hit(p);n.score++;grid[p].hist+=p/N==3?280:45;
                 for(int off:dirs)if(unsigned(p+off)<M)grid[p+off].hist+=p/N==3?45:9;
             }
             total+=n.score;count+=n.score>0;paint(n,1);
@@ -302,12 +305,7 @@ int run(int argc,char**argv){
         cerr<<pass<<" "<<total<<" "<<count;
         if(count<=20)for(auto &n:nets)if(n.score)cerr<<" "<<n.name<<":"<<n.score;
         cerr<<"\n";
-        // A viewer may sample complete passes. Never expose a half-written path file.
-        if(!trialMode)if(const char *dest=getenv("PCB_ASSIST_FRAME")){
-            string tmp=string(dest)+".part";
-            output(tmp);
-            if(rename(tmp.c_str(),dest)!=0)throw runtime_error("Cannot publish live paths");
-        }
+        live.publish(pass,total,"");
         if(!total){if(!trialMode)output(argv[1]);return 0;}
     }
     return 1;

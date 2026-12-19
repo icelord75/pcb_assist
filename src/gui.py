@@ -60,8 +60,19 @@ def read(path):
 def paths_frame(text,origin,via_mm=.45,drill_mm=.20):
     traces,vias=[],[]
     length=0.
+    live=None
     for line in text.splitlines():
         net,w,*coords=line.split()
+        if net=='!live' and w=='frame':
+            step,routed,total=map(int,coords[:3])
+            live=dict(step=step,routed=routed,total=total,net=coords[3] if len(coords)>3 else '',hits=[])
+            continue
+        if net=='!live' and w=='hit':
+            if live is None:
+                raise ValueError('Missing live frame header')
+            x,y,z=map(int,coords)
+            live['hits'].append((origin[0]+x*.05,origin[1]+y*.05,('F.Cu','In2.Cu','B.Cu','via')[z]))
+            continue
         prev=None
         for i in range(0,len(coords),3):
             x,y,z=map(int,coords[i:i+3])
@@ -74,7 +85,10 @@ def paths_frame(text,origin,via_mm=.45,drill_mm=.20):
                     traces.append([net,('F.Cu','In2.Cu','B.Cu')[z],*prev,x,y,int(w)/1000])
                     length+=math.dist(prev,(x,y))
                 prev=x,y
-    return dict(traces=traces,vias=vias,via_sizes=[[via_mm,drill_mm] for _ in vias],length=round(length,2))
+    data=dict(traces=traces,vias=vias,via_sizes=[[via_mm,drill_mm] for _ in vias],length=round(length,2))
+    if live is not None:
+        data['live']=live
+    return data
 
 
 class Chart(QWidget):
@@ -432,6 +446,7 @@ class Board(QWidget):
         query=self.find.upper()
         def matches(name):
             return name==self.exact if self.exact else bool(query and query in name.upper())
+        live=d.get('live') if not self.pair and getattr(self.app,'live_view',None) and self.app.live_view.isChecked() else None
         changed=self.diff is not None
         traces=enumerate(d['traces'])
         if self.exact:
@@ -442,6 +457,8 @@ class Board(QWidget):
             col=QColor(COLORS.get(layer,'#c59aff'))
             if self.app.region and d is self.app.base and index in self.app.region_colors:
                 col=QColor(self.app.region_colors[index])
+            if live and live['net'] and net==live['net']:
+                col=QColor('#7cffee')
             if changed:
                 col=QColor('#466469')
             if query or self.exact:
@@ -590,6 +607,13 @@ class Board(QWidget):
             p.drawRect(box)
             for corner in (box.topLeft(),box.topRight(),box.bottomLeft(),box.bottomRight()):
                 p.fillRect(QRectF(corner.x()-3/s,corner.y()-3/s,6/s,6/s),QColor('#e9fff9'))
+        if live and live['hits']:
+            p.setPen(QPen(QColor('#ff5362'),1.2/s))
+            p.setBrush(QColor(255,42,68,120))
+            radius=max(.06,3.5/s)
+            for x,y,layer in live['hits']:
+                if self.layer in ('*',layer) or layer=='via':
+                    p.drawEllipse(QPointF(x,y),radius,radius)
         p.resetTransform()
         p.setFont(QFont('DejaVu Sans',8,QFont.Weight.Bold))
         drawn=[]
@@ -750,6 +774,9 @@ class Window(QWidget):
         self.escape=self.checkbox(left,'Проверка выходов','Pad escape check')
         self.adaptive=self.checkbox(left,'Пробная трассировка','Trial routing')
         self.route=self.checkbox(left,'Трассировка','Routing')
+        self.live_view=self.checkbox(left,'Живая трассировка','Live routing')
+        self.live_view.setChecked(True)
+        self.live_view.toggled.connect(self.live_changed)
         area_row=row(left)
         self.zone=self.checkbox(area_row,'В рамке','In selection')
         self.clear_zone=self.button(area_row,'Сброс','Clear',self.clear_region)
@@ -892,6 +919,8 @@ class Window(QWidget):
 
     def switch(self,lang):
         self.lang=lang
+        self.live_view.setToolTip(self.t('Бирюзовый — последняя цепь, красный — конфликты завершённого прохода. Отключение останавливает только показ.',
+                                          'Cyan marks the latest net, red marks conflicts after a pass. Turning this off only pauses the preview.'))
         if self.settings.value('lang')!=lang:
             self.settings.setValue('lang',lang)
         for w,ru,en in self.labels:
@@ -976,6 +1005,15 @@ class Window(QWidget):
         elif self.phase=='place':
             head=str(self.moved)+'  '+self.last_part
             detail=self.t('Установлено · деталь','Placed · component')
+        elif a.get('live') and self.phase=='route' and self.live_view.isChecked():
+            frame=a['live']
+            head=f"{frame['step']} / {self.grid_limit}"
+            if frame['total']<0:
+                detail=self.t('Цепей за проход','Nets this pass')+f" · {frame['routed']} · {frame['net']}"
+            else:
+                detail=self.t('Конфликты','Conflict points')+f" · {frame['total']}"
+                if len(frame['hits'])<frame['total']:
+                    detail+=self.t(' · показано ',' · shown ')+str(len(frame['hits']))
         elif self.passes:
             head=f'{len(self.passes)} / {self.grid_limit}'
             detail=self.t('Пробная медь','Draft copper')+f' · {self.attempt} · Seed {self.seed.value()}'
@@ -987,6 +1025,7 @@ class Window(QWidget):
         if self.standings and self.result:
             detail=f"★ Seed {self.standings['winner']} · "+self.t('Победитель','Winner')
         self.summary.setText(head)
+        self.stage.setToolTip(detail)
         self.stage.setText(detail)
         self.pass_note.setText((f'{self.passes[-1][0]} '+self.t('точек','points')+
                                f'  ·  {self.passes[-1][1]} '+self.t('цепей','nets')) if self.passes else '—')
@@ -1885,6 +1924,7 @@ class Window(QWidget):
                     self.frame=None
                     self.chart.values=[]
                     self.chart.update()
+                    self.active.pop("live",None)
                     self.active.update(self.initial_copper)
                     self.canvas.update()
                 self.log.appendPlainText(self.t('Попытка ','Attempt ')+self.attempt+f" · Seed {event['seed']}")
@@ -2038,6 +2078,12 @@ class Window(QWidget):
             self.chart.values=[r[0] for r in rows]
             self.chart.update()
 
+    def live_changed(self,enabled):
+        if enabled:
+            self.frame=None
+        self.canvas.update()
+        self.stats()
+
     def poll_paths(self):
         folder=self.root
         if self.standings:
@@ -2053,12 +2099,13 @@ class Window(QWidget):
                 self.frame=None
                 self.chart.values=[]
                 self.chart.update()
+                self.active.pop('live',None)
                 self.active.update(self.initial_copper)
                 self.active.pop('drc',None)
                 self.canvas.update()
         self.read_passes(folder)
         paths=folder/'live.paths'
-        if paths.exists() and not self.result:
+        if self.live_view.isChecked() and paths.exists() and not self.result:
             stamp=paths.stat().st_mtime_ns
             if stamp!=self.frame:
                 cfg=read(folder/'route'/('grid2.json' if self.layers==2 else 'grid.json'))

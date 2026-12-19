@@ -55,6 +55,19 @@ def drc(pcb, name):
                 parity=len(data['schematic_parity']) if parity else None)
 
 
+def display_refs(board):
+    # KiCad allows repeated unannotated artwork. Use a stable view key only,
+    # never re-annotate the project or conceal a duplicate electrical reference.
+    counts=collections.Counter(f.GetReference() for f in board.GetFootprints())
+    for fp in board.GetFootprints():
+        ref=fp.GetReference()
+        if counts[ref]>1:
+            if not ref.endswith('***') or len(fp.Pads()):
+                raise ValueError(f'Duplicate reference {ref}')
+            ref+='@'+fp.m_Uuid.AsString()
+        yield ref,fp
+
+
 def view(board, cfg):
     bb = board.GetBoardEdgesBoundingBox()
     try:
@@ -64,8 +77,7 @@ def view(board, cfg):
         outline = None
     pad_shapes,via_sizes={},[]
     parts, nets, traces, vias = {}, collections.defaultdict(lambda:[0,0]), [], []
-    for f in board.GetFootprints():
-        ref = f.GetReference()
+    for ref,f in display_refs(board):
         if ref in parts:
             raise ValueError(f'Duplicate reference {ref}')
         pads = []

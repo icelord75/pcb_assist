@@ -158,6 +158,7 @@ void output(string file){
   }out<<"\n";
  }
 }
+#include "live.h"
 int run(int argc,char**argv){
  if(argc!=3||!(cin>>leftEdge>>rightEdge>>topEdge>>bottomEdge))return 3;
     trialMode=string(argv[1])=="--trial";
@@ -225,9 +226,11 @@ int run(int argc,char**argv){
         }
     mt19937 rng(atoi(argv[2]));
  const int limit=trialMode?3:550;
+ LiveFrame live(trialMode);
  for(pass=0;pass<limit;pass++){
   penalty=min(500,10+pass*4);
-  shuffle(nets.begin(),nets.end(),rng);
+  live.begin();
+     shuffle(nets.begin(),nets.end(),rng);
         if(any_of(nets.begin(),nets.end(),[](const Net& n){return n.priority!=0;})){
             stable_sort(nets.begin(),nets.end(),[](const Net& a,const Net& b){return a.priority<b.priority;});
             if(const char* path=getenv("PCB_ASSIST_ORDER")){
@@ -239,7 +242,7 @@ int run(int argc,char**argv){
         }
   for(auto &n:nets){
    if(pass&&n.score==0)continue;
-   paint(n,-1);if(!route(n))return 2;paint(n,1);
+   paint(n,-1);if(!route(n))return 2;paint(n,1);live.progress(pass,n.name);
   }
   // Raise historical cost at collisions, then rip up only conflicting nets.
   int tot=0,cnt=0;
@@ -247,19 +250,14 @@ int run(int argc,char**argv){
    paint(n,-1);n.score=0;
    for(int p:n.painted)if(map0[n.kind][p].used){
     if(!n.score && pass+1==limit)conflict("congestion",n.name,p,1);
-    n.score++;for(int j=0;j<3;j++)map0[j][p].hist+=p/N==3?280:45;for(int off:dirs)if(p+off<M)map0[n.kind][p+off].hist+=p/N==3?45:9;
+    live.hit(p);n.score++;for(int j=0;j<3;j++)map0[j][p].hist+=p/N==3?280:45;for(int off:dirs)if(p+off<M)map0[n.kind][p+off].hist+=p/N==3?45:9;
    }
    tot+=n.score;cnt+=n.score>0;paint(n,1);
   }
   cerr<<pass<<" "<<tot<<" "<<cnt;
   if(cnt<=20)for(auto &n:nets)if(n.score)cerr<<" "<<n.name<<":"<<n.score;
   cerr<<"\n";
-  // A viewer may sample complete passes. Never expose a half-written path file.
-  if(!trialMode)if(const char *dest=getenv("PCB_ASSIST_FRAME")){
-      string tmp=string(dest)+".part";
-      output(tmp);
-      if(rename(tmp.c_str(),dest)!=0)throw runtime_error("Cannot publish live paths");
-  }
+  live.publish(pass,tot,"");
   if(!tot&&!trialMode)output(argv[1]);
   if(!tot)return 0;
  }

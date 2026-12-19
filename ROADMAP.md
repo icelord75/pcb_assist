@@ -178,7 +178,7 @@ An independent toggle for every preset. Explain each question in plain language,
 
 | № | Статус / Status | Русский | English | Сложность / Complexity |
 |---|---|---|---|---|
-| <a id="item-67"></a>67 | ☐ | Показывать рост дорожек и конфликты в движении | Animate routing progress and conflicts | 🟡 |
+| <a id="item-67"></a>67 | ✓ | Показывать рост дорожек и конфликты в движении | Animate routing progress and conflicts | 🟡 |
 | <a id="item-68"></a>68 | ✓ | Сравнивать разводки перетаскиванием границы A/B | Compare layouts with a draggable A/B divider | 🟡 |
 | <a id="item-69"></a>69 | ✓ | Анимировать направление тока на дорожках и заливках | Animate current direction on tracks and pours | 🔴 |
 | <a id="item-70"></a>70 | ✓ | Подсвечивать функциональные узлы платы по цветам | Colour-code functional blocks on the board | 🟡 |

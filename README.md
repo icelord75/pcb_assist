@@ -74,6 +74,7 @@ Enable **Flow ▶**. White markers follow the calculated current direction in co
 
 ## What it does
 
+- **[Live routing](docs/GUI.md#live-routing)**. Watch nets take shape and see conflicts on two- and four-layer boards. [iCESIO run recording](docs/screenshots/live-icesio.gif).
 - **Placement.** Keep connectors and other fixed parts in place. Specify movable parts, candidate angles, admissible areas and proximity targets in a JSON profile. Probe pad escape paths before committing to a position.
 - [Trial routing and placement retries](docs/GUI.md#adaptive-placement) test competing paths, then try moving eligible SMD parts before repeating a single run or a whole seed race.
 - **[Reroute a selection](docs/GUI.md#area-routing).** Drag a rectangle on a routed two- or four-layer board. Crossing segments stay whole and exterior fills are verified after saving.

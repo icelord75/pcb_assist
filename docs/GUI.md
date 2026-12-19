@@ -642,3 +642,20 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 1. **Compare → A/B slider**. Load two boards. Drag the grip or the lower slider to reveal A on the left and B on the right. Pan and zoom stay synchronized. Disable Differences for normal layer colors. Uncheck A/B slider to restore side-by-side views.
 2. **Wizard → Functional blocks**. Wait for schematic analysis. The estimate uses component roles, nets and block assignments. Both sides are viewed from above. Gray includes unknown parts. Hover for reference and group. Review assignments in Blocks, especially for multifunction ICs. Coloring leaves placement and locks unchanged.
 3. **Power → DC → Calculate → Flow ▶**. Select a conducting layer. Uncheck Flow to stop. Marker speed and count are illustrative. Markers follow sampled directed mesh paths on pour layers and conducting straight segments elsewhere. Vias and arcs are omitted from the animation. In return mode GND markers move toward the reference. HTML retains static maps. JSON `flow` stores paths per layer in mm.
+
+<a id="live-routing"></a>
+## Живая трассировка / Live routing
+
+1. Откройте двухслойную или четырёхслойную плату. Включите «Трассировка» и оставьте «Живая трассировка» включённой. Для переразводки готовой платы выберите «Переразвести копию».
+2. В окне «После» бирюзовым выделена последняя рассчитанная цепь. После завершения прохода красные точки показывают, где движок обнаружил конфликт. При выборе слоя остаются его точки и переходные. Для быстродействия отображаются первые 3000 точек, счётчик включает все. Одно место может учитываться несколько раз.
+3. Для паузы снимите флажок «Живая трассировка». Движок продолжает работу. Верните флажок, чтобы перейти к актуальному кадру. В соревновании окно следует за одним активным вариантом. Проверяйте итоговую связность и DRC в KiCad отдельно.
+
+1. Open a two- or four-layer board, enable **Routing** and leave **Live routing** checked. For an already routed board, select **Reroute copy**.
+2. **After** highlights the latest routed net in cyan. At pass completion, red dots mark router conflicts. A layer filter keeps conflicts on that layer and through vias. The display draws the first 3,000 points and counts all of them. Multiple hits may share a location.
+3. Uncheck **Live routing** to pause the preview. Routing continues. Check it again to catch up. A seed race follows one running candidate at a time. Check final connectivity and KiCad DRC independently.
+
+![Кадры расчёта iCESIO / Sampled frames from an iCESIO run](screenshots/live-icesio.gif)
+
+Grid 2 и Grid 4 публикуют снимок после завершения очередной цепи, если с предыдущего снимка прошло 140 мс или больше, и после каждого прохода. Длинная цепь может задержать обновление. Окно опрашивает снимки каждые 180 мс и может пропускать кадры. Запись выше ускорена. Файл `live.paths` содержит служебные строки `!live frame` и `!live hit`. Для импорта используется только итоговый `route/paths`.
+
+Grid 2 and Grid 4 publish a snapshot after a net completes if at least 140 ms have elapsed since publication, and after every pass. A long net can delay updates. The desktop polls every 180 ms and may skip frames. The recording above is accelerated. The preview file `live.paths` includes `!live frame` and `!live hit` records. Only the final `route/paths` file is intended for import.

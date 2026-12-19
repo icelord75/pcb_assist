@@ -60,6 +60,10 @@ def export(board, cfg, stream, *, pending=()):
         for pad in fp.Pads():
             name = pad.GetNetname()
             ref = fp.GetReference()+'.'+pad.GetNumber()
+            # Stencil-only apertures inside exposed pads contain no copper.
+            if (not name and not any(pad.GetDrillSize()) and
+                    set(pad.GetLayerSet().Seq()) in ({k.F_Paste},{k.B_Paste})):
+                continue
             if any(c.isspace() for c in ref+name):
                 raise ValueError(f'Whitespace in pad or net: {ref} {name}')
             if pad.GetAttribute() == k.PAD_ATTRIB_PTH:

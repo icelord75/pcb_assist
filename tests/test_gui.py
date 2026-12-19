@@ -34,6 +34,7 @@ w.output=Path(sys.argv[1])
 original=w.src.read_bytes()
 w.language.setCurrentText('EN')
 assert w.go.text().endswith('Run')
+assert w.live_view.isChecked() and w.live_view.text()=='Live routing'
 w.language.setCurrentText('RU')
 assert w.go.text().endswith('Запустить')
 w.route.setChecked(True)
@@ -42,6 +43,9 @@ wait()
 assert w.result and w.result.is_file(), w.log.toPlainText()
 assert w.passes and w.frame and w.active['drc']['opens']==0
 assert w.active['traces'] and not w.base['traces']
+assert 'live' not in w.active
+w.live_view.click()
+assert not w.live_view.isChecked()
 w.before.click()
 assert w.canvas.data is w.base
 w.after.click()
