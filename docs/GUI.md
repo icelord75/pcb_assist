@@ -753,3 +753,23 @@ Click **Load profile…**, choose a file, review the changes and click **Load**.
 4. Review omitted footprints, interior pads and constrained approaches in **Access**. Counts indicate clear directions out of eight. Actual reach depends on tip geometry, package height and assembly order.
 5. Compare the PDF and parts list with the board. Bottom is viewed from below. An asterisk denotes leads soldered from the opposite face. Orange marks pads labelled 1, A1, K or +. Confirm polarity independently. Use the grid index to find references.
 6. Verify DRC, part numbers, origin and rotations in the assembler preview before ordering. See the [reference](REFERENCE.md#assembly-export). All exports stay local.
+
+## Выравнивание длин · № 27
+
+1. Откройте сохранённую разведённую плату или завершите трассировку. Слева нажмите **Выравнивание длин…**. Выберите исходник или результат. Завершите ручные правки перед запуском и выключите режим рамки.
+2. Найдите сигналы по имени и отметьте нужные строки. Фильтр сохраняет выбор скрытых строк. Очистите его для сверки всей группы. Заблокированные и защищённые цепи, а также цепи без простого пути недоступны.
+3. Для двух и более цепей оставьте **По самой длинной**. Для собственной цели снимите галочку и задайте длину в мм. Допускается одна цепь. Укорочение не предусмотрено.
+4. Задайте допуск относительно цели (по умолчанию ±0,05 мм) и минимальный зазор между краями колен меандра (0,20 мм). Помощник учитывает более строгий предел из правил платы. Нажмите **Выровнять на копии**.
+5. Сравните столбцы «До» и «После». В **Отчёте** пунктиром показаны заменённые прямые, зелёным — новые участки. Сравните DRC, обрывы и проверку схемы. Прочерк означает отсутствие проверки. **Папка результата** открывает проверенную копию. Если места не хватило хотя бы для одной цепи, результат всей группы отклоняется.
+
+Пример для тестовой разводки Micro 8088 — выделить /QS0 и /QS1, снять автоматический выбор, ввести 22 мм. Это пример проверки геометрии. Электрическую цель задаёт разработчик. Одинаковая длина дорожек на разных слоях с разным числом переходов не гарантирует одинаковой задержки.
+
+## Match lengths · #27
+
+1. Open a saved routed board or finish routing. Click **Match lengths…** on the left. Select the source or result. Finish manual edits and disable regional routing first.
+2. Filter by name and check the required signals. Filtering preserves hidden selections. Clear the filter to review the group. Locked, protected or non-simple paths are unavailable.
+3. Leave **Match longest** checked for at least two nets. Alternatively enter a manual target in mm for one or more nets. The tool only extends tracks.
+4. Set tolerance around the target (default ±0.05 mm) and minimum edge gap between meander legs (0.20 mm). Stricter board limits take precedence. Click **Match on copy**.
+5. Compare **Before** and **After**. **Report** shows original straight segments as dashed lines and replacements in green. Review DRC, opens and schematic parity. A dash indicates an unavailable check. **Result folder** opens the verified copy. Failure on any selected net rejects the whole group.
+
+Example on the Micro 8088 test route — select /QS0 and /QS1, uncheck the automatic target and enter 22 mm. This is a geometric test. Choose electrical targets independently. Different layers and via counts can produce unequal delays even with matched track lengths.

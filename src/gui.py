@@ -766,6 +766,7 @@ class Window(QWidget):
         pair_row=row(left)
         self.pair_btn=self.button(pair_row,'Пара…','Pair…',self.pair_route)
         self.smooth_btn=self.button(pair_row,'Сгладить…','Straighten…',self.straighten)
+        self.length_btn=self.button(left,"Выравнивание длин…","Match lengths…",self.match_lengths)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
         left.addSpacing(6)
@@ -1208,6 +1209,7 @@ class Window(QWidget):
                                     'Requires a schematic, closed outline and no pending manual edits.'))
         self.pair_btn.setEnabled(bool(ready and self.layers in (2,4) and status=='ok' and not self.edits
                                        and not self.base.get('has_arcs') and not local))
+        self.length_btn.setEnabled(bool(ready and (copper or self.result) and self.layers in (2,4) and not self.edits and not local))
         self.smooth_btn.setVisible(copper and self.layers in (2,4))
         self.smooth_btn.setEnabled(bool(ready and copper and not self.edits and status=='ok'
                                         and (not local or self.region)))
@@ -2333,6 +2335,12 @@ class Window(QWidget):
     def edit_stack(self):
         from stackup_gui import StackDialog
         dialog=StackDialog(self)
+        dialog.exec()
+        dialog.deleteLater()
+
+    def match_lengths(self):
+        from length_gui import LengthDialog
+        dialog=LengthDialog(self)
         dialog.exec()
         dialog.deleteLater()
 

@@ -881,3 +881,24 @@ Demand can exceed 100% because clearance bands overlap. It does not model curren
 DNP, графика и краевые контакты без монтажных площадок, одиночные площадки без номинала, типовые метки, отверстия, паяные перемычки и совмещённые с контуром двусторонние контактные зоны исключены из автоматической установки. Проверьте список пропусков, особенно сопрягаемые узлы и покупную механику. Пустой CSV с заголовком означает отсутствие подходящих позиций.
 
 DNP, graphics and edge contacts without mounting pads, single pads without value, common fiducials, holes, solder jumpers and double-sided contacts integrated with board edges are omitted from automatic placement. Check omissions for mating assemblies and purchased hardware. A header-only CSV indicates no eligible entries.
+
+## Выравнивание длин / Length matching · #27
+
+| Параметр / Field | Назначение | Meaning |
+|---|---|---|
+| names | Уникальные имена выбранных цепей. Для автоматической цели нужны минимум две. | Unique net names. Automatic mode requires at least two. |
+| target | В мм, не меньше максимума группы. При null берётся фактический максимум без округления. | Millimetres, at least the group maximum. Null uses the unrounded maximum. |
+| tol | От 0,001 до 10 мм. Цепи в допуске сохраняются. | 0.001–10 mm. In-tolerance traces stay unchanged. |
+| gap | От 0,01 до 10 мм между краями соседних колен с учётом ширины и правил проекта. | 0.01–10 mm between adjacent leg edges, accounting for width and project rules. |
+
+На платах с двумя и четырьмя слоями измеряется сумма длин прямых участков по центру меди, без вертикальной части переходов, задержек на площадках и внутри корпусов. Требуются две площадки и единый путь без ветвлений. Платы с дугами медных дорожек и несквозными переходами не поддерживаются. Флаги блокировок, профиль, зоны, классы питания и распространённые обозначения защищают цепи от выбора. Нестандартные названия питания и пар следует указать в grid.power и grid.pair либо закрепить в KiCad.
+
+Поиск перебирает обе стороны и несколько положений на одном прямом участке каждой цепи, до 12 колен со скосами 45°. Поиск ограничен, порядок идёт от коротких цепей к длинным. Отказ означает, что подходящий вариант не найден в этом переборе. Перемещение соседей, добавление переходов и коррекция нескольких участков одной цепи не выполняются.
+
+В папке запуска сохраняются baseline, lengths.json, index.html и result. После перезаливки и повторного открытия сравниваются нарушения KiCad с исходными, защищённая медь, прочие сегменты и переходы. Ранее существовавшие ошибки могут остаться. При отказе смотрите сообщение и failure.json. Папки baseline и candidate служат для диагностики.
+
+For two and four layers the metric sums straight centerline lengths, excluding vertical barrels, pad and package delays. A single unbranched path between two pads is required. Boards with copper arcs or non-through vias are unsupported. Locks, profiles, zones, power classes and common naming conventions protect nets. List unconventional supply and pair names under grid.power and grid.pair or lock them in KiCad.
+
+The bounded search tries both sides and multiple offsets on one segment per net, up to 12 lobes with 45° corners, shortest net first. Failure means that this search found no fit. The tuner does not move neighboring copper, add vias or split compensation across segments.
+
+The run folder contains baseline, lengths.json, index.html and result. KiCad findings, protected copper, other tracks and vias are checked after zone refill and reopening. Pre-existing issues may persist. On rejection inspect the message and failure.json. Both baseline and candidate are diagnostic snapshots.
