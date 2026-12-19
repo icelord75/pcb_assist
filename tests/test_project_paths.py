@@ -34,10 +34,10 @@ assert HOME == root
 app = QApplication([])
 w = Window()
 assert w.src == root/'examples/contours/divider.kicad_pcb'
-assert w.output == Path.home()/'PCB-Assist/runs'
+assert w.output == Path.home()/'tmp/pcb-assist-runs'
 assert not w.windowIcon().isNull()
 assert profiles()
-assert Path(ExportDialog(w).root.text()) == root.parent
+assert Path(ExportDialog(w).root.text()) == root/'soldering'
 import time
 end = time.monotonic()+45
 while w.proc and time.monotonic()<end:

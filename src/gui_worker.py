@@ -51,7 +51,7 @@ def preview_data(src):
                 shutil.copyfile(f,copy.with_suffix(ext))
         b=load(copy)
         data=view(b,{})
-        data['stack']=[b.GetLayerName(l) for l in b.GetEnabledLayers().CuStack()]
+        data['stack']=[k.LayerName(l) for l in b.GetEnabledLayers().CuStack()]
         from layout_diff import arc_points
         paths=[]
         locked=[]
@@ -59,7 +59,7 @@ def preview_data(src):
         data['has_arcs']=False
         for t in b.GetTracks():
             if t.GetClass()=='PCB_VIA':
-                spans.append([b.GetLayerName(l) for l in b.GetEnabledLayers().CuStack() if t.IsOnLayer(l)])
+                spans.append([k.LayerName(l) for l in b.GetEnabledLayers().CuStack() if t.IsOnLayer(l)])
                 continue
             points=[tuple(k.ToMM(t.GetStart())),tuple(k.ToMM(t.GetEnd()))]
             if t.GetClass()=='PCB_ARC':
@@ -68,7 +68,7 @@ def preview_data(src):
             for a,c in zip(points,points[1:]):
                 if t.IsLocked():
                     locked.append(len(paths))
-                paths.append([t.GetNetname(),b.GetLayerName(t.GetLayer()),*a,*c,k.ToMM(t.GetWidth())])
+                paths.append([t.GetNetname(),k.LayerName(t.GetLayer()),*a,*c,k.ToMM(t.GetWidth())])
         data['traces']=paths
         if any(span!=data['stack'] for span in spans):
             data['via_layers']=spans
@@ -91,7 +91,7 @@ def preview_data(src):
                     continue
                 ref=fp.GetReference()
                 try:
-                    boxes[ref]=[[b.GetLayerName(layer),x/1e6,y/1e6,r/1e6,d/1e6]
+                    boxes[ref]=[[k.LayerName(layer),x/1e6,y/1e6,r/1e6,d/1e6]
                                 for layer,x,y,r,d in contacts.windows(b,[ref]).values()]
                 except ValueError:
                     continue  # The worker rejects unsupported windows when selected.

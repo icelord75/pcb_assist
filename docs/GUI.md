@@ -4,7 +4,7 @@
 
 ## Установка, демо и запуск из KiCad
 
-Из корня репозитория выполните `python3 -B tools/install.py`. Для установки в профиль Linux нужны KiCad 10 с Python-модулями pcbnew и wx, kicad-cli, PyQt6 с CreateNewSession и g++ с C++17. Установщик проверяет зависимости. Он работает без sudo и загрузки пакетов.
+Из корня репозитория выполните `python3 -B tools/install.py`. Для установки в профиль Linux нужны KiCad 10 с Python-модулями pcbnew и wx, kicad-cli, PyCairo (`import cairo`), PyQt6 с CreateNewSession и g++ с C++17. Установщик проверяет зависимости. Он работает без sudo и загрузки пакетов.
 
 - Запустите **PCB Assist** из меню приложений или командой `~/.local/bin/pcb-assist`. Для обновления повторите установку из обновлённого репозитория с прежними параметрами.
 - Выберите **Демо → Открыть копию**. Обычный делитель подходит для расстановки. На второй плате можно проверить дуги и вырез. Каждый выбор создаёт проект в `~/tmp/pcb-assist-demos`. Исходные примеры сохраняются. После загрузки нажмите **Мастер**.
@@ -114,6 +114,16 @@ Yellow rows call for geometric review. Flagged paths, proximity hits and incompl
 
 PCB Assist recognizes the original iCESIO V2 with MODE and PRGM by file digest in any folder. A project-side `grid2.json` takes priority. If the schematic check finds differences, Wizard skips automatic detours and displays the routing result with findings.
 
+## Оформление, обновления и постеры
+
+В верхней панели нажмите **⚙**. Светлая тема включается сразу. Снимите флажок, чтобы вернуться к тёмной. Выбор сохраняется для следующих запусков.
+
+**Проверять GitHub раз в сутки** включено по умолчанию. Снимите флажок для отключения. Пока приложение открыто, оно запрашивает публичную историю ветки main не чаще раза в сутки. **Проверить сейчас** работает и вручную. Файлы, пути, названия плат и локальная версия на GitHub не передаются. Программа сравнивает базовый коммит с последними 100 коммитами main на компьютере. Локальные правки в сравнении не участвуют. Если совпадения нет, версия остаётся неопределённой. При появлении обновления рядом с шестерёнкой видна стрелка ↑. Установка остаётся ручной.
+
+Откройте плату или выберите **До** либо **После** у результата. Нажмите **Постер…**, задайте заголовок, слой, фон, размер изображения (1200–6000 пикселей по длинной стороне) и формат листа A4 или A3. Выберите один или несколько форматов и нажмите **Экспортировать**. В папке результатов (по умолчанию `~/tmp/pcb-assist-runs`) откроется новый каталог `artwork-…` с файлами `board.png`, `board.svg` и/или `poster.pdf`.
+
+Экспортируется вся плата независимо от масштаба. Нижняя сторона зеркальная. Иллюстрации показывают дорожки, площадки, отверстия и вырезы без заливок зон, шелкографии и служебных отметок. Для заказа платы используйте **Производство**.
+
 ## Первый запуск
 
 1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/tmp/pcb-assist-runs.
@@ -190,7 +200,7 @@ GUI показывает снимки после проходов. На быст
 
 ### Installation, demos and KiCad integration
 
-Run `python3 -B tools/install.py` from the repository root. The installer checks for Linux, KiCad 10 with pcbnew and wx, kicad-cli, PyQt6 with CreateNewSession and a C++17 g++ compiler. It installs for the current user without sudo or package downloads.
+Run `python3 -B tools/install.py` from the repository root. The installer checks for Linux, KiCad 10 with pcbnew and wx, kicad-cli, PyCairo (`import cairo`), PyQt6 with CreateNewSession and a C++17 g++ compiler. It installs for the current user without sudo or package downloads.
 
 - Launch **PCB Assist** from the application menu or run `~/.local/bin/pcb-assist`. Repeat the command from an updated checkout with the same options to upgrade.
 - Select **Demos → Open copy**. Try placement on the simple divider or inspect the arcs and cutout on the second board. Each selection creates a separate project under `~/tmp/pcb-assist-demos`. Click **Wizard** after loading.
@@ -211,6 +221,16 @@ Run `python3 -B gui.py` from the repository root. Use the RU/EN selector in the 
 4. Two-layer boards use grid2.json. Reroute copy requires unlocked copper. For four layers, enable Routing and Reroute copy to replace unlocked tracks and vias. The input/ snapshot stays intact. The stage/ copy retains locked tracks and vias. Use a GND plane on In1.Cu, critical.json for fully frozen nets and grid.json partial for partially locked nets. Existing zones matching the routing.json net and layer are reused. The verified Pro v0.6 file selects examples/pro-v06-grid.json by SHA-256 when no local grid.json exists. Recheck U1 connections after editing the board. Verify grid rules against KiCad and your fabricator.
 5. Zoom with the wheel, drag to pan, double-click to fit. Search a reference and press Enter to centre it. Select a finding to locate it. Bottom view is mirrored. The conflict graph counts grid collisions per pass. Live copper is provisional. Stop terminates this run and keeps the logs.
 6. Compare Before and After, open the audited copy in KiCad, or open the HTML report. Zero open connections does not imply a clean DRC. Pad outlines follow their actual copper layers. Slots retain their dimensions and rotation. Re-run an audit to refresh older HTML reports. Inspect filled zones in KiCad.
+
+### Appearance, updates and artwork
+
+Click **⚙** in the toolbar to switch to the light theme. Uncheck it to restore the dark theme. The choice takes effect immediately and persists across sessions.
+
+**Check GitHub daily** is enabled by default. Uncheck it to disable automatic requests. While running, the app queries the public main branch history at most once every 24 hours. **Check now** also works manually. The app sends no board names, paths, files or local revision. It compares the base commit locally against the latest 100 commits on main. Local edits are ignored. A missing match leaves the version unknown. An ↑ next to the gear indicates an available update. Installation is manual.
+
+Open a board or choose **Before** or **After** on a result. Click **Artwork…**, set the title, layer, background, long edge (1200–6000 pixels) and A4 or A3 page size. Select one or more formats and click **Export**. A new `artwork-…` folder opens under the results directory (default `~/tmp/pcb-assist-runs`) with the selected files `board.png`, `board.svg` and/or `poster.pdf`.
+
+The illustration covers the full board at any zoom. The bottom view is mirrored. Traces, pads, holes and cutouts appear without zone fills, silkscreen or review markers. Use the fabrication dialog for manufacturing files.
 
 ### Project settings
 

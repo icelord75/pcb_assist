@@ -17,5 +17,5 @@ def pad_geometry(pad, board):
                 rings.append(ring(polygon.COutline(i)))
                 rings.extend(ring(polygon.CHole(i,j)) for j in range(polygon.HoleCount(i)))
             if rings:
-                layers[board.GetLayerName(layer)]=rings
+                layers[k.LayerName(layer)]=rings
     return dict(drill=drill,layers=layers)

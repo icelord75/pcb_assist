@@ -128,7 +128,7 @@ def view(board, cfg):
             via_sizes.append([k.ToMM(t.GetWidth(k.F_Cu)),k.ToMM(t.GetDrillValue())])
         else:
             nets[net][0]+=k.ToMM(t.GetLength())
-            traces.append([net,board.GetLayerName(t.GetLayer()),*k.ToMM(t.GetStart()),
+            traces.append([net,k.LayerName(t.GetLayer()),*k.ToMM(t.GetStart()),
                            *k.ToMM(t.GetEnd()),k.ToMM(t.GetWidth())])
     pairs = {}
     cache = {}

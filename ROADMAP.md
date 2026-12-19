@@ -68,7 +68,7 @@
 | <a id="item-6"></a>6 | ✓ | Показывать историю проектов и последних запусков | Show project history and recent runs | 🟢 |
 | <a id="item-7"></a>7 | ✓ | Сохранять и загружать профили настроек | Save and load settings profiles | 🟢 |
 | <a id="item-8"></a>8 | ✓ | Очищать временные файлы из интерфейса | Clean up temporary files from the GUI | 🟢 |
-| <a id="item-9"></a>9 | ☐ | Переключать светлую и тёмную темы | Switch between light and dark themes | 🟢 |
+| <a id="item-9"></a>9 | ✓ | Переключать светлую и тёмную темы | Switch between light and dark themes | 🟢 |
 | <a id="item-10"></a>10 | ✓ | Добавить в GUI защиту контактных окон и автоматический обход препятствий из CLI | Bring contact window protection and automatic detours from the CLI to the GUI | 🟡 |
 | <a id="item-66"></a>66 | ✓ | Мастер разводки от открытия платы до проверенной копии | Guided routing wizard from board selection to a verified copy | 🔴 |
 
@@ -183,7 +183,7 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-61"></a>61 | ✓ | Запускать PCB Assist из KiCad через плагин | Launch PCB Assist from a KiCad plugin | 🟡 |
 | <a id="item-62"></a>62 | ✓ | Устанавливать помощник одной командой | Install PCB Assist with a single command | 🟡 |
 | <a id="item-63"></a>63 | ☐ | Добавить поддержку Windows | Support Windows | 🔴 |
-| <a id="item-64"></a>64 | ☐ | Автоматически проверять наличие обновлений | Check for updates automatically | 🟢 |
+| <a id="item-64"></a>64 | ✓ | Автоматически проверять наличие обновлений | Check for updates automatically | 🟢 |
 | <a id="item-65"></a>65 | ✓ | Встроить демонстрационные проекты в GUI | Include demo projects in the GUI | 🟢 |
 
 ## 7. Наглядные инструменты / Visual tools
@@ -199,7 +199,7 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-73"></a>73 | ✓ | Сравнивать ход соревнования по миниатюрам плат и живому рейтингу | Show live board previews and rankings during a routing race | 🔴 |
 | <a id="item-74"></a>74 | ✓ | Отмечать на карте сужения, лишние переходы и перегрузки | Map neckdowns, redundant vias and congestion | 🔴 |
 | <a id="item-75"></a>75 | ✓ | Сводить итоговые показатели, графики и сравнение с оригиналом на одном экране | Summarize metrics, trends and changes from the original on one dashboard | 🟡 |
-| <a id="item-76"></a>76 | ☐ | Экспортировать иллюстрации платы в PNG, SVG и постер | Export board artwork as PNG, SVG and printable posters | 🟡 |
+| <a id="item-76"></a>76 | ✓ | Экспортировать иллюстрации платы в PNG, SVG и постер | Export board artwork as PNG, SVG and printable posters | 🟡 |
 
 ## Проверка результатов / Validation
 

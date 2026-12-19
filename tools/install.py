@@ -22,7 +22,7 @@ PATTERNS = ('soldering/solder.html','soldering/solder-projects.js','soldering/de
 def check():
     if not sys.platform.startswith('linux'):
         raise SystemExit('Linux required')
-    import pcbnew, wx
+    import pcbnew, wx, cairo
     from PyQt6 import QtWidgets
     from PyQt6.QtCore import QProcess
     if not hasattr(QProcess.UnixProcessFlag,'CreateNewSession'):
@@ -48,6 +48,10 @@ def payload(local):
                 'examples/divider/divider.kicad_pcb','examples/contours/divider.kicad_pcb'):
         if Path(key) not in result:
             raise SystemExit('Missing '+key)
+    if (ROOT/'.git').exists() and shutil.which('git'):
+        head=subprocess.run(['git','rev-parse','HEAD'],cwd=ROOT,capture_output=True)
+        if head.returncode==0:
+            result[Path('revision.txt')]=head.stdout
     if local:
         paths={}
         for line in (ROOT/'tests/regression/inputs.sha256').read_text().splitlines():

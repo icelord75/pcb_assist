@@ -4,6 +4,8 @@ from project_paths import ASSETS, ROOT, SRC
 import crash_report
 import live_race
 import demos
+import desktop_options
+import artwork
 import copy
 from manual import draft, pose
 from net_pick import candidates as net_hits, pad_path
@@ -106,7 +108,8 @@ class Chart(QWidget):
         p=QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         w,h=self.width()-8,self.height()-10
-        p.setPen(QColor('#2a4152'))
+        light=QApplication.instance().property('light')
+        p.setPen(QColor('#bbccd5' if light else '#2a4152'))
         for y in (5,5+h//2,5+h):
             p.drawLine(4,y,w+4,y)
         if not self.values:
@@ -120,9 +123,9 @@ class Chart(QWidget):
                 path.lineTo(x,y)
             else:
                 path.moveTo(x,y)
-        p.setPen(QPen(QColor('#70e0c4'),2))
+        p.setPen(QPen(QColor('#007968' if light else '#70e0c4'),2))
         p.drawPath(path)
-        p.setBrush(QColor('#70e0c4'))
+        p.setBrush(QColor('#007968' if light else '#70e0c4'))
         p.drawEllipse(QPointF(x,y),3.,3.)
 
 
@@ -419,8 +422,10 @@ class Board(QWidget):
 
     def paintEvent(self,event):
         p=QPainter(self)
-        p.fillRect(self.rect(),QColor('#09131b'))
-        p.setPen(QColor('#1f333f'))
+        light=QApplication.instance().property('light')
+        background='#f4f8fb' if light else '#09131b'
+        p.fillRect(self.rect(),QColor(background))
+        p.setPen(QColor('#c4d4de' if light else '#1f333f'))
         for x in range(12,self.width(),22):
             for y in range(12,self.height(),22):
                 p.drawPoint(x,y)
@@ -552,7 +557,7 @@ class Board(QWidget):
             p.drawEllipse(QPointF(x,y),diameter/2,diameter/2)
             holes.append((x,y,0,drill,drill))
         # Drill after all copper, including overlapping pads in thermal arrays.
-        p.setBrush(QColor('#09131b'))
+        p.setBrush(QColor(background))
         for x,y,angle,dx,dy in holes:
             p.save()
             p.translate(x,y)
@@ -767,6 +772,11 @@ class Window(QWidget):
         self.language.setCurrentText(self.lang)
         self.language.currentTextChanged.connect(self.switch)
         top.addWidget(self.language)
+        self.options_btn=QPushButton('⚙')
+        self.options_btn.setAccessibleName('Appearance / Оформление')
+        top.addWidget(self.options_btn)
+        self.updates=desktop_options.Updates(self,STYLE)
+        self.options_btn.clicked.connect(self.updates.dialog)
         self.history_btn=self.button(top,'История…','History…',lambda:run_history.show(self))
         self.compare_btn=self.button(top,'Сравнить…','Compare…',self.compare_layouts)
         self.wizard_context=None
@@ -867,6 +877,7 @@ class Window(QWidget):
         self.button(nav,'−','−',lambda:self.canvas.magnify(.78))
         self.button(nav,'+','+',lambda:self.canvas.magnify(1.28))
         self.button(nav,'Вписать','Fit',lambda:self.canvas.fit())
+        self.art_btn=self.button(nav,'Постер…','Artwork…',lambda:artwork.dialog(self))
         split=QSplitter(Qt.Orientation.Vertical)
         self.canvas=Board(self)
         self.motion=live_race.Motion(self.canvas)
@@ -967,6 +978,7 @@ class Window(QWidget):
 
     def switch(self,lang):
         self.lang=lang
+        self.updates.badge()
         self.live_view.setToolTip(self.t('Анимация расстановки, трассировки и миниатюр. Отключение не влияет на расчёт.',
                                           'Animate placement, routing and thumbnails. Disabling previews does not affect computation.'))
         self.heat_view.setToolTip(self.t('Плотность за последний завершённый проход. Красный — максимум. Без карты видны первые 3000 точек.',
@@ -1140,6 +1152,7 @@ class Window(QWidget):
         self.history_btn.setEnabled(idle)
         self.open_btn.setEnabled(idle)
         self.demo_btn.setEnabled(idle)
+        self.art_btn.setEnabled(bool(ready and self.canvas.data))
         self.wizard_btn.setEnabled(idle)
         for button,featured in ((self.wizard_btn,ready),(self.open_btn,idle and not self.base)):
             style='primary' if featured else ''
@@ -1186,7 +1199,7 @@ class Window(QWidget):
             text=self.t('Edge.Cuts · нужна ручная проверка. Доступен аудит.',
                         'Edge.Cuts · manual check required. Audit only.')
         self.edge_note.setText(text)
-        self.edge_note.setStyleSheet('color:#ffca80')
+        self.edge_note.setStyleSheet('color:#965100' if QApplication.instance().property('light') else 'color:#ffca80')
         self.repair.setToolTip(self.t('До 0,05 мм включительно. Оригинал сохраняется.',
                                      'Up to 0.05 mm inclusive. Original file stays intact.'))
         has_profile=('place' in self.rule_set['profile'] if self.rule_set else bool(self.files.get('profile')))
