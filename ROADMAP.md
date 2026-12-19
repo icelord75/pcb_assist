@@ -2,9 +2,9 @@
 
 [Русский README](README.ru.md) · [English README](README.md)
 
-65 предложений в шести разделах. У каждого пункта один номер и общий статус для обоих языков. Некоторые функции уже доступны частично или через CLI. Отметка ✓ означает, что описанный сценарий реализован и проверен.
+66 предложений в шести разделах. У каждого пункта один номер и общий статус для обоих языков. Некоторые функции уже доступны частично или через CLI. Отметка ✓ означает, что описанный сценарий реализован и проверен.
 
-65 proposals in six sections. Each item has one ID and a shared status across both languages. Some features are already available in part or through the CLI. A ✓ means the described workflow has been implemented and verified.
+66 proposals in six sections. Each item has one ID and a shared status across both languages. Some features are already available in part or through the CLI. A ✓ means the described workflow has been implemented and verified.
 
 **Сложность / Complexity**　🟢 Низкая / Low · 🟡 Средняя / Medium · 🔴 Высокая / High
 
@@ -48,6 +48,41 @@
 | <a id="item-8"></a>8 | ☐ | Очищать временные файлы из интерфейса | Clean up temporary files from the GUI | 🟢 |
 | <a id="item-9"></a>9 | ☐ | Переключать светлую и тёмную темы | Switch between light and dark themes | 🟢 |
 | <a id="item-10"></a>10 | ✓ | Добавить в GUI защиту контактных окон и автоматический обход препятствий из CLI | Bring contact window protection and automatic detours from the CLI to the GUI | 🟡 |
+| <a id="item-66"></a>66 | ☐ | Мастер разводки от открытия платы до проверенной копии | Guided routing wizard from board selection to a verified copy | 🔴 |
+
+### № 66 · Мастер разводки / Routing wizard
+
+**Русский.** Отдельная кнопка «Мастер». Цель — один экран анализа и до четырёх вопросов по ситуации. Сложные параметры доступны в обычном режиме.
+
+1. Открыть `.kicad_pcb`, найти соседние файлы проекта, схему и профиль. Показать контур, слои, исходную связность, DRC, блокировки и недостающие данные. Не угадывать стек, токи и назначение неизвестных цепей.
+2. Выбрать задачу — закончить разводку, переразвести копию или разрешить расстановку с поворотами. На плате подтвердить неподвижные детали, кабельные зоны и защищённую медь. Сохранить блокировки KiCad.
+3. Уточнить производство и цель. Использовать правила проекта или выбранный профиль завода. Предложить быстрый запуск, баланс или минимум переходных. Подсветить спорные цепи и запросить только недостающие критичные параметры.
+4. Одной кнопкой запустить работу на копиях. Показывать этапы, варианты и остановку. Сравнить результат с исходником по обрывам, DRC, схеме, защите, длине, переходным и изгибам. При неполной проверке указать ограничения. При провале дать причины и открыть проблемный участок. Не объявлять победителя при отсутствии подходящих вариантов.
+5. Дать открыть результат в KiCad, перейти к производству или пайке. Проверить сценарии на iCESIO и Pro v0.6, включая отсутствие схемы, конфликт правил и остановку.
+
+**English.** A separate Wizard entry offers one analysis screen and up to four context-sensitive questions. Advanced controls remain available in the regular workspace.
+
+1. Open a `.kicad_pcb` and discover project files, schematic and profile. Show outline, layers, baseline connectivity, DRC, locks and missing inputs. Never infer unknown stackups, currents or net functions.
+2. Choose to finish routing, reroute a copy or allow placement and rotation. Confirm fixed parts, cable clearance and protected copper visually. Preserve KiCad locks.
+3. Confirm project rules or a vendor process and choose fast, balanced or fewest vias. Highlight uncertain nets and ask only for missing critical inputs.
+4. Start on copies with progress, candidate previews and cancellation. Compare opens, DRC, parity, protection, length, vias and bends against the baseline. Flag incomplete checks. Explain failures and locate blockers. Select no winner when every candidate fails.
+5. Open the result in KiCad or continue to fabrication or assembly. Exercise iCESIO and Pro v0.6, including missing schematics, conflicting rules and cancellation.
+
+#### Сценарии мастера / Wizard presets
+
+| Сценарий / Preset | Что предложит мастер | What the wizard suggests |
+|---|---|---|
+| DIY | Простая двухслойная плата, ручная пайка, доступные нормы производства. Сохранить фактическое число слоёв открытой платы. | Simple two-layer projects, hand soldering and economical fabrication. Preserve the loaded board’s actual layer count. |
+| Силовая электроника / Power electronics | Уточнить токи, толщину меди и допустимый нагрев. Проверить ширину силовых цепей, сужения и переходные. | Ask for currents, copper thickness and allowed temperature rise. Review power widths, bottlenecks and vias. |
+| Аналоговая электроника / Analog electronics | Подтвердить чувствительные цепи и источники помех. Проверить развязку, соседство и возвратные пути. | Confirm sensitive nets and noise sources. Check decoupling, proximity and return paths. |
+| Цифровая электроника / Digital electronics | Проверить питание микроконтроллера, USB, SPI и тактирование. Для дифференциальных пар запросить стек и целевой импеданс. | Review MCU decoupling, USB, SPI and clocks. Request stackup and impedance targets for differential pairs. |
+| Автомобильная электроника / Automotive electronics | Проверить входное питание, силовые цепи, помехи у датчиков, доступ к разъёмам и защиту критичных участков. | Review input power, high-current paths, sensor interference, connector access and protected areas. |
+| Экспертный режим / Expert | Открыть все настройки с уже заполненными данными анализа, сохранить ручные ограничения и дать вернуться к сводке. | Open full settings prefilled from analysis, retain manual constraints and allow returning to the summary. |
+
+**Режим новичка / Beginner mode** — отдельный переключатель для любого сценария. Для каждого вопроса показать простое пояснение, рекомендацию с обоснованием, последствия выбора и вариант «Не знаю». Если без ответа проверка невозможна, объяснить, где взять данные. В итогах показать принятые решения и их причины. Смена режима сохраняет ответы.
+
+An independent toggle for every preset. Explain each question in plain language, give a reasoned recommendation, describe consequences and offer “I don’t know”. When a check needs missing data, explain where to find it. Summarize decisions and reasons in the result. Switching modes preserves answers.
+
 
 ## 2. Автоматическая расстановка / Automatic placement
 
