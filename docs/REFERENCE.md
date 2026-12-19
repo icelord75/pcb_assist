@@ -825,11 +825,11 @@ python3 -B src/finish.py examples/divider/divider.kicad_pcb runs/divider-finish
 
 **RU.** В папке запуска файл `pause.request` запрашивает остановку после конфликтного прохода. Движок сохраняет `route/state.dat` и `route/state.json`. В соревновании пути отсчитываются от `trials/<seed>/`. Сохраняются номер следующего прохода, порядок цепей, пути и занятые ячейки, штрафы, генератор случайных чисел и счётчики повторов Grid 2. Код выхода 75 и опубликованный `paused.json` означают завершение сохранения. Файл `live.paths` содержит только предпросмотр.
 
-При продолжении `continue.json` новой папки указывает на предыдущую. Проверяются контрольные суммы снимка, настроек, состояния, входа движка и скомпилированной программы. Занятость сетки пересоздаётся по ячейкам трасс. Для очистки доступны только `live.paths`, `router`, `input`, `paths`, `paths.raw` и `paths.rejected` в известных местах завершённого запуска. Список и атрибуты сверяются перед вызовом `gio trash`.
+При продолжении `continue.json` новой папки указывает на предыдущую. Проверяются контрольные суммы снимка, настроек, состояния, входа движка и скомпилированной программы. Занятость сетки пересоздаётся по ячейкам трасс. Для очистки доступны только `live.paths`, `live.paths.heat`, `router`, `input`, `paths`, `paths.raw` и `paths.rejected` в известных местах завершённого запуска. Список и атрибуты сверяются перед вызовом `gio trash`.
 
 **EN.** A run-level `pause.request` requests suspension after a conflicting pass. Each router writes `route/state.dat` and `route/state.json`, relative to `trials/<seed>/` in a race. State includes the next pass, net order, paths and painted cells, historical costs, random generator and Grid 2 retry counters. Exit code 75 plus a published `paused.json` indicates a saved run. The `live.paths` file is only a preview.
 
-A new run points to its predecessor via `continue.json`. Validation covers the snapshot, settings, state, engine input and executable digests. Occupancy is rebuilt from painted cells. Cleanup only considers `live.paths`, `router`, `input`, `paths`, `paths.raw` and `paths.rejected` at known locations within a completed run. The file list and metadata are checked again before invoking `gio trash`.
+A new run points to its predecessor via `continue.json`. Validation covers the snapshot, settings, state, engine input and executable digests. Occupancy is rebuilt from painted cells. Cleanup only considers `live.paths`, `live.paths.heat`, `router`, `input`, `paths`, `paths.raw` and `paths.rejected` at known locations within a completed run. The file list and metadata are checked again before invoking `gio trash`.
 
 ## Профили редактора / Editor profiles
 
@@ -902,3 +902,10 @@ For two and four layers the metric sums straight centerline lengths, excluding v
 The bounded search tries both sides and multiple offsets on one segment per net, up to 12 lobes with 45° corners, shortest net first. Failure means that this search found no fit. The tuner does not move neighboring copper, add vias or split compensation across segments.
 
 The run folder contains baseline, lengths.json, index.html and result. KiCad findings, protected copper, other tracks and vias are checked after zone refill and reopening. Pre-existing issues may persist. On rejection inspect the message and failure.json. Both baseline and candidate are diagnostic snapshots.
+
+
+## Кадры расчёта / Live frames · #59, #60, #73
+
+**RU.** Событие `part` передаёт принятое положение и геометрию площадок. Анимация меняет только отрисовку. Grid 2 и Grid 4 сохраняют в `live.paths.heat` последний полный проход отдельно от текущего кадра `live.paths`. Первая строка содержит номер прохода с единицы и число конфликтов. Далее идут X, Y, слой и количество. Координаты ячеек в мм относительно начала сетки. Слои 0, 1, 2, 3 означают F.Cu, In2.Cu, B.Cu и переходы. Повторные попадания учитываются. Миниатюры берутся из `trials/<seed>/`, до трёх новых кадров за обновление с интервалом около 0,6 секунды. Проверенный результат заменяет черновой кадр. Параметры показа не участвуют в выборе победителя.
+
+**EN.** A `part` event reports an accepted pose and pad geometry. Animation affects painting only. Grid 2 and Grid 4 publish the last complete pass in `live.paths.heat` independently of the current `live.paths` frame. Its first line holds the one-based pass number and total hits. Each subsequent line contains X, Y, layer and count. Cells are in mm relative to the routing origin. Layer indices 0, 1, 2 and 3 represent F.Cu, In2.Cu, B.Cu and vias. Repeated hits count. Thumbnails read from `trials/<seed>/` in batches of up to three new frames roughly every 0.6 seconds. Audited output replaces draft imagery. Preview settings do not affect winner selection.

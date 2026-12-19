@@ -4,7 +4,7 @@ from board_outline import Outline, protected
 import itertools
 import math
 from collections import defaultdict
-from place import xy, position, box
+from place import publish_pose, xy, position, box
 
 
 def tree(points):
@@ -80,6 +80,8 @@ def refine(board, cfg, probe=None):
                 for f, new in zip(parts,best):
                     position(f,*new)
                 if low < initial:
+                    for f in parts:
+                        publish_pose(board,f)
                     changed = True
                     moves.append(dict(parts=names, gain=round(initial-low,3)))
         if not changed:

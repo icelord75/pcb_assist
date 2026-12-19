@@ -22,17 +22,23 @@ def targets(board, report):
             yield pads[next(iter(ids & pads.keys()))], zones[next(iter(ids & zones.keys()))]
 
 
-def thermal_text(text, pads, width):
+def thermal_text(text, pads, width, angle=45, gap=None):
     # KiCad 10 Python bindings cannot pass std::optional<int> to the pad setters.
     # Only touch uniquely identified modern pad records without local overrides.
     ids = set(pads)
     def replace(match):
         body = match.group()
         found = re.findall(r'\(uuid "([^"]+)"\)', body)
-        if len(found)!=1 or found[0] not in ids or '(thermal_' in body:
+        if len(found)!=1 or found[0] not in ids:
             return body
-        return body.replace('(uuid "', f'(thermal_gap {width}) (thermal_bridge_width {width}) '
-                            '(thermal_bridge_angle 45) (uuid "')
+        if (gap is not None and '(thermal_bridge_angle ' in body
+                and '(thermal_gap ' not in body and '(thermal_bridge_width ' not in body):
+            body = re.sub(r'\(thermal_bridge_angle [^()]+\)', f'(thermal_bridge_angle {angle})', body)
+            return body.replace('(uuid "', f'(thermal_gap {gap}) (thermal_bridge_width {width}) (uuid "')
+        if '(thermal_' in body:
+            return body
+        return body.replace('(uuid "', f'(thermal_gap {width if gap is None else gap}) (thermal_bridge_width {width}) '
+                            f'(thermal_bridge_angle {angle}) (uuid "')
     return re.sub(r'(?ms)^\t\t\(pad .*?^\t\t\)$', replace, text)
 
 
@@ -41,7 +47,10 @@ def via_sites(board, report, cfg, limit):
     if limit <= 0:
         return []
     zones = [z for z in board.Zones() if z.GetNetname()=='GND' and not z.GetIsRuleArea()]
-    if len(zones)!=2 or any(z.IsLocked() for z in zones):
+    # GetLayer() returns UNDEFINED_LAYER for shared zones. Never pass it
+    # to GetFilledPolysList: KiCad can abort before Python can catch it.
+    if (len(zones)!=2 or any(z.IsLocked() for z in zones)
+            or {z.GetLayer() for z in zones}!={k.F_Cu,k.B_Cu}):
         return []
     for zone in zones:
         zone.SetIslandRemovalMode(k.ISLAND_REMOVAL_MODE_NEVER)

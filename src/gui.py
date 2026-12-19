@@ -2,12 +2,14 @@
 """Local PCB Assist desktop. KiCad is loaded only by gui_worker.py."""
 from project_paths import ASSETS, ROOT, SRC
 import crash_report
+import live_race
 import copy
 from manual import draft, pose
 from net_pick import candidates as net_hits, pad_path
 import hashlib
 import run_history
 import run_state
+import run_workspace
 from datetime import datetime
 import json
 import math
@@ -18,7 +20,7 @@ import signal
 import subprocess
 import sys
 import time
-from PyQt6.QtCore import Qt, QTimer, QProcess, QPointF, QRectF, QSettings, QUrl
+from PyQt6.QtCore import Qt, QTimer, QProcess, QProcessEnvironment, QPointF, QRectF, QSettings, QUrl
 from PyQt6.QtGui import (QPainter, QPainterPath, QColor, QPen, QIcon, QFont,
                          QDesktopServices, QKeySequence)
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QFrame, QVBoxLayout,
@@ -474,23 +476,35 @@ class Board(QWidget):
                     p.drawLine(QPointF(x,y),QPointF(u,v))
         labels=[]
         holes=[]
+        moves=self.app.motion.moves if not self.pair and hasattr(self.app,'motion') and d is self.app.active else {}
         for ref,c in d['parts'].items():
             visible=self.layer in ('*',c['side']+'.Cu')
-            hit=not self.exact and (ref==self.hot or (query and query==ref.upper()))
+            if ref in moves:
+                p.save()
+                mx,my,turn=self.app.motion.transform(p,ref,s,visible)
+                if visible:
+                    labels.append((ref,mx,my-17/s,True))
+            hit=ref in moves or not self.exact and (ref==self.hot or (query and query==ref.upper()))
             x,y,r,b=c['box']
             if visible:
                 p.setPen(QPen(QColor('#ffe480' if hit else '#648f90'),(2 if hit else 1)/s))
                 p.setBrush(QColor('#69784b66' if hit else '#03151f58'))
                 p.drawRect(QRectF(x,y,r-x,b-y))
                 if hit or (min(r-x,b-y)*s>12 and max(r-x,b-y)*s>31):
-                    labels.append((ref,(x+r)/2,(y+b)/2,hit))
+                    if ref not in moves:
+                        labels.append((ref,(x+r)/2,(y+b)/2,hit))
             shapes=d.get('pad_shapes',{}).get(ref,[])
             for idx,(num,net,a,t,w,h,angle,hole) in enumerate(c['pads']):
                 geom=shapes[idx] if idx<len(shapes) else None
                 layer=self.layer
                 if hole:
                     dx,dy=geom['drill'] if geom else (hole,hole)
-                    holes.append((a,t,angle,dx,dy))
+                    if ref in moves:
+                        offset=QPointF(a-c['xy'][0],t-c['xy'][1])
+                        co,si=math.cos(math.radians(turn)),math.sin(math.radians(turn))
+                        holes.append((mx+offset.x()*co-offset.y()*si,my+offset.x()*si+offset.y()*co,angle-turn,dx,dy))
+                    else:
+                        holes.append((a,t,angle,dx,dy))
                 if geom is not None:
                     layers=geom['layers']
                     if layer=='*' and layers:
@@ -516,6 +530,8 @@ class Board(QWidget):
                     p.rotate(-angle)
                     p.drawRect(QRectF(-w/2,-h/2,w,h))
                     p.restore()
+            if ref in moves:
+                p.restore()
         p.setPen(Qt.PenStyle.NoPen)
         sizes=d.get('via_sizes',[])
         for idx,(net,x,y) in enumerate(d['vias']):
@@ -609,7 +625,18 @@ class Board(QWidget):
             p.drawRect(box)
             for corner in (box.topLeft(),box.topRight(),box.bottomLeft(),box.bottomRight()):
                 p.fillRect(QRectF(corner.x()-3/s,corner.y()-3/s,6/s,6/s),QColor('#e9fff9'))
-        if live and live['hits']:
+        heat=self.app.heat if live and self.app.heat_view.isChecked() and d is self.app.active else None
+        if heat:
+            visible_count=live_race.paint_heat(p,heat,self.layer)
+            p.save()
+            p.resetTransform()
+            caption=self.app.t('Карта · проход ','Map · pass ')+str(heat['step'])+f"   {visible_count} / {heat['total']}   ·   1 mm²"
+            p.setFont(QFont('DejaVu Sans',9,QFont.Weight.Bold))
+            p.fillRect(9,9,p.fontMetrics().horizontalAdvance(caption)+20,28,QColor('#092130'))
+            p.setPen(QColor('#ffbc73' if visible_count else '#65dfc2'))
+            p.drawText(19,28,caption)
+            p.restore()
+        elif live and live['hits']:
             p.setPen(QPen(QColor('#ff5362'),1.2/s))
             p.setBrush(QColor(255,42,68,120))
             radius=max(.06,3.5/s)
@@ -715,6 +742,7 @@ class Window(QWidget):
         self.previewing=False
         self.repaired=False
         self.moved=0
+        self.placed_refs=set()
         self.layers=2
         self.grid_limit=0
         self.attempt=''
@@ -783,6 +811,9 @@ class Window(QWidget):
         self.live_view=self.checkbox(left,'Живая трассировка','Live routing')
         self.live_view.setChecked(True)
         self.live_view.toggled.connect(self.live_changed)
+        self.heat_view=self.checkbox(left,'Карта конфликтов','Conflict map')
+        self.heat_view.setChecked(True)
+        self.heat_view.toggled.connect(lambda:self.canvas.update())
         area_row=row(left)
         self.zone=self.checkbox(area_row,'В рамке','In selection')
         self.clear_zone=self.button(area_row,'Сброс','Clear',self.clear_region)
@@ -836,6 +867,10 @@ class Window(QWidget):
         self.button(nav,'Вписать','Fit',lambda:self.canvas.fit())
         split=QSplitter(Qt.Orientation.Vertical)
         self.canvas=Board(self)
+        self.motion=live_race.Motion(self.canvas)
+        self.watch_seed=None
+        self.heat=None
+        self.heat_stamp=None
         split.addWidget(self.canvas)
         logs=QWidget()
         lower=QVBoxLayout(logs)
@@ -930,8 +965,10 @@ class Window(QWidget):
 
     def switch(self,lang):
         self.lang=lang
-        self.live_view.setToolTip(self.t('Бирюзовый — последняя цепь, красный — конфликты завершённого прохода. Отключение останавливает только показ.',
-                                          'Cyan marks the latest net, red marks conflicts after a pass. Turning this off only pauses the preview.'))
+        self.live_view.setToolTip(self.t('Анимация расстановки, трассировки и миниатюр. Отключение не влияет на расчёт.',
+                                          'Animate placement, routing and thumbnails. Disabling previews does not affect computation.'))
+        self.heat_view.setToolTip(self.t('Плотность за последний завершённый проход. Красный — максимум. Без карты видны первые 3000 точек.',
+                                          'Last completed pass density. Red marks the peak. Turn off for the first 3000 points.'))
         if self.settings.value('lang')!=lang:
             self.settings.setValue('lang',lang)
         for w,ru,en in self.labels:
@@ -1027,7 +1064,7 @@ class Window(QWidget):
                 detail=self.t('Цепей за проход','Nets this pass')+f" · {frame['routed']} · {frame['net']}"
             else:
                 detail=self.t('Конфликты','Conflict points')+f" · {frame['total']}"
-                if len(frame['hits'])<frame['total']:
+                if not self.heat_view.isChecked() and len(frame['hits'])<frame['total']:
                     detail+=self.t(' · показано ',' · shown ')+str(len(frame['hits']))
         elif self.passes:
             head=f'{len(self.passes)} / {self.grid_limit}'
@@ -1543,11 +1580,14 @@ class Window(QWidget):
             self.switch(self.lang)
 
     def reset(self):
+        self.motion.clear()
+        self.watch_seed=self.heat=self.heat_stamp=None
         self.crash=None
         self.crash_btn.hide()
         self.standings=None
         if self.results_dialog:
             self.results_dialog.hide()
+            self.results_dialog.clear_frames()
         self.result=None
         self.last_part=''
         self.passes=[]
@@ -1559,6 +1599,7 @@ class Window(QWidget):
         self.issues.clear()
         self.repaired=False
         self.moved=0
+        self.placed_refs=set()
         self.grid_limit=0
         self.attempt=''
         self.opt_stage='baseline'
@@ -1589,9 +1630,8 @@ class Window(QWidget):
         self.canvas.fit()
         self.title.setText(self.src.name)
         self.title.setToolTip(str(self.src))
-        self.output=self.src.parent/'pcb-assist-runs'
+        self.output=run_workspace.results()
         if HOME/'examples' in self.src.parents:
-            self.output=Path.home()/'PCB-Assist'/'runs'
             self.title.setText('DEMO   /   '+self.src.name)
         self.files={}
         self.search.clear()
@@ -1734,7 +1774,7 @@ class Window(QWidget):
             self.job['race']=dict(self.race)
         try:
             root=self.output/(self.src.stem+'-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
-            root.mkdir(parents=True,exist_ok=False)
+            root=run_workspace.start(root)
             if functions is not None:
                 (root/'blocks.json').write_text(json.dumps(functions,ensure_ascii=False,indent=2))
             (root/'job.json').write_text(json.dumps(self.job,indent=2))
@@ -1746,6 +1786,7 @@ class Window(QWidget):
 
     def begin_run(self,root):
         self.root=root
+        self.destination=self.output/root.name
         run_history.remember(self.settings,root,self.job['board'],'running',self.job)
         self.search.clear()
         self.active=copy.deepcopy(draft(self.base,self.edits))
@@ -1768,6 +1809,10 @@ class Window(QWidget):
         self.proc.finished.connect(self.finished)
         self.proc.errorOccurred.connect(self.failed)
         self.proc.setWorkingDirectory(str(HOME if self.previewing else self.root))
+        environment=QProcessEnvironment.systemEnvironment()
+        for name in ('TMPDIR','TMP','TEMP'):
+            environment.insert(name,str(Path.home()/'tmp' if self.previewing else self.root.parent))
+        self.proc.setProcessEnvironment(environment)
         self.proc.start(sys.executable,['-B','-u',str(SRC/'gui_worker.py'),cmd,str(path)])
         self.stats()
         self.enable()
@@ -1849,9 +1894,12 @@ class Window(QWidget):
             self.canvas.update()
         elif kind=='part':
             self.last_part=event.pop('ref')
+            if self.live_view.isChecked() and not self.stopping:
+                self.motion.add(self.last_part,self.active['parts'][self.last_part],event)
             self.active['pad_shapes'][self.last_part]=event.pop('shapes')
             self.active['parts'][self.last_part].update(event)
-            self.moved+=1
+            self.placed_refs.add(self.last_part)
+            self.moved=len(self.placed_refs)
             if self.after.isChecked():
                 self.canvas.hot=self.last_part
                 self.canvas.update()
@@ -1890,6 +1938,10 @@ class Window(QWidget):
                 message+=f" · {move['ref']} {move['before']} → {move['after']} · {why['net']} {layer} {why['xy']}"
             self.log.appendPlainText(message)
         elif kind in ('snapshot','retry'):
+            self.motion.clear()
+            self.watch_seed=self.heat=self.heat_stamp=None
+            if self.results_dialog:
+                self.results_dialog.clear_frames()
             if kind=='retry':
                 self.standings=None
                 self.passes=[]
@@ -1897,6 +1949,7 @@ class Window(QWidget):
                 self.chart.values=[]
                 self.chart.update()
                 self.phase='place'
+                self.attempt=''
                 self.log.appendPlainText(self.t('Повтор с новой расстановкой','Retry with revised placement'))
             data=read(self.root/event['folder']/'metrics.json')['active']
             self.initial_opens=data['drc']['opens']
@@ -1940,6 +1993,8 @@ class Window(QWidget):
             self.log.appendPlainText(self.t('Обход принят','Detour accepted') if changed else
                                      self.t('Обход не потребовался','No detour needed'))
         elif kind=='done':
+            self.motion.clear()
+            self.heat=self.heat_stamp=None
             self.report=self.root/event['folder']
             data=read(self.report/'metrics.json')['active']
             self.read_findings(data)
@@ -1958,6 +2013,7 @@ class Window(QWidget):
                     self.show_board(self.before.isChecked())
                 self.log.appendPlainText(self.t('Оптимизация и проверка DRC…','Optimizing and checking DRC…'))
             if kind=='route':
+                self.heat=self.heat_stamp=None
                 self.grid_limit=event['limit']
                 self.attempt=f"{event['attempt']}/{event['total']}"
                 self.seed.setValue(event['seed'])
@@ -2123,6 +2179,11 @@ class Window(QWidget):
             self.chart.update()
 
     def live_changed(self,enabled):
+        self.heat_view.setEnabled(enabled)
+        if not enabled:
+            self.motion.clear()
+            if self.results_dialog:
+                self.results_dialog.clear_frames()
         if enabled:
             self.frame=None
         self.canvas.update()
@@ -2133,11 +2194,13 @@ class Window(QWidget):
         if self.standings:
             if self.standings.get('finished'):
                 return
-            live=next((r for r in self.standings['rows'] if r['state']=='routing'),None)
+            seed=live_race.frame_for(self.standings['rows'],self.watch_seed)
+            live=next((r for r in self.standings['rows'] if r['seed']==seed),None)
             if live is None:
                 return
             folder=folder/'trials'/str(live['seed'])
             if self.attempt!=str(live['seed']):
+                self.heat=self.heat_stamp=None
                 self.attempt=str(live['seed'])
                 self.passes=[]
                 self.frame=None
@@ -2161,6 +2224,12 @@ class Window(QWidget):
                     data[field]=self.initial_copper[field]+data[field]
                 self.active.update(data)
                 self.frame=stamp
+                self.canvas.update()
+            heat=folder/'live.paths.heat'
+            if heat.exists() and (hstamp:=heat.stat().st_mtime_ns)!=self.heat_stamp:
+                cfg=read(folder/'route'/('grid2.json' if self.layers==2 else 'grid.json'))
+                self.heat=live_race.heat_frame(heat.read_text(),cfg['origin'])
+                self.heat_stamp=hstamp
                 self.canvas.update()
         if not self.standings and (folder/'route/paths').exists() and not self.stopping:
             self.phase='audit'
@@ -2213,7 +2282,7 @@ class Window(QWidget):
         self.rule_set=job.get('settings')
         root=self.output/(self.src.stem+datetime.now().strftime('-resume-%Y%m%d-%H%M%S-%f'))
         try:
-            root.mkdir()
+            root=run_workspace.start(root)
             run_state.publish(root/'job.json',job)
             run_state.publish(root/'continue.json',{'from':str(previous)})
         except OSError as exc:
@@ -2225,6 +2294,7 @@ class Window(QWidget):
     def stop(self):
         if not self.proc or self.stopping:
             return
+        self.motion.clear()
         self.stopping=True
         self.phase='stop'
         self.enable()
@@ -2242,6 +2312,7 @@ class Window(QWidget):
         if self.proc is None:
             return
         self.consume(True)
+        self.motion.clear()
         stage=self.phase
         if unused and unused[0]==QProcess.ExitStatus.CrashExit:
             code=code or -1
@@ -2264,8 +2335,7 @@ class Window(QWidget):
         elif code==run_state.PAUSED and not self.previewing and (self.root/'paused.json').is_file():
             self.phase='paused'
             self.wizard_context=None
-            self.log.appendPlainText(self.t('Сохранено. Продолжить через «История…».',
-                                           'Saved. Open History to resume.'))
+
         elif not code and self.standings and self.standings.get('finished') and self.standings['winner'] is None:
             self.phase='no_winner'
             self.passes=[]
@@ -2290,7 +2360,7 @@ class Window(QWidget):
                 self.settings.sync()
                 self.log.appendPlainText(self.t('Сохранён seed','Saved seed')+f' · {self.seed.value()}')
             self.phase='review' if review else 'done'
-            self.log.appendPlainText(self.t('Результат','Result')+'  →  '+str(self.result))
+
         if self.phase in ('error','stopped') and self.root:
             log=self.root/'route/passes.log'
             if log.exists():
@@ -2303,8 +2373,28 @@ class Window(QWidget):
             crash_report.capture(self,stage,code=code)
         self.pausing=False
         if not self.previewing:
+            work=self.root
+            try:
+                run_workspace.publish(work,self.destination)
+            except (OSError,ValueError,KeyError,TypeError) as exc:
+                self.log.appendPlainText(self.t('Не удалось сохранить в ','Could not save to ')+
+                                         str(self.destination)+' · '+str(exc))
+                self.log.appendPlainText(self.t('Рабочая копия осталась в ','Working copy retained in ')+str(work))
+                self.phase='error'
+                crash_report.capture(self,'publish',str(exc))
+            else:
+                self.root=self.destination
+                if self.result:
+                    self.result=self.root/self.result.relative_to(work)
+                    self.report=self.root/self.report.relative_to(work)
+                if self.crash and self.crash['folder'].is_relative_to(work):
+                    self.crash['folder']=self.root/self.crash['folder'].relative_to(work)
+                self.log.appendPlainText(self.t('Результат','Result')+' → '+str(self.result or self.root))
+                if self.phase=='paused':
+                    self.log.appendPlainText(self.t('Сохранено. Продолжить через «История…».',
+                                                   'Saved. Open History to resume.'))
             run_history.remember(self.settings,self.root,self.job['board'],self.phase,self.job,
-                                 self.result,self.report if self.result else None)
+                                 self.result,self.report if self.result else None,previous=work)
         elif self.phase=='ready' and not self.pending_resume:
             recent=self.settings.value('history/projects',[],type=list)
             self.settings.setValue('history/projects',[str(self.src),*[p for p in recent if p!=str(self.src)][:49]])

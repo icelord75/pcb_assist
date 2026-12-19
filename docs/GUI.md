@@ -2,6 +2,8 @@
 
 [English](#english) · [Конфигурация](REFERENCE.md) · [Первый проект](GETTING_STARTED.md)
 
+Каждый расчёт, включая соревнование и продолжение с паузы, работает в закрытой папке `~/tmp/pcb-assist-*`. После завершения, остановки или ошибки программа один раз переносит копии всех вариантов, отчёты и журналы в выбранную папку. При паузе сохраняется полное состояние с проверкой контрольных сумм. Дождитесь появления результата в истории перед перезагрузкой. Если копирование не удалось, в журнале останется путь к рабочей копии. После успешного сохранения рабочая копия перемещается в корзину через `gio trash`. Если домашняя папка доступна только для чтения, используется `/tmp`.
+
 Запуск из корневой папки репозитория
 
 ```bash
@@ -103,9 +105,9 @@ PCB Assist recognizes the original iCESIO V2 with MODE and PRGM by file digest i
 
 ## Первый запуск
 
-1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/PCB-Assist/runs.
+1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/tmp/pcb-assist-runs.
 2. Для своего проекта нажмите «Открыть плату» (Ctrl+O) или перетащите сохранённый файл .kicad_pcb в окно. Сохраните изменения в KiCad до открытия. Перечитайте плату после внешних правок.
-3. В «Файлы и папка…» проверьте автоматически найденные документы. Их можно указать вручную или очистить поле. Для каждого запуска создаётся новый подкаталог в pcb-assist-runs рядом с исходником или в выбранной папке. Используйте доступную для записи папку вне библиотек .pretty.
+3. В «Файлы и папка…» проверьте автоматически найденные документы. Их можно указать вручную или очистить поле. Для каждого запуска создаётся новый подкаталог в `~/tmp/pcb-assist-runs` или в выбранной папке. Используйте доступную для записи папку вне библиотек .pretty.
 4. Выберите этапы. Если снять расстановку и трассировку, помощник проверит копию платы. Контроль KiCad выполняется автоматически. Значение seed задаёт порядок поиска движка.
 5. Колесо меняет масштаб, перетаскивание сдвигает плату. Двойной щелчок возвращает общий вид. Введите обозначение детали и нажмите Enter для центрирования. Подстрока имени цепи подсвечивает её медь. Нижняя сторона показана зеркально. Список замечаний позволяет перейти к координатам объектов. Наведите курсор на строку, чтобы увидеть описание.
 
@@ -175,12 +177,14 @@ GUI показывает снимки после проходов. На быст
 <a id="english"></a>
 ## English
 
+Each desktop run, seed race and continuation works in a private `~/tmp/pcb-assist-*` directory. On completion, stop or error the application copies all variants, reports and logs to the chosen destination once. Pauses retain a complete checkpoint with verified hashes. Wait for the result in History before rebooting. If copying fails, the log shows the recoverable working directory. After a successful save, the working copy goes to Trash via `gio trash`. A read-only home triggers a fallback to `/tmp`.
+
 When you open a board, the GUI checks Edge.Cuts and marks repairable gaps in red. **Close gaps on copy** is enabled by default when the entire outline can be repaired. The limit is 0.05 mm (50 µm) inclusive. Only unambiguous endpoint pairs with a movable straight segment longer than 0.10 mm qualify. Arcs and footprint positions stay fixed. Locked lines do not move. The worker reopens the corrected board in KiCad, verifies geometry and copper, and records the changes in `outline.json`. The original snapshot remains in `input/`. The verified copy is in `corrected/`. If the outline cannot be repaired or you disable the checkbox, run an audit only or fix the outline manually. Review the adjusted edges before fabrication.
 
 Run `python3 -B gui.py` from the repository root. Use the RU/EN selector in the top right. The UI remembers your choice. Tool diagnostics, generated reports and native dialogs retain their own language.
 
-1. Try the demo first. Enable Placement, Rotations, Pad escape check and Routing, then press Run. The demo writes to ~/PCB-Assist/runs.
-2. Open a saved .kicad_pcb with Ctrl+O or drop it onto the window. Use Files and folder to select the profile, grid configuration and output directory. Each run creates a new folder. Turn off both Placement and Routing for a KiCad audit only.
+1. Try the demo first. Enable Placement, Rotations, Pad escape check and Routing, then press Run. The demo writes to ~/tmp/pcb-assist-runs.
+2. Open a saved .kicad_pcb with Ctrl+O or drop it onto the window. Use Files and folder to select the profile, grid configuration and output directory. Each run creates a new folder under `~/tmp/pcb-assist-runs` unless you select another destination. Turn off both Placement and Routing for a KiCad audit only.
 3. Placement needs a profile with place rules. Locked and on-board parts stay fixed. Move parts intended for placement outside the outline on an unrouted copy. The escape check uses the profile's escape field first, then the grid file. Rejected candidates appear as ↷ entries.
 4. Two-layer boards use grid2.json. Reroute copy requires unlocked copper. For four layers, enable Routing and Reroute copy to replace unlocked tracks and vias. The input/ snapshot stays intact. The stage/ copy retains locked tracks and vias. Use a GND plane on In1.Cu, critical.json for fully frozen nets and grid.json partial for partially locked nets. Existing zones matching the routing.json net and layer are reused. The verified Pro v0.6 file selects examples/pro-v06-grid.json by SHA-256 when no local grid.json exists. Recheck U1 connections after editing the board. Verify grid rules against KiCad and your fabricator.
 5. Zoom with the wheel, drag to pan, double-click to fit. Search a reference and press Enter to centre it. Select a finding to locate it. Bottom view is mirrored. The conflict graph counts grid collisions per pass. Live copper is provisional. Stop terminates this run and keeps the logs.
@@ -646,13 +650,19 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 <a id="live-routing"></a>
 ## Живая трассировка / Live routing
 
-1. Откройте двухслойную или четырёхслойную плату. Включите «Трассировка» и оставьте «Живая трассировка» включённой. Для переразводки готовой платы выберите «Переразвести копию».
-2. В окне «После» бирюзовым выделена последняя рассчитанная цепь. После завершения прохода красные точки показывают, где движок обнаружил конфликт. При выборе слоя остаются его точки и переходные. Для быстродействия отображаются первые 3000 точек, счётчик включает все. Одно место может учитываться несколько раз.
-3. Для паузы снимите флажок «Живая трассировка». Движок продолжает работу. Верните флажок, чтобы перейти к актуальному кадру. В соревновании окно следует за одним активным вариантом. Проверяйте итоговую связность и DRC в KiCad отдельно.
+1. Оставьте **Живая трассировка** включённой. Для анимации на плате с профилем расстановки включите **Расстановка** и **Повороты**, затем запустите расчёт. В окне **После** пунктир ведёт к принятой позиции. Угол меняется по кратчайшей дуге. Промежуточное движение условное. Сохранённый результат имеет приоритет над анимацией.
+2. Для трассировки включите **Трассировка**. Для готовой платы выберите **Переразвести копию**. Бирюзовый цвет отмечает последнюю рассчитанную цепь. **Карта конфликтов** показывает все попадания последнего завершённого прохода в ячейках 1 × 1 мм. Красный соответствует максимуму в текущем виде. Счётчик показывает количество на выбранном слое с переходами и общее число. До первого прохода карты нет. При нуле конфликтов ячейки гаснут. Снимите флажок карты для показа первых 3000 точек.
+3. В **Соревновании** задайте несколько seed. После запуска откройте **Таблица seed**. Щелчок по активной строке выбирает крупный просмотр, бирюзовая рамка указывает текущую попытку. Двойной щелчок открывает папку. При завершении выбранной попытки окно переходит к доступной активной. Знак ≈ обозначает предварительные значения. Во время поиска меньше конфликтов даёт более высокую позицию среди активных вариантов. Сравнивайте также номер прохода. Звезду получает только победитель по выбранной цели после итоговых проверок. Победителя может не быть.
+4. Снимите **Живая трассировка**, чтобы приостановить показ движения, карты и миниатюр. Расчёт продолжается. Включите снова для просмотра актуального состояния. Конфликты трассировщика и ошибки DRC KiCad считаются отдельно.
 
-1. Open a two- or four-layer board, enable **Routing** and leave **Live routing** checked. For an already routed board, select **Reroute copy**.
-2. **After** highlights the latest routed net in cyan. At pass completion, red dots mark router conflicts. A layer filter keeps conflicts on that layer and through vias. The display draws the first 3,000 points and counts all of them. Multiple hits may share a location.
-3. Uncheck **Live routing** to pause the preview. Routing continues. Check it again to catch up. A seed race follows one running candidate at a time. Check final connectivity and KiCad DRC independently.
+![Замедленный повтор расстановки iCESIO / Slowed iCESIO placement replay](screenshots/placement-icesio.gif)
+
+1. Leave **Live routing** enabled. On a board with a placement profile, select **Placement** and **Rotations**, then start the run. In **After**, the dashed guide leads to each accepted position. Angles follow the shortest arc. Motion between poses is illustrative. Saved results supersede animation.
+2. Enable **Routing** or **Reroute copy** for an existing layout. Cyan marks the latest routed net. **Conflict map** groups all hits from the last completed pass into 1 × 1 mm cells. Red is the peak in the current view. The counter shows selected-layer hits including vias and the overall count. No map appears before the first complete pass. Zero conflicts clears the cells. Disable the map to display up to 3,000 individual points.
+3. Start a **Seed race**, then open **Seed results**. Click a running row to follow it in the main view. A turquoise frame marks the selected preview. Double-click to open its folder. Monitoring falls back to another active seed when the selected run finishes. Approximate metrics carry ≈. Fewer conflicts rank higher among running seeds. Compare pass numbers too. Only the final eligible winner receives a star based on the selected goal. No winner is possible.
+4. Uncheck **Live routing** to pause motion, map and thumbnail previews. Computation continues. Check it again to catch up. Router conflicts and KiCad DRC findings are separate measures.
+
+![Итоги Pro v0.6 / Pro v0.6 results](screenshots/seed-ranking-pro.png)
 
 ![Кадры расчёта iCESIO / Sampled frames from an iCESIO run](screenshots/live-icesio.gif)
 

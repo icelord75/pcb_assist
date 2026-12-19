@@ -11,6 +11,7 @@ import sys
 from collections import defaultdict
 
 from board_outline import Outline
+from board_rules import emit_drill
 from board_rules import FOUR, resolve
 from assist import snapshot, view
 from place import k, box, xy
@@ -110,6 +111,8 @@ def export(b, cfg, out, *, pending=None):
             n=p.GetNetname()
             ref=f.GetReference()+'.'+p.GetNumber()
             z=3 if p.GetDrillSize().x else (2 if p.IsOnLayer(k.B_Cu) else 0)
+            if p.GetDrillSize().x:
+                emit_drill(b,p,emit,ticks)
             bb=box(p)
             if ref in cfg['mounts']:
                 shape(p,z,bb[:2],bb[2:],.095,1)
@@ -128,6 +131,8 @@ def export(b, cfg, out, *, pending=None):
         via=t.GetClass()=='PCB_VIA'
         if not t.IsLocked() or t.GetClass() not in ('PCB_TRACK','PCB_VIA'):
             raise ValueError('Only locked straight tracks and through vias may be present')
+        if via:
+            emit_drill(b,t,emit,ticks)
         shape(t,3 if via else LAYERS.index(t.GetLayer()),xy(t),k.ToMM(t.GetEnd()),
               k.ToMM(t.GetWidth(k.F_Cu) if via else t.GetWidth())/2)
         if via and t.GetNetname() in cfg['partial']:
@@ -219,7 +224,9 @@ def main():
     k.SaveBoard(str(pcb),b)
     shutil.copy2(pcb,str(pcb)+date.today().strftime('.bak-%Y%m%d-refill'))
     subprocess.run(['kicad-cli','pcb','drc','--refill-zones','--save-board',
-                    '--format','json','-o',out/'refill.json',pcb],check=True)
+                    '--all-track-errors','--format','json','-o',out/'refill.json',pcb],check=True)
+    from thermal_guard import protect
+    protect(pcb,resolve(b,cfg,4),set(frozen['copper']) | set(cfg['partial']))
     saved=k.LoadBoard(str(pcb))
     verify(saved,frozen)
     verify_locks(saved,locks)

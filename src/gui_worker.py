@@ -528,9 +528,9 @@ def execute(root):
                 raise ValueError(f'Pass limit reached for seeds {seeds}. See route/passes.log')
             failed=root/f'failed-{attempt}-seed-{seed}'
             out.rename(failed)
-            live=root/'live.paths'
-            if live.exists():
-                live.rename(failed/live.name)
+            for live in (root/'live.paths',root/'live.paths.heat'):
+                if live.exists():
+                    live.rename(failed/live.name)
         return out/pcb.name,report,data
 
     if spec['route']:
@@ -581,7 +581,7 @@ def execute(root):
                             len(read(dest/'adaptive.json')['history'])>len(previous)):
                         archive=root/f'round-{iteration+1}'
                         archive.mkdir()
-                        for name in ('route','trials','race.json','race-frozen.json','live.paths'):
+                        for name in ('route','trials','race.json','race-frozen.json','live.paths','live.paths.heat'):
                             if (root/name).exists():
                                 (root/name).rename(archive/name)
                         for i,seed in enumerate(seed_order(spec['seed'],layers),1):

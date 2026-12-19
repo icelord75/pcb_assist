@@ -4,24 +4,28 @@
 
 ## English
 
+The first path printed by the runner is the private work tree under `~/tmp`. After all cases finish, the runner copies the variants, audits and summaries once to `~/tmp/pcb-assist-runs/regression/<timestamp>` and prints the final README path. After successful publication the working copy goes to Trash.
+
 Run from the repository root with the standard PCB Assist dependencies. The local test pack lives in `tests/fixtures/boards/` and stays out of Git. A fresh clone needs the matching pack. Supply its directory with `--fixtures PATH`. The pinned manifest in `tests/regression/inputs.sha256` covers board, project, rules, schematic sheets and routing profiles. Each top-level directory must contain exactly one PCB.
 
 ```bash
 python3 tests/regression/run.py --check
 python3 tests/regression/run.py --quick --jobs 4
 python3 tests/regression/run.py --jobs 2
-python3 tests/regression/run.py --quick --boards pro icesio --compare runs/regression/RUN_ID/summary.json
+python3 tests/regression/run.py --quick --boards pro icesio --compare ~/tmp/pcb-assist-runs/regression/RUN_ID/summary.json
 ```
 
 Replace RUN_ID with the earlier run directory. Compare the same mode, KiCad version, inputs and seeds. The default runs all six with full engine limits. Quick limits only Micro 8088 to three passes. PROBE means no final board was scored. A successful probe can still produce a full result. Use --jobs 1 on memory-constrained systems. Times include compilation and the router's own audit. Shared CPU load affects timings.
 
 Each run keeps placements fixed, replaces unlocked copper on a private copy and preserves the Pro locks. Grid 2 uses seed 7 and up to 350 passes. Grid 4 uses seed 42 and up to 550 passes. This isolates the routing engines. GUI retries, placement, smoothing, contact detours and seed races are outside this test. KiCad audits the reference and routed copies with all track errors and all available sheets, including nested ones. Use the independent audit in the after folder for sign-off on connectivity. A working circuit or manufacturing readiness requires additional review.
 
-Find the Markdown table and summary.json in the printed directory under runs/regression. Per-board folders include before, after (only for completed routes), route.log, route/passes.log, audit.log and changes.json where available. Marker matching uses rule type, object descriptions and coordinates. KiCad may choose different markers over identical tracks. The report retains changed_markers even when identical track geometry and equal per-rule counts suppress a false positive. Check localised descriptions under the same locale.
+Find the Markdown table and summary.json in the printed directory under ~/tmp/pcb-assist-runs/regression. Per-board folders include before, after (only for completed routes), route.log, route/passes.log, audit.log and changes.json where available. Marker matching uses rule type, object descriptions and coordinates. KiCad may choose different markers over identical tracks. The report retains changed_markers even when identical track geometry and equal per-rule counts suppress a false positive. Check localised descriptions under the same locale.
 
 OK means zero errors, opens and schematic differences. BASE flags inherited findings or missing schematic checks. CHECK means new errors, opens, parity findings or assistant issues. FAILED means no verified result. Without a reference, CHECK fails the run. Exit 1 also flags FAILED or a measured increase against --compare in errors, opens, parity, vias, length, bends, short segments or probe conflicts. Warning and timing deltas are informational. Review trade-offs before accepting a new reference. No run promotes its output automatically.
 
 ## Русский
+
+Первый путь в журнале указывает на рабочую папку в `~/tmp`. После расчёта всех плат варианты, проверки и сводки копируются один раз в `~/tmp/pcb-assist-runs/regression/<время запуска>`. В конце печатается путь к итоговому README. После успешного сохранения рабочая копия отправляется в корзину.
 
 Запускайте команды из корня проекта. Нужны штатные зависимости PCB Assist и локальная папка `tests/fixtures/boards/`. Сами проекты в Git не входят. На другой машине передайте путь к копии набора через `--fixtures ПУТЬ`. Файл `tests/regression/inputs.sha256` фиксирует версии плат, схем, проектов, правил и настроек трассировки. В каждой папке должна быть одна плата.
 
@@ -29,7 +33,7 @@ OK means zero errors, opens and schematic differences. BASE flags inherited find
 python3 tests/regression/run.py --check
 python3 tests/regression/run.py --quick --jobs 4
 python3 tests/regression/run.py --jobs 2
-python3 tests/regression/run.py --quick --boards pro icesio --compare runs/regression/RUN_ID/summary.json
+python3 tests/regression/run.py --quick --boards pro icesio --compare ~/tmp/pcb-assist-runs/regression/RUN_ID/summary.json
 ```
 
 1. Первая команда проверяет комплектность и контрольные суммы.
@@ -39,7 +43,7 @@ python3 tests/regression/run.py --quick --boards pro icesio --compare runs/regre
 
 Расстановка фиксирована. На копии заменяется незакреплённая медь, блокировки Pro сохраняются. Для Grid 2 выбран seed 7, максимум 350 проходов. Для Grid 4 выбран seed 42, максимум 550 проходов. Тест измеряет работу движка до сглаживания и автообходов. Повторные попытки GUI и соревнование seed отключены. Время включает компиляцию и встроенную проверку движка, зависит от нагрузки.
 
-Откройте README.md и summary.json в созданной папке runs/regression. Внутри каждой платы лежат исходная копия before, журналы route.log и route/passes.log, проверка audit.log и при успешном расчёте копия after с полной схемой и перечень изменений changes.json. Для вложенных листов смотрите независимый audit.json рядом с платой в after. Внутренний отчёт движка может терять вложенные листы. Проверка включает все ошибки дорожек. Для старой схемы Micro 8088 сверка недоступна.
+Откройте README.md и summary.json в созданной папке ~/tmp/pcb-assist-runs/regression. Внутри каждой платы лежат исходная копия before, журналы route.log и route/passes.log, проверка audit.log и при успешном расчёте копия after с полной схемой и перечень изменений changes.json. Для вложенных листов смотрите независимый audit.json рядом с платой в after. Движок копирует вложенные листы проекта по относительным ссылкам. Проверка включает все ошибки дорожек. Для старой схемы Micro 8088 сверка недоступна.
 
 Ошибки сопоставляются по типу, описаниям объектов и координатам. Сохраняйте одну локаль при сравнении. KiCad иногда указывает разные участки на неизменной меди. Если контрольная сумма дорожек и переходных совпала, а количество ошибок каждого типа осталось прежним, число изменившихся меток сохраняется отдельно в changed_markers.
 
@@ -100,3 +104,46 @@ python3 tests/regression/run.py --compare tests/regression/full-baseline.json
 The full reference combines the five completed quick cases with a separate full Micro 8088 run. CPU concurrency varied. All six finished with zero opens. Micro 8088 converged after 142 passes (2,791.79 s). Track length fell from 13,270.25 to 12,063.48 mm. Vias rose from 139 to 396. DRC went from 502 errors to 11 starved thermals. No schematic parity check was available for the legacy project.
 
 Полный эталон объединяет пять завершённых расчётов быстрого режима и отдельный полный расчёт Micro 8088. Нагрузка на процессор различалась. У всех шести плат ноль обрывов. Micro 8088 сошлась за 142 прохода (46 мин 32 с). Длина дорожек уменьшилась с 13 270,25 до 12 063,48 мм, количество переходных выросло со 139 до 396. Из 502 исходных ошибок DRC общее число снизилось до 11. Все оставшиеся нарушения относятся к термобарьерам. Сверка со старой схемой недоступна.
+
+## Automatic routing safeguards · Автоматическая защита при трассировке
+
+### English
+
+Run the full command above without `--margin`. Grid 2 and Grid 4 derive working dimensions from the routing profile, board minima and active net classes. The source project and the reference JSON stay unchanged.
+
+1. Inspect `route/routing-rules.json`. Compare `requested` and `effective` in mm. `reasons` explains additional sampling and drill margins. An odd diagonal offset on the 0.05 mm grid can hide a clearance violation between samples. When this happens the router adds 0.01 mm to the affected clearance.
+2. `hole_mm` measures copper clearance from the drill edge. `hole_to_hole_mm` also applies to drills on the same net. The engines receive actual drill segments and radii for holes and rotated slots. Where needed, the router increases the via diameter on a 0.05 mm increment to cover the drill envelope. Check the final DRC for project-specific rules.
+3. After refill, look for `route/thermal/summary.json` if KiCad reported `starved_thermal`. The router first tries local 45° offsets on straight horizontal or vertical tracks. On two layers it can then connect overlapping GND fills with up to eight verified vias, subject to a supplied via limit. This step skips configured contact windows and shared multilayer zones.
+4. For remaining failures it tries local spoke angles, widths and gaps, including minimum-width spokes at the original zone gap. A pad with an explicit width or gap keeps it. An angle alone can be rotated. Locked items, protected nets and zone rules stay fixed. No automatic cutouts are made.
+5. Review `history` for the candidate stages, pad UUIDs, dimensions [width in mm, angle in degrees, gap in mm] and acceptance. `selected` identifies the saved candidate. KiCad refills and reopens candidates. A change must remove thermal failures without introducing new diagnostics. Existing multi-net mask apertures are checked as groups with separate copper and fill checks. This protects the thermal repair step. Always compare the entire reroute against the input using `changes.json`.
+
+### Русский
+
+Запускайте полный прогон командой выше без `--margin`. Grid 2 и Grid 4 учитывают профиль, минимумы платы и активные классы цепей. Исходный проект и эталонный JSON сохраняются без изменений.
+
+1. В `route/routing-rules.json` сравните запрошенные размеры `requested` и принятые `effective` в мм. В `reasons` перечислены дополнительные запасы из-за сетки и сверлений. Если на сетке 0,05 мм минимальный зазор между диагоналями нарушается между узлами, движок добавляет к этому зазору 0,01 мм.
+2. Параметр `hole_mm` задаёт отступ меди от края сверления. Зазор `hole_to_hole_mm` действует и между отверстиями одной цепи. Движки получают ось и радиус сверления, включая повёрнутые пазы. При необходимости диаметр переходного увеличивается с шагом 0,05 мм. Особые правила проекта проверяйте по итоговому DRC.
+3. Если KiCad после заливки нашёл `starved_thermal`, откройте `route/thermal/summary.json`. Сначала помощник пробует обойти площадку, смещая участок горизонтальной или вертикальной дорожки с поворотами на 45°. На двух слоях он затем может соединить перекрывающиеся заливки GND. Допускается до восьми проверенных переходных с учётом переданного лимита. Шаг пропускается при настроенной защите контактов или общей многослойной зоне.
+4. Для оставшихся нарушений помощник подбирает угол, ширину и зазор мостиков на конкретной площадке. Один из вариантов сохраняет зазор зоны и берёт минимально допустимую ширину. Локально заданные ширину и зазор помощник сохраняет. Если задан только угол, его можно изменить. Блокировки, защищённые цепи и правила зон сохраняются. Вырезы автоматически не создаются.
+5. В `history` видны этапы, UUID площадок, параметры [ширина в мм, угол в градусах, зазор в мм] и принятые варианты. Поле `selected` указывает выбранную копию. KiCad пересчитывает заливки и повторно открывает плату. Для принятия варианта должно стать меньше нарушений термобарьеров без новых замечаний. Для общих окон маски проверка группирует сообщения и отдельно сверяет медь и заливки. Эта защита действует на этапе исправления термобарьеров. Изменения за всю трассировку смотрите в `changes.json`.
+
+## Verified changes · Результаты проверки 19.12.2026
+
+KiCad 10.0.9 · Grid 2 seed 7 · Grid 4 seed 42
+
+The comparison below uses the **previous full reroute** as its baseline. All six fresh routes had zero opens. The reference remains unchanged. Timings vary with concurrent runs. No additional schematic findings appeared on boards with a usable schematic.
+
+Сравнение с **предыдущей полной трассировкой**. Все шесть новых расчётов завершились без обрывов. Эталон сохранён. Время зависит от параллельной нагрузки. На платах с доступной схемой новых расхождений нет.
+
+| Board / Плата | DRC | Vias / Переходные | Δ mm | Warnings / Предупреждения | SCH |
+|---|---:|---:|---:|---:|---:|
+| Pro v0.6 | 0 → 0 | 307 → 307 | 0 | 1 | 0 |
+| 16Ch Sensor Hub | 97 → 0 | 201 → 201 | +11.67 | 14 | 0 |
+| Trellis Core | 21 → 0 | 85 → 84 | +14.69 | 158 | 0 |
+| iCESIO | 224 → 224 | 98 → 101 | +21.27 | 53 | 236 |
+| THAT Mic Pre | 0 → 0 | 8 → 8 | +1.04 | 211 | 81 |
+| Micro 8088 | 11 → 0 | 396 → 399 | +0.82 | 154 | — |
+
+Micro 8088 completed 142 passes. Local detours resolved two thermal failures, three verified GND vias resolved three more and local spoke changes resolved six. The legacy schematic was unavailable for parity checks. On iCESIO 111 mask markers disappeared and 111 appeared elsewhere. Review the contact windows before use. Increased length, bends or via counts still trigger the strict regression comparison.
+
+На Micro 8088 за 142 прохода получена полная связность. Два нарушения термобарьеров устранены обходом дорожками, три — тремя переходными GND, шесть — настройкой мостиков. Проверка соответствия старой схеме недоступна. На iCESIO исчезли 111 отметок маски и появились 111 других. Перед использованием проверьте контактные окна. Увеличение длины, числа изгибов или переходных по-прежнему отмечается как ухудшение при строгом сравнении.

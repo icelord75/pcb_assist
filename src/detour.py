@@ -1,5 +1,6 @@
 """Local Grid 2 repairs for KiCad hole/track clearance errors on routed copies."""
 from project_paths import NATIVE
+from board_rules import emit_drill
 import argparse
 from collections import Counter
 from io import StringIO
@@ -101,6 +102,9 @@ def obstacles(board,cfg,plan):
     for t in list(board.GetTracks()):
         if uid(t) not in skip:
             via=t.GetClass()=='PCB_VIA'
+            if via:
+                emit_drill(board,t,lambda *args: print(*args,file=lines),
+                           lambda xy: ticks(cfg,tuple(k.FromMM(v) for v in xy)))
             layer=3 if via else LAYERS[t.GetLayer()]
             width=t.GetWidth(k.F_Cu) if via else t.GetWidth()
             a,b=ends(t)

@@ -1,5 +1,6 @@
 #include <bits/stdc++.h>
 #include "grid_outline.h"
+#include "drilled.h"
 #include "area.h"
 using namespace field;
 using namespace std;
@@ -80,9 +81,22 @@ bool onPlane(int p){
  return plane.empty()||inside;
 }
 // Multi-source A* grows an ordered tree. Ground terminates at a plane via.
-bool route(Net &n){
+bool overlapsVia(int a,int b){
+ double dx=X(a)-X(b),dy=Y(a)-Y(b);
+ return (dx*dx+dy*dy)*.0025<4*viaRadius*viaRadius-1e-9;
+}
+int crowdedVia(const Net &n){
+ vector<int> vias;
+ for(int p:n.painted)if(p/N==3){
+  for(int v:vias)if(overlapsVia(v,p))return p;
+  vias.push_back(p);
+ }
+ return -1;
+}
+bool route(Net &n,bool strict=true){
  n.tree.clear();n.paths.clear();n.painted.clear();
  Cell *grid=map0[n.kind].data();bool ground=n.name=="GND";
+ vector<int> vias;
  vector<Pad> pads=n.pads;
  vector<int> nearest(pads.size(),INT_MAX);
  size_t scanned=0;
@@ -141,7 +155,8 @@ bool route(Net &n){
     push(u,p,g+w);
    }
    int vp=p%N+3*N;
-   if(ok(grid[vp],n.id)){
+   auto close=[vp](int v){return overlapsVia(v,vp);};
+   if(ok(grid[vp],n.id)&&(!strict||none_of(vias.begin(),vias.end(),close))){
     int vc=g+cost(grid[vp],penalty*6)+(ground?260:470);
     if(ground){if(onPlane(p)&&vc<best){end=p;best=vc;newvia=true;}}
     else for(int u=p%N;u<3*N;u+=N)if(u!=p&&ok(grid[u],n.id))push(u,p,vc);
@@ -156,7 +171,10 @@ bool route(Net &n){
   }
   for(int p:path){
    n.painted.push_back(p);
-   if(p/N==3)for(int l=0;l<3;l++)n.tree.push_back(p%N+l*N);else n.tree.push_back(p);
+   if(p/N==3){
+    vias.push_back(p);
+    for(int l=0;l<3;l++)n.tree.push_back(p%N+l*N);
+   }else n.tree.push_back(p);
   }
   if(path.size()>1)n.paths.push_back(path);
   add(a);
@@ -199,6 +217,17 @@ int run(int argc,char**argv){
  int id,k,l,rect,special;double x,y,u,v,r;string cmd;
  RouteArea region;
     while(cin>>cmd){
+        if(cmd=="hole"){
+            if(!readDrill(cin,max(viaRadius,radius[1]),[](int p,int net,double d,double g,double sep){
+                if(d<sep+drillRadius-1e-6)viaMask[p]=1;
+                for(int k=0;k<3;k++){
+                    if(d<g+viaRadius-1e-6)forbid(map0[k][p+3*N],net);
+                    if(d<std::hypot(g+radius[k],.05/std::sqrt(2.))-1e-6)
+                        for(int z=0;z<3;z++)forbid(map0[k][p+z*N],net);
+                }
+            }))return 3;
+            continue;
+        }
         if(cmd=="priority"){
             int rank;
             if(nets.empty() || !(cin>>rank) || (rank!=-1 && rank!=1))return 3;
@@ -273,7 +302,8 @@ int run(int argc,char**argv){
         }
   for(auto &n:nets){
    if(pass&&n.score==0)continue;
-   paint(n,-1);if(!route(n))return 2;paint(n,1);live.progress(pass,n.name);
+   bool strict=crowdedVia(n)>=0;
+   paint(n,-1);if(!route(n,strict))return 2;paint(n,1);live.progress(pass,n.name);
   }
   // Raise historical cost at collisions, then rip up only conflicting nets.
   int tot=0,cnt=0;
@@ -284,6 +314,13 @@ int run(int argc,char**argv){
     live.hit(p);n.score++;for(int j=0;j<3;j++)map0[j][p].hist+=p/N==3?280:45;for(int off:dirs)if(p+off<M)map0[n.kind][p+off].hist+=p/N==3?45:9;
    }
    tot+=n.score;cnt+=n.score>0;paint(n,1);
+  }
+  // Temporary branches may disappear during negotiation. Check every
+  // remaining same-net drill pair before allowing output or trial success.
+  if(!tot)for(auto &n:nets)if(int p=crowdedVia(n);p>=0){
+   n.score=1;tot++;cnt++;
+   live.hit(p);
+   if(pass+1==limit)conflict("via_spacing",n.name,p,1);
   }
   cerr<<pass<<" "<<tot<<" "<<cnt;
   if(cnt<=20)for(auto &n:nets)if(n.score)cerr<<" "<<n.name<<":"<<n.score;

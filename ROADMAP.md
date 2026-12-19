@@ -176,8 +176,8 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-56"></a>56 | ☐ | Встроить 3D-просмотр платы | Add a built-in 3D board viewer | 🔴 |
 | <a id="item-57"></a>57 | ☐ | Проверять столкновения компонентов между собой и с корпусом | Check for collisions between components and with the enclosure | 🔴 |
 | <a id="item-58"></a>58 | ✓ | Визуально сравнивать две произвольные разводки | Visually compare any two layouts | 🟡 |
-| <a id="item-59"></a>59 | ☐ | Показывать расстановку компонентов в движении | Animate component placement | 🟡 |
-| <a id="item-60"></a>60 | ☐ | Показывать карту конфликтов трассировки в реальном времени | Display a live routing conflict map | 🟡 |
+| <a id="item-59"></a>59 | ✓ | Показывать расстановку компонентов в движении | Animate component placement | 🟡 |
+| <a id="item-60"></a>60 | ✓ | Показывать карту конфликтов трассировки в реальном времени | Display a live routing conflict map | 🟡 |
 | <a id="item-61"></a>61 | ☐ | Запускать PCB Assist из KiCad через плагин | Launch PCB Assist from a KiCad plugin | 🟡 |
 | <a id="item-62"></a>62 | ☐ | Устанавливать помощник одной командой | Install PCB Assist with a single command | 🟡 |
 | <a id="item-63"></a>63 | ☐ | Добавить поддержку Windows | Support Windows | 🔴 |
@@ -194,7 +194,7 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-70"></a>70 | ✓ | Подсвечивать функциональные узлы платы по цветам | Colour-code functional blocks on the board | 🟡 |
 | <a id="item-71"></a>71 | ☐ | Вращать 3D-модель собранной платы | Rotate a 3D view of the populated board | 🔴 |
 | <a id="item-72"></a>72 | ☐ | Показывать объёмный разрез стека с переходными отверстиями | Show a 3D stack cross-section with plated vias | 🟡 |
-| <a id="item-73"></a>73 | ☐ | Сравнивать ход соревнования по миниатюрам плат и живому рейтингу | Show live board previews and rankings during a routing race | 🔴 |
+| <a id="item-73"></a>73 | ✓ | Сравнивать ход соревнования по миниатюрам плат и живому рейтингу | Show live board previews and rankings during a routing race | 🔴 |
 | <a id="item-74"></a>74 | ✓ | Отмечать на карте сужения, лишние переходы и перегрузки | Map neckdowns, redundant vias and congestion | 🔴 |
 | <a id="item-75"></a>75 | ✓ | Сводить итоговые показатели, графики и сравнение с оригиналом на одном экране | Summarize metrics, trends and changes from the original on one dashboard | 🟡 |
 | <a id="item-76"></a>76 | ☐ | Экспортировать иллюстрации платы в PNG, SVG и постер | Export board artwork as PNG, SVG and printable posters | 🟡 |

@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 from board_outline import Outline
+from board_rules import emit_drill
 import contacts
 from assist import snapshot
 from place import k, box, xy
@@ -76,6 +77,13 @@ def export(board, cfg, stream, *, pending=()):
                 layer = 0 if pad.IsOnLayer(k.F_Cu) else 2
             else:
                 raise ValueError(f'Unsupported pad layers: {ref}')
+            if pad.GetDrillSize().x:
+                emit_drill(board,pad,emit,ticks)
+            # A round NPTH with no copper has no rectangular corners.
+            if (pad.GetAttribute()==k.PAD_ATTRIB_NPTH and pad.GetShape()==k.PAD_SHAPE_CIRCLE
+                    and pad.GetSize()==pad.GetDrillSize() and not any(pad.GetOffset())):
+                emit('s',-1,0,layer,*ticks(xy(pad)),*ticks(xy(pad)),k.ToMM(pad.GetSize().x)/2,0,0)
+                continue
             rect = box(pad)
             emit('s', pad.GetNetCode() or -1, 0, layer, *ticks(rect[:2]),
                  *ticks(rect[2:]), 0, 1, 0)
@@ -238,9 +246,11 @@ def route(args):
             print(''.join(log.readlines()[:3]).strip(), file=sys.stderr)
         raise ValueError(f'Routing failed ({result.returncode}). See {out/"passes.log"}')
     select_paths(src,out,pcb,board,cfg)
+    from thermal_guard import protect
+    profile = json.loads(args.profile.read_text()) if args.profile else {}
+    protect(pcb,cfg,via_limit=profile.get('via_limit'))
     if cfg['contact_refs']:
         contacts.audit(k.LoadBoard(str(pcb)),cfg,out/'contacts.json')
-    profile = json.loads(args.profile.read_text()) if args.profile else {}
     profile['no_smd_drill'] = True
     (out/'profile.json').write_text(json.dumps(profile, indent=2, ensure_ascii=False)+'\n')
     check = subprocess.run([sys.executable,'-B',Path(__file__).with_name('assist.py'),

@@ -67,6 +67,7 @@ QTimer.singleShot(40,options)
 w.race_btn.click()
 assert w.race['seeds']=='42, 7' and not w.seed.isEnabled()
 w.go.click()
+working=w.root
 wait(lambda: w.standings or w.proc is None)
 w.results_btn.click()
 assert w.results_dialog.table.rowCount()==2
@@ -77,7 +78,11 @@ assert s['winner']==w.seed.value() and s['finished']
 assert w.result.is_file() and w.result.is_relative_to(w.root/'trials'/str(w.seed.value()))
 assert all(r['state']=='ok' and r['conflicts']==0 for r in s['rows'])
 assert len(w.passes)==next(r['step'] for r in s['rows'] if r['seed']==s['winner'])
-assert all((w.root/'trials'/str(r['seed'])/'tmp').is_dir() for r in s['rows'])
+assert working.parent.parent in (Path.home()/'tmp',Path('/tmp'))
+assert w.root==w.output/working.name
+for r in s['rows']:
+    assert (w.root/r['pcb']).is_file()
+    assert not (w.root/'trials'/str(r['seed'])/'tmp').exists()
 w.results_dialog.close()
 w.language.setCurrentText('RU')
 w.go.click()

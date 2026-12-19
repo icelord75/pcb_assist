@@ -8,7 +8,7 @@ import os
 import re
 import subprocess
 from board_outline import Outline
-from place import k, box, pad, position, xy, overlap
+from place import publish_pose, k, box, pad, position, xy, overlap
 
 
 def faults(log,origin):
@@ -287,6 +287,7 @@ def reassess(board,cfg,source,options,out):
         if not winner:
             break
         position(movable[winner['ref']],*winner['after'])
+        publish_pose(board,movable[winner['ref']])
         report['history'].append(winner)
         event(round=len(report['history']),seed=seed,move=winner)
         current=best

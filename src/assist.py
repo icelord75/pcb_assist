@@ -20,6 +20,28 @@ from freeze import verify, check_connections
 from paths import path_between
 
 
+def copy_sheets(src, out):
+    """Copy only referenced KiCad sheets inside the source project."""
+    import re
+    root = src.parent.resolve()
+    pending = [src.with_suffix('.kicad_sch').resolve()]
+    seen = set()
+    while pending:
+        sheet = pending.pop()
+        if sheet in seen or not sheet.is_relative_to(root) or not sheet.is_file():
+            continue
+        seen.add(sheet)
+        dest = out / sheet.relative_to(root)
+        if not dest.exists():
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(sheet,dest)
+        for ref in re.findall(r'\(property\s+"Sheetfile"\s+"([^"]+\.kicad_sch)"',
+                              sheet.read_text(encoding='utf-8',errors='replace'),re.I):
+            target = sheet.parent / ref
+            if not Path(ref).is_absolute() and not target.is_symlink():
+                pending.append(target.resolve())
+
+
 def snapshot(src, out):
     if src.suffix != '.kicad_pcb' or not src.is_file():
         raise ValueError('Expected a KiCad board')
@@ -27,6 +49,7 @@ def snapshot(src, out):
         file = src.with_suffix(suffix)
         if file.is_file():
             shutil.copyfile(file, out / file.name)
+    copy_sheets(src,out)
     for pattern in ('*.kicad_sym','*.kicad_wks'):
         for file in src.parent.glob(pattern):
             if file.is_file() and not (out/file.name).exists():

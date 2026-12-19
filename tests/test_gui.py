@@ -30,6 +30,7 @@ def wait():
     assert w.proc is None, w.log.toPlainText()
 wait()
 assert w.phase=='ready',w.log.toPlainText()
+assert w.output==Path.home()/'tmp'/'pcb-assist-runs'
 w.output=Path(sys.argv[1])
 original=w.src.read_bytes()
 w.language.setCurrentText('EN')
@@ -39,7 +40,17 @@ w.language.setCurrentText('RU')
 assert w.go.text().endswith('Запустить')
 w.route.setChecked(True)
 w.go.click()
+work=w.root
+assert work.parent.parent in (Path.home()/'tmp',Path('/tmp'))
+assert not (w.output/work.name).exists()
 wait()
+assert w.root==w.output/work.name
+assert w.report.is_relative_to(w.root) and w.result.is_relative_to(w.root)
+import run_history
+rows=run_history.entries(w.settings)
+assert len(rows)==1 and rows[0]['folder']==str(w.root)
+assert not (w.root/'live.paths').exists()
+assert (w.root/'route/passes.log').exists()
 assert w.result and w.result.is_file(), w.log.toPlainText()
 assert w.passes and w.frame and w.active['drc']['opens']==0
 assert w.active['traces'] and not w.base['traces']

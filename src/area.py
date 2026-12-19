@@ -1,5 +1,6 @@
 """Route bounded chains on an isolated snapshot and audit the saved copper."""
 from project_paths import NATIVE
+from board_rules import emit_drill
 from collections import defaultdict
 from io import StringIO
 import json
@@ -186,6 +187,9 @@ def search(board,exe,base,cfg,four,plan,folder,seed):
             continue
         net=t.GetNetname()
         via=t.GetClass()=='PCB_VIA'
+        if via:
+            emit_drill(board,t,lambda *args: print(*args,file=data),
+                       lambda xy: ticks(cfg,tuple(k.FromMM(v) for v in xy)))
         layer=3 if via else grid.LAYERS.index(t.GetLayer())
         width=t.GetWidth(k.F_Cu) if via else t.GetWidth()
         a,b=ends(t)
@@ -193,7 +197,7 @@ def search(board,exe,base,cfg,four,plan,folder,seed):
         print('s',t.GetNetCode() or -1,kind(cfg,net),layer,*ticks(cfg,a),*ticks(cfg,b),
               width/2e6,0,special,file=data)
     net=plan['net']
-    print('n',board.FindNet(net).GetNetCode(),kind(cfg,net),net,file=data)
+    print('n',board.FindNet(net).GetNetCode(),kind(cfg,net),grid.net_token(net) if four else net,file=data)
     for i,port in enumerate(plan['pins']):
         print('p',*port,'terminal'+str(i),file=data)
     dest=folder/'paths'

@@ -150,13 +150,19 @@ def optimize(board, cfg, probe=None):
             raise ValueError(f'{ref}: {distance:.2f} mm > {rule["max_mm"]}')
         movable.remove(ref)
         report[ref] = {str(a): round(d, 3) for d, _, _, a in options}
-        if os.getenv('PCB_ASSIST_EVENTS'):
-            from pad_view import pad_geometry
-            items=list(fp.Pads())
-            pads = [[p.GetNumber(),p.GetNetname(),*xy(p),*k.ToMM(p.GetSize()),
-                     p.GetOrientationDegrees(),k.ToMM(p.GetDrillSize().x)] for p in items]
-            print('@pcb '+json.dumps(dict(event='part',ref=ref,xy=xy(fp),angle=angle,
-                                         box=box(fp),pads=pads,
-                                         shapes=[pad_geometry(p,board) for p in items])), flush=True)
+        publish_pose(board,fp)
         print(f'{ref} {side} {angle}° ({u},{v}) {distance:.2f} mm')
     return report
+
+
+def publish_pose(board,fp):
+    """Report only accepted coordinates, never a candidate being scored."""
+    if os.getenv('PCB_ASSIST_EVENTS')!='1':
+        return
+    from pad_view import pad_geometry
+    items=list(fp.Pads())
+    pads=[[p.GetNumber(),p.GetNetname(),*xy(p),*k.ToMM(p.GetSize()),
+           p.GetOrientationDegrees(),k.ToMM(p.GetDrillSize().x)] for p in items]
+    print('@pcb '+json.dumps(dict(event='part',ref=fp.GetReference(),xy=xy(fp),
+          angle=fp.GetOrientationDegrees(),box=box(fp),pads=pads,
+          shapes=[pad_geometry(p,board) for p in items])),flush=True)

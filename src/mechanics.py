@@ -1,5 +1,5 @@
 """Mechanical constraints in top-view board coordinates, mm."""
-from place import k, box, xy, overlap, pad
+from place import publish_pose, k, box, xy, overlap, pad
 from board_outline import Outline
 import math
 
@@ -236,6 +236,7 @@ def orient_ports(board,cfg,outline,pinned,probe):
                    for p in fp.Pads()):
                 continue
             if not probe or not probe(pending|loose):
+                publish_pose(board,fp)
                 print(f'{ref} → {facing(spec,angle)} {angle}° ({x},{y})',flush=True)
                 break
         else:

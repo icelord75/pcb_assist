@@ -3,11 +3,15 @@ struct LiveFrame {
     const char *dest;
     chrono::steady_clock::time_point last=chrono::steady_clock::now();
     vector<array<int,3>> points;
+    // Aggregate all hits, including those beyond the point preview cap.
+    map<array<int,3>,int> density;
     int routed=0;
     explicit LiveFrame(bool trial):dest(trial?nullptr:getenv("PCB_ASSIST_FRAME")){}
-    void begin(){ points.clear(); routed=0; }
+    void begin(){ points.clear(); density.clear(); routed=0; }
     void hit(int p){
-        if(dest && points.size()<3000)
+        if(!dest)return;
+        ++density[{int(floor((X(p)+originX)/20.0)),int(floor((Y(p)+originY)/20.0)),p/N}];
+        if(points.size()<3000)
             points.push_back({X(p)+originX,Y(p)+originY,p/N});
     }
     void publish(int pass,int total,const string &net){
@@ -21,6 +25,16 @@ struct LiveFrame {
             file<<"!live hit "<<pt[0]<<" "<<pt[1]<<" "<<pt[2]<<"\n";
         file.close();
         if(rename(tmp.c_str(),dest)!=0)throw runtime_error("Cannot publish live paths");
+        if(total>=0){
+            // Preserve the last completed pass during partial routing frames.
+            string heat=string(dest)+".heat";
+            ofstream cells(tmp);
+            cells<<pass+1<<" "<<total<<"\n";
+            for(const auto &[q,count]:density)
+                cells<<q[0]<<" "<<q[1]<<" "<<q[2]<<" "<<count<<"\n";
+            cells.close();
+            if(cells)rename(tmp.c_str(),heat.c_str());
+        }
         last=chrono::steady_clock::now();
     }
     void progress(int pass,const string &net){

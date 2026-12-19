@@ -17,9 +17,9 @@ def entries(settings):
         return []
 
 
-def remember(settings,root,board,state,job,result=None,report=None):
+def remember(settings,root,board,state,job,result=None,report=None,*,previous=None):
     settings.sync()
-    old=[r for r in entries(settings) if r['folder']!=str(root)]
+    old=[r for r in entries(settings) if r['folder'] not in (str(root),str(previous))]
     seeds=(job.get('race') or {}).get('seeds',job.get('seed','') if job.get('route') else '')
     row=dict(folder=str(root),board=str(board),state=state,seeds=str(seeds),
              time=datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
@@ -46,7 +46,7 @@ def candidates(root,state):
     items={}
     for folder in scopes():
         route=folder if folder.name.startswith('failed-') and folder!=root else folder/'route'
-        for p in (folder/'live.paths',route/'router',route/'input',route/'paths',
+        for p in (folder/'live.paths',folder/'live.paths.heat',route/'router',route/'input',route/'paths',
                   route/'paths.raw',route/'paths.rejected'):
             if p.is_symlink() or not p.is_file() or p.resolve()!=p:
                 continue

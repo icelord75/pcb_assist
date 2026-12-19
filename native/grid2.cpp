@@ -2,6 +2,7 @@
 // Keep the same path format as the two-layer prototype: F=0, B=2, via=3.
 #include <bits/stdc++.h>
 #include "grid_outline.h"
+#include "drilled.h"
 #include "area.h"
 using namespace field;
 using namespace std;
@@ -193,6 +194,15 @@ int run(int argc,char**argv){
     string cmd;
     RouteArea region;
     while(cin>>cmd){
+        if(cmd=="hole"){
+            if(!readDrill(cin,max(viaRadius,radius),[](int p,int net,double d,double g,double sep){
+                if(d<sep+drillRadius-eps)grid[p+3*N].stop=-1;
+                if(d<g+viaRadius-eps)forbid(grid[p+3*N],net);
+                if(d<std::hypot(g+radius,pitch/std::sqrt(2.))-eps)
+                    for(int z:{0,2})forbid(grid[p+z*N],net);
+            }))return 3;
+            continue;
+        }
         if(cmd=="priority"){
             int rank;
             if(nets.empty() || !(cin>>rank) || (rank!=-1 && rank!=1))return 3;

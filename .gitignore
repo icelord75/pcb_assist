@@ -17,3 +17,6 @@ fixtures/
 *.dsn
 *.ses
 backups/
+
+# Local link to the external results directory
+/runs

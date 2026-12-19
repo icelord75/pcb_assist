@@ -14,6 +14,8 @@ import traceback
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
+sys.path.insert(0,str(PROJECT/"src"))
+import run_workspace
 SEEDS = {'micro':7, 'pro':42, 'icesio':7, '16Ch':42, 'trellis_core':42, 'thatmicpre':7}
 KEYS = ('opens','errors','warnings','parity','vias','mm','bends','short')
 
@@ -194,14 +196,16 @@ def main():
         previous = prior['boards']
         if set(names)-previous.keys():
             parser.error('Previous run lacks requested boards')
-    root = PROJECT/'runs/regression'/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
-    root.mkdir(parents=True)
+    root = run_workspace.results()/'regression'/datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    destination = root
+    root = run_workspace.start(destination)
     print(root,flush=True)
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         rows = dict(zip(names,pool.map(lambda n: case(source,root,n,args.quick,args.margin),names)))
     report(root,rows,meta,previous)
     verify(source,names)
-    print(root/'README.md')
+    run_workspace.publish(root,destination,regression=True)
+    print(destination/'README.md')
     return int(any(failed(row,previous.get(name)) for name,row in rows.items()))
 
 
