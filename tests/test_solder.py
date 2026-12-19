@@ -104,3 +104,20 @@ for language in ('RU','EN'):
 """
     subprocess.run([sys.executable,'-B','-c',script,str(helper)],cwd=ROOT,timeout=40,check=True,
                    env=dict(os.environ,QT_QPA_PLATFORM='offscreen',XDG_CONFIG_HOME=str(helper)))
+
+
+def test_bundled_catalog_is_separate(tmp_path):
+    from solder_export import BUNDLED
+    demo=BUNDLED/'solder-projects.js'
+    initial=demo.read_bytes()
+    board=ROOT/'examples/divider/divider.kicad_pcb'
+    one=export_board(BUNDLED,board,tmp_path,None,False)
+    assert one['fit']==4
+    assert 'id="embedded"' in Path(one['html']).read_text()
+    catalog=tmp_path/'solder-catalog'
+    assert not catalog.exists()
+    two=export_board(BUNDLED,board,tmp_path,None,True)
+    assert Path(two['html']).is_relative_to(catalog/'solder-exports')
+    assert (catalog/'solder.html').is_file()
+    assert 'divider' in (catalog/'solder-projects.js').read_text()
+    assert demo.read_bytes()==initial

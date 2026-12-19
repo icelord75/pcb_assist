@@ -32,3 +32,9 @@ Run `python3 -B video-guide/export.py` from the repository root. It checks chapt
 Подписывать каждую плату при смене кадра. Для Micro 8088 подготовить новую запись и проверить условия использования материалов перед публикацией. Для каждого языка проверить длину строк и переносы.
 
 Label each board when switching shots. Capture Micro 8088 separately and check reuse terms before publishing. Review subtitle wrapping for each language.
+
+## 32:00 · Помощник по пайке / Soldering assistant
+
+Открыть [учебную плату](../soldering/solder.html) с диска, показать зум и переход к следующей детали, отметить пайку и перезагрузить страницу. Затем в PCB Assist экспортировать автономный HTML и открыть его без подключения к сети. Для записи использовать чистый профиль браузера.
+
+Open the [sample board](../soldering/solder.html) locally, zoom in, advance to the next part, mark it fitted and reload. Export a standalone HTML file from PCB Assist and open it offline. Record with a fresh browser profile.

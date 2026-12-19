@@ -20,3 +20,5 @@ backups/
 
 # Local link to the external results directory
 /runs
+
+/soldering/solder-exports/

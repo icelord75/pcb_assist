@@ -87,7 +87,7 @@ Enable **Flow ▶**. White markers follow the calculated current direction in co
 - **[Power tracks](docs/GUI.md#power-widths).** Find narrow sections by net and widen eligible tracks on a separate two- or four-layer copy.
 - **[Power decoupling](docs/GUI.md#decoupling).** Review schematic supply pins, place loose capacitors and compare pad distance with routed length and via count.
 - **[Mechanics](docs/GUI.md#mechanics).** Draw placement keepouts, reserve mating space and orient loose SMD connectors toward accessible edges.
-- **[Soldering assistant](docs/GUI.md#solder-export).** Export a saved source or result as a standalone assembly guide and board configuration. Requires the separate solder-helper and its HTML template.
+- **[Soldering assistant](docs/GUI.md#solder-export).** Export a saved source or result as a standalone assembly guide and board configuration. Includes the [offline assistant and sample board](soldering/README.md).
 - **Routing.** Grid 2 routes both copper layers including ground. Grid 4 expects a ground plane on In1.Cu and routes on F.Cu, In2.Cu and B.Cu. Both use a 0.05 mm grid and derive the work area from Edge.Cuts, including arcs and cutouts.
 - **Review.** Inspect live routing passes, compare before and after, and check opens, DRC and schematic parity. Temporary routing frames may still contain conflicts. Validate power paths, return currents, matching, clearances and mechanics before fabrication.
 - **Experimental GUI and CLI (Grid 2).** [Single runs and seed races](docs/GUI.md#contact-windows). Protect shared contact windows and try a local clearance repair with a via budget. [Commands and limitations](docs/DETOUR.md).

@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Помощник по пайке</title>
+<style>
+:root{--bg:#f2f3f1;--panel:#fff;--ink:#15181a;--dim:#5c6569;--line:#d3d8d6;--accent:#b65a00;--accent-ink:#fff;--ok:#1c7a46;
+  --warn:#b3261e;--warn-bg:#fdeceb;--pol:#c2185b;--pol-bg:#fde8f0;--mask:#1d5a45;--mask2:#174a39;--gold:#dcb965;--ring:#ffb300;--hit:#ff2e7a}
+@media (prefers-color-scheme:dark){:root{--bg:#101314;--panel:#1a1e20;--ink:#f1f4f3;--dim:#a3adb0;--line:#343b3e;--accent:#ffa733;--accent-ink:#201300;
+  --ok:#5fd394;--warn:#ff8a80;--warn-bg:#3a1a18;--pol:#ff7dab;--pol-bg:#3a1625;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:42px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{display:flex;gap:10px;align-items:center;padding:8px 14px;flex-wrap:wrap}
+header h1{font-size:1rem;margin:0;font-weight:650}
+header .sec{color:var(--dim);flex:1;min-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header select{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 8px}
+#bar{height:6px;background:var(--line)}#bar i{display:block;height:100%;background:var(--ok);width:0}
+#stage{position:relative;flex:1;min-height:0;background:var(--bg);touch-action:none;overflow:hidden}
+#board{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#board text{font-family:inherit;font-weight:700;user-select:none;pointer-events:none}
+.side{position:absolute;left:12px;top:12px;background:var(--ink);color:var(--bg);font-weight:700;padding:6px 14px;border-radius:8px;pointer-events:none}
+.side.bottom{background:#2456c9;color:#fff}
+.tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.tools button{width:44px;height:44px;padding:0;font-size:1.35rem;line-height:1}
+#mini{position:absolute;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px;max-width:26%;max-height:46%;cursor:pointer}
+#flip{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:70%;background:#2456c9;color:#fff;font-size:clamp(1.1rem,3vw,1.8rem);font-weight:700;padding:.45em .9em;border-radius:14px;text-align:center;pointer-events:none;box-shadow:0 8px 40px #0006}
+#panel{background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(84px,11vw) 1fr minmax(84px,11vw);gap:14px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));max-height:54dvh}
+#panel>.nav{font-size:clamp(2rem,5vw,3.6rem);padding:0;border-radius:14px;min-height:96px}
+.nav:disabled{opacity:.25;cursor:default}
+#info{min-width:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.what,.how{display:flex;flex-direction:column;gap:6px;min-width:0}
+@media (min-width:900px){#info:has(.what){display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}}
+.top{display:flex;gap:6px 16px;align-items:baseline;flex-wrap:wrap}
+.ref{font-size:clamp(1.5rem,3.6vw,2.4rem);font-weight:800;color:var(--accent)}
+.type{font-size:clamp(1.05rem,2.2vw,1.5rem)}
+.count{margin-left:auto;color:var(--dim);font-size:clamp(1rem,2vw,1.3rem);font-variant-numeric:tabular-nums}
+.value{font-size:clamp(2.1rem,6.4vw,4.4rem);font-weight:800;line-height:1.05;overflow-wrap:anywhere}
+.value.long{font-size:clamp(1.6rem,4.2vw,3rem)}
+.pkg{font-size:clamp(1.15rem,2.8vw,1.9rem)}.pkg b{font-weight:800}.pkg span{color:var(--dim)}
+.mark{color:var(--dim)}.mark b{color:var(--ink)}
+.polar{padding:7px 12px;border-radius:9px;font-size:clamp(1rem,2.1vw,1.3rem);font-weight:700;background:var(--pol-bg);color:var(--pol)}
+.polar.none{background:none;color:var(--dim);font-weight:400;padding:0;font-size:1rem}
+.note{border-left:4px solid var(--accent);padding-left:10px}
+.act{display:flex;gap:10px;flex-wrap:wrap}
+.act .go{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:700;font-size:1.15rem;min-height:52px;padding:8px 26px}
+.act .go:disabled{opacity:.35;cursor:not-allowed}
+.act .hint{align-self:center;color:var(--dim);font-size:1.05rem}
+.act .go.was{background:var(--ok);color:var(--panel)}
+h2{margin:0;font-size:clamp(1.4rem,3.6vw,2.3rem);line-height:1.15}
+.warn h2{color:var(--warn)}.warn{background:var(--warn-bg);border-radius:10px;padding:10px 14px}
+.txt{font-size:clamp(1rem,2vw,1.25rem);margin:0;max-width:75ch}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:5px 0;font-size:clamp(1rem,2vw,1.2rem);cursor:pointer}
+.chk input{width:24px;height:24px;margin:1px 0 0;flex:none;accent-color:var(--ok)}
+#list{position:fixed;inset:0 0 0 auto;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:-10px 0 40px #0004;display:flex;flex-direction:column;z-index:5}
+#list .head{display:flex;gap:8px;padding:12px}#list input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)}
+#rows{overflow:auto;padding:0 12px 20px}
+#rows h3{margin:16px 0 6px;font-size:.95rem;color:var(--dim)}
+.row{padding:8px 0;border-top:1px solid var(--line)}.row .t{display:flex;justify-content:space-between;gap:10px}
+.row .refs{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.row .refs button{min-height:34px;padding:2px 9px;border-radius:7px;font-size:.92rem}
+.row .refs .done{background:var(--ok);color:var(--panel);border-color:transparent}
+.row .refs .cur,.row button.cur{outline:3px solid var(--accent)}
+.row .wide{width:100%;text-align:left}
+.foot{border-top:1px solid var(--line);padding:12px}
+#start{max-width:640px;margin:auto;padding:24px 16px;overflow:auto;width:100%}
+#start h2{margin-bottom:14px}#start .b{display:block;width:100%;text-align:left;margin-bottom:8px;padding:14px;font-size:1.1rem;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#wipe{margin:6px 0 16px;align-items:center}
+.brd{margin-bottom:8px}#start .brd .b{margin-bottom:0}.brd .act{align-items:center;padding:6px 4px 0}.brd .act button{min-height:36px;padding:4px 12px}
+#start .b small{color:var(--dim)}#err{color:var(--warn);font-weight:600}
+@media (max-width:640px){
+  #panel{grid-template-columns:1fr 1fr;gap:10px;max-height:60dvh}#info{grid-column:1/-1;grid-row:1}
+  #panel>.nav{min-height:60px;font-size:2rem}header h1{display:none}#back{font-size:0;padding:0 12px}#back::before{content:"←";font-size:1.3rem}header{flex-wrap:nowrap}header .sec{font-size:.88rem;white-space:normal;min-width:0;line-height:1.2}header select{max-width:38vw}}
+@media (max-height:520px) and (orientation:landscape){.value{font-size:1.9rem}#panel{max-height:60dvh}#mini{display:none}}
+</style>
+</head>
+<body>
+<div id="start" hidden>
+  <h2>Помощник по пайке</h2>
+  <p id="err" role="alert"></p>
+  <div id="boards"></div>
+  <div id="wipe" class="act"></div>
+  <label class="b">Открыть конфиг платы (.solder.js) с диска<br><input type="file" id="file" accept=".js,.json"></label>
+  <p class="mark">Список плат — в solder-projects.js. Конфиг из платы KiCad или EAGLE делает solder-helper/export_board.py.</p>
+</div>
+<div id="app" hidden style="display:contents">
+  <header>
+    <button id="back" title="К списку плат" aria-label="К списку плат">← Платы</button><h1 id="title"></h1><div class="sec" id="sec"></div>
+    <select id="order" aria-label="Порядок пайки"></select><button id="open">Список</button>
+  </header>
+  <div id="bar"><i></i></div>
+  <div id="stage">
+    <svg id="board" role="img" aria-label="Плата"></svg>
+    <div class="side" id="side"></div>
+    <div class="tools"><button id="zin" title="Ближе" aria-label="Ближе">+</button><button id="zout" title="Дальше" aria-label="Дальше от платы">−</button>
+      <button id="rot" title="Повернуть плату" aria-label="Повернуть плату">⟳</button></div>
+    <svg id="mini" aria-hidden="true"></svg>
+    <div id="flip" hidden></div>
+  </div>
+  <div id="panel">
+    <button class="nav" id="prev" aria-label="Назад">◀</button>
+    <div id="info"></div>
+    <button class="nav" id="next" aria-label="Вперёд">▶</button>
+  </div>
+  <aside id="list" hidden aria-label="Список деталей">
+    <div class="head"><input id="q" placeholder="Найти: R10 или 100 нФ" aria-label="Поиск"><button id="close">Закрыть</button></div>
+    <div id="rows"></div>
+    <div class="foot"><button id="home">К списку плат</button> <span id="foot"></span></div>
+  </aside>
+</div>
+<!--BOARD-->
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const CALM = matchMedia("(prefers-reduced-motion:reduce)").matches;
+let B, P, steps, pos = 0, state, W, H, box = null, anim = 0, shownSide = null, zoom = 1, flipTimer = 0;
+
+// ---------- мелочи
+function el(tag, cls, text, ...kids) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  e.append(...kids);
+  return e;
+}
+function svg(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.append(e);
+  return e;
+}
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
+
+// ---------- сохранение: без него страница работает, только место не запоминается
+const KEY = () => "solder:" + B.id;
+let snapshot;
+function load() {
+  let s = {};
+  try { snapshot = localStorage.getItem(KEY()); s = JSON.parse(snapshot) || {}; } catch (e) { /* хранилище закрыто или испорчено */ }
+  const arr = v => Array.isArray(v) ? v : [];
+  return {done: new Set(arr(s.done).filter(x => typeof x === "string")), checks: new Set(arr(s.checks)),
+          order: Number.isInteger(s.order) && B.orders[s.order] ? s.order : 0,
+          at: s.at && typeof s.at === "object" ? s.at : {}, rot: [0, 1, 2, 3].includes(s.rot) ? s.rot : 0};
+}
+// Новая вкладка не должна восстановить старое состояние после сброса в другой.
+function refreshProgress() {
+  if (!B) { drawBoards(); return; }
+  try { if (localStorage.getItem(KEY()) === snapshot) return; }
+  catch { return; }
+  state = load();
+  steps = null;
+  useOrder(state.order);
+  $("order").value = state.order;
+  $("list").hidden = true;
+  zoom = 1;
+  show(true, false);
+}
+addEventListener("storage", e => {
+  if (e.key === null || (B ? e.key === KEY() : e.key.startsWith("solder:"))) refreshProgress();
+});
+addEventListener("pageshow", e => { if (e.persisted) refreshProgress(); });
+function save() {
+  try {
+    if (localStorage.getItem(KEY()) !== snapshot) return refreshProgress();
+    const all = todo();
+    const raw = JSON.stringify({done: [...state.done], checks: [...state.checks], order: state.order,
+      at: state.at, rot: state.rot, file: B.file || "", got: all.filter(r => state.done.has(r)).length, of: all.length});
+    localStorage.setItem(KEY(), raw);
+    snapshot = raw;
+  } catch { /* доступ к хранилищу закрыт */ }
+}
+
+// ---------- шаги
+const groupOf = p => [p.side, p.kind, p.pkg, p.value].join("|");
+function buildSteps() {
+  steps = [];
+  B.orders[state.order].sections.forEach((sec, si) => {
+    const groups = {};
+    sec.steps.forEach(s => {
+      if (s.part) {
+        const p = P[s.part], g = groups[groupOf(p)] ||= [];
+        g.push(p.ref);
+        steps.push({id: p.ref, part: p, side: p.side, sec, si, group: g, n: g.length});
+      } else {
+        const side = s.note.side || (s.note.focus ? P[s.note.focus[0].split(".")[0]].side : null);
+        steps.push({id: "n:" + state.order + ":" + si + ":" + s.note.title, note: s.note, side, sec, si});
+      }
+    });
+  });
+  steps.push({id: "end", end: true, side: null, sec: {title: "Итог"}, si: -1});
+  // шаг без своей стороны показываем на стороне предыдущего, чтобы плату не вертеть зря
+  let side = (steps.find(s => s.side) || {side: "top"}).side;
+  for (const s of steps) side = s.side = s.side || side;
+}
+
+// ---------- координаты: низ зеркалим, затем поворот
+function T(x, y, side = shownSide) {
+  if (side === "bottom") x = W - x;
+  return [[x, y], [H - y, x], [W - x, H - y], [y, W - x]][state.rot];
+}
+const size = () => state.rot % 2 ? [H, W] : [W, H];
+const pts = a => a.map(q => T(q[0], q[1]).map(v => v.toFixed(3)).join()).join(" ");
+function bounds(list) {
+  const b = [1e9, 1e9, -1e9, -1e9];
+  for (const q of list) {
+    const [x, y] = T(q[0], q[1]);
+    b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y);
+  }
+  return b;
+}
+const inside = (q, b) => q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3];
+const padPts = p => p.pads.flatMap(a => a.p);
+
+// ---------- плата
+const excluded = p => p.dnp || B.orders[state.order].omit?.includes(p.ref);
+function drawBoard() {
+  const s = $("board");
+  s.replaceChildren();
+  const ring = r => "M" + r.map(q => T(q[0], q[1]).map(v => v.toFixed(3)).join()).join("L") + "Z";
+  svg("path", {d: B.outline.map(ring).join(""), fill: "var(--mask)", "fill-rule": "evenodd", stroke: "var(--mask2)", "stroke-width": .25}, s);
+  const here = p => p.side === shownSide;
+  const pad = (a, g, fill) => {
+    svg("polygon", {points: pts(a.p), fill}, g);
+    if (a.h) { const [x, y] = T(a.c[0], a.c[1]); svg("circle", {cx: x, cy: y, r: a.h / 2, fill: "#14201b"}, g); }
+  };
+  for (const p of [...B.context, ...B.parts].filter(p => !here(p))) {      // с обратной стороны видны только сквозные площадки
+    const g = svg("g", {opacity: .6}, s);
+    for (const a of p.pads) if (a.h) pad(a, g, "var(--gold)");
+  }
+  for (const p of B.context.filter(here)) { const g = svg("g", {opacity: .75}, s); silk(p, g); for (const a of p.pads) pad(a, g, "var(--gold)"); }
+  for (const p of B.parts.filter(here)) {
+    const g = svg("g", {"data-ref": p.ref, style: excluded(p) || p.wire ? "" : "cursor:pointer"}, s);
+    silk(p, g);
+    svg("polygon", {points: pts(p.body), class: "body", fill: "transparent"}, g);
+    for (const a of p.pads) pad(a, g, "var(--gold)");
+    const b = bounds(p.body), w = b[2] - b[0], h = b[3] - b[1], tall = h > w * 1.2;
+    const fs = Math.max(.45, Math.min(1.5, (tall ? h : w) * .82 / p.ref.length / .62, (tall ? w : h) * .8));
+    let x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2;
+    const around = B.parts.some(o => o !== p && here(o) && inside(T(o.x, o.y), b));
+    if (around) {
+      // Вилки и линейки охватывают другие компоненты. Их середина должна оставаться доступной.
+      g.querySelector(".body").setAttribute("pointer-events", "none");
+      g.querySelector(".body").classList.add("open-body");
+    }
+    if (around) { const q = bounds(p.pads[0].p); x = (q[0] + q[2]) / 2; y = q[1] - fs; }
+    svg("text", {x, y, "font-size": fs.toFixed(2), "text-anchor": "middle", "dominant-baseline": "central", fill: "#fff", stroke: "#10271f",
+      "stroke-width": (fs * .16).toFixed(2), "paint-order": "stroke", ...(tall && !around ? {transform: `rotate(-90 ${x} ${y})`} : {})}, g).textContent = p.ref;
+    if (excluded(p)) {
+      const c = bounds([...p.body, ...padPts(p)]);
+      svg("path", {d: `M${c[0]} ${c[1]}L${c[2]} ${c[3]}M${c[2]} ${c[1]}L${c[0]} ${c[3]}`, stroke: "#ff5a4d", "stroke-width": .16}, g);
+      svg("rect", {x: c[0] - .1, y: c[1] - .1, width: c[2] - c[0] + .2, height: c[3] - c[1] + .2, fill: "none", stroke: "#ff5a4d", "stroke-width": .12, "stroke-dasharray": ".4 .25"}, g);
+    }
+  }
+  svg("g", {id: "over"}, s);
+}
+function silk(p, g) {
+  for (const [t, a] of p.silk)
+    svg(t === "poly" ? "polygon" : "polyline", {points: pts(a), fill: "none", stroke: "#eef3ef", "stroke-width": .13, opacity: .6, "stroke-linecap": "round"}, g);
+}
+
+// ---------- подсветка текущего шага
+function focusTargets(st) {                       // [{p, pads}] — что подсветить
+  if (st.part) return [{p: st.part, pads: st.part.pads, whole: true}];
+  return (st.note?.focus || []).map(f => {
+    const [ref, n] = f.split("."), p = P[ref];
+    return {p, pads: n ? p.pads.filter(a => a.n === n) : p.pads, whole: !n, n};
+  });
+}
+function highlight(st, view) {
+  const unit = Math.min(view[2], view[3]) / 100;    // 1 % меньшей стороны окна: размеры подсветки не зависят от масштаба
+  for (const g of $("board").querySelectorAll("[data-ref]")) {
+    const p = P[g.dataset.ref], body = g.querySelector(".body"), cur = st.part === p, done = state.done.has(p.ref);
+    body.setAttribute("fill", body.classList.contains("open-body") ? "transparent" : cur ? "#ffb30055" : done ? "#22272a" : "transparent");
+    body.setAttribute("stroke", done && !cur ? "#5fe39a" : "none");
+    body.setAttribute("stroke-width", .18);
+    g.setAttribute("opacity", cur || !st.part ? 1 : st.group.includes(p.ref) ? 1 : done ? .8 : .55);
+  }
+  const o = $("over");
+  o.replaceChildren();
+  if (st.part) for (const r of st.group) if (r !== st.part.ref && !state.done.has(r)) frame(o, bounds([...P[r].body, ...padPts(P[r])]), unit * .8, unit * .35, true);
+  for (const t of focusTargets(st)) {
+    const b = bounds(t.whole ? [...t.p.body, ...t.pads.flatMap(a => a.p)] : t.pads.flatMap(a => a.p));
+    const r = frame(o, b, unit * 1.8, unit * 1.3, false);
+    if (!CALM) svg("animate", {attributeName: "stroke-opacity", values: "1;.55;1", dur: "1.6s", repeatCount: "indefinite"}, r);
+    if (t.n) label(o, b, t.p, t.pads[0], t.p.ref + (t.p.wire || t.p.pads.length > 2 ? " · " + t.n : ""), unit, "#ffb300", "#221500", view);
+  }
+  const pol = st.part?.polar;
+  if (pol && pol.pads.length) {
+    const pads = st.part.pads.filter(a => pol.pads.includes(a.n));
+    for (const a of pads) svg("polygon", {points: pts(a.p), fill: "var(--hit)", stroke: "#fff", "stroke-width": unit * .35}, o);
+    label(o, bounds(pads[0].p), st.part, pads[0], {cathode: "КАТОД", plus: "＋ ПЛЮС", pin1: "1", check: "1 ?"}[pol.type], unit, "#ff2e7a", "#fff", view);
+  }
+}
+function frame(o, b, gap, w, dashed) {
+  return svg("rect", {x: b[0] - gap, y: b[1] - gap, width: b[2] - b[0] + gap * 2, height: b[3] - b[1] + gap * 2, rx: gap, fill: "none", stroke: "var(--ring)",
+    "stroke-width": w, ...(dashed ? {"stroke-dasharray": `${w * 3} ${w * 2}`, opacity: .85} : {})}, o);
+}
+function label(o, b, part, pad, text, unit, bg, ink, v) {      // подпись снаружи детали, со стороны вывода
+  const fs = unit * 5, w = fs * (.66 * text.length + .9), h = fs * 1.4, gap = unit * 3.4;
+  const c = bounds([...part.body, ...padPts(part)]), [px, py] = T(pad.c[0], pad.c[1]);
+  const dx = (px - (c[0] + c[2]) / 2) / (c[2] - c[0] + .01), dy = (py - (c[1] + c[3]) / 2) / (c[3] - c[1] + .01);
+  let x = px, y = py;
+  const place = (neg, lo, hi, half, from, to) => {            // снаружи, а если там край окна — с внутренней стороны
+    const a = lo - gap - half, z = hi + gap + half;
+    return neg ? (a - half < from ? z : a) : (z + half > to ? a : z);
+  };
+  if (Math.abs(dx) >= Math.abs(dy)) x = place(dx < 0, b[0], b[2], w / 2, v[0], v[0] + v[2]);
+  else y = place(dy < 0, b[1], b[3], h / 2, v[1], v[1] + v[3]);
+  svg("rect", {x: x - w / 2, y: y - h / 2, width: w, height: h, rx: h * .25, fill: bg}, o);
+  svg("text", {x, y, "font-size": fs, "text-anchor": "middle", "dominant-baseline": "central", fill: ink}, o).textContent = text;
+}
+
+// ---------- окно просмотра
+function target(st) {
+  const [w, h] = size(), r = $("stage").getBoundingClientRect(), ar = r.width / Math.max(1, r.height);
+  const f = focusTargets(st);
+  let b = f.length ? bounds(f.flatMap(t => t.whole ? [...t.p.body, ...padPts(t.p)] : t.pads.flatMap(a => a.p))) : [0, 0, w, h];
+  const pad = f.length ? 10 : 3;                             // поле вокруг: видны соседи, чтобы найти место на плате
+  let vw = Math.max(13, (b[2] - b[0]) * 1.15 + pad), vh = Math.max(13, (b[3] - b[1]) * 1.15 + pad);
+  if (vw / vh < ar) vw = vh * ar; else vh = vw / ar;
+  const k = 1 / zoom;
+  vw *= k; vh *= k;
+  // не показывать пустоту за краем платы; справа и сверху запас под кнопки и мини-карту
+  const px = vw / Math.max(1, r.width), keep = (c, v, len, lo, hi) => {
+    const a = -lo, z = len + hi - v;
+    return a > z ? (a + z) / 2 : Math.min(z, Math.max(a, c - v / 2));
+  };
+  return [keep((b[0] + b[2]) / 2, vw, w, Math.max(2, 2 - b[0]), Math.max(2, b[2] - w + 2) + 110 * px), keep((b[1] + b[3]) / 2, vh, h, Math.max(2, 2 - b[1]) + 45 * px, Math.max(2, b[3] - h + 2)), vw, vh];
+}
+function setBox(v) {
+  box = v;
+  $("board").setAttribute("viewBox", v.map(x => x.toFixed(3)).join(" "));
+  const m = $("mini").querySelector(".win");
+  if (m) for (const [i, k] of ["x", "y", "width", "height"].entries()) m.setAttribute(k, v[i]);
+}
+function moveTo(v, jump) {
+  cancelAnimationFrame(anim);
+  if (!box || jump || CALM) return setBox(v);
+  const a = box, t0 = performance.now();
+  const tick = t => {
+    const k = Math.min(1, (t - t0) / 320), e = 1 - (1 - k) ** 3;
+    setBox(v.map((x, i) => a[i] + (x - a[i]) * e));
+    if (k < 1) anim = requestAnimationFrame(tick);
+  };
+  anim = requestAnimationFrame(tick);
+}
+function drawMini(st) {
+  const [w, h] = size(), s = $("mini"), hMax = innerWidth < 640 ? 120 : 210, k = Math.min(hMax / h, hMax / w);
+  s.replaceChildren();
+  s.setAttribute("viewBox", `-1 -1 ${w + 2} ${h + 2}`);
+  s.style.width = w * k + 12 + "px"; s.style.height = h * k + 12 + "px";
+  svg("path", {d: B.outline.map(r => "M" + pts(r).replaceAll(" ", "L") + "Z").join(""), fill: "var(--mask)", "fill-rule": "evenodd"}, s);
+  const hot = new Set(focusTargets(st).map(t => t.p.ref));
+  for (const p of B.parts) if (p.side === shownSide || hot.has(p.ref)) {
+    const cur = hot.has(p.ref), same = st.group?.includes(p.ref);
+    svg("polygon", {points: pts(p.body), fill: cur ? "#ff2e7a" : excluded(p) ? "#0003" : state.done.has(p.ref) ? "#7fe0a6" : same ? "#ffb300" : "#ffffff55"}, s);
+  }
+  svg("rect", {class: "win", fill: "none", stroke: "#fff", "stroke-width": Math.max(w, h) / 110}, s);
+}
+
+// ---------- панель
+function partInfo(st) {
+  const p = st.part, i = el("div", "what"), j = el("div", "how"), done = state.done.has(p.ref);
+  $("info").append(i, j);
+  i.append(el("div", "top", null, el("span", "ref", p.ref), el("span", "type", p.type),
+    el("span", "count", st.group.length > 1 ? `${st.n} из ${st.group.length} таких подряд` : "одна такая")));
+  i.append(el("div", "value" + (p.value.length > 14 ? " long" : ""), p.value));
+  i.append(el("div", "pkg", null, el("b", "", p.pkg), el("span", "", p.dims ? "  " + p.dims : "")));
+  j.append(el("div", "polar " + p.polar.type, p.polar.text));
+  if (p.mark) j.append(el("div", "mark", "На корпусе: ", el("b", "", p.mark)));
+  if (p.note) j.append(el("div", "note", p.note));
+  if (p.tht && !p.note) j.append(el("div", "note", "Выводная: паять с обратной стороны."));
+  const go = el("button", "go" + (done ? " was" : ""), done ? "Запаяно, дальше" : "Запаяно ✓");
+  go.onclick = () => { state.done.add(p.ref); step(1); };
+  const act = el("div", "act", null, go);
+  if (done) { const un = el("button", "", "Снять отметку"); un.onclick = () => { state.done.delete(p.ref); show(); }; act.append(un); }
+  j.append(act);
+}
+function noteInfo(st) {
+  const n = st.note, d = el("div", n.type);
+  d.append(el("h2", "", n.title));
+  if (n.text) d.append(el("p", "txt", n.text));
+  (n.items || []).forEach((t, k) => {
+    const c = el("input"), id = checkKey(st, k);
+    c.type = "checkbox"; c.checked = state.checks.has(id);
+    c.onchange = () => { c.checked ? state.checks.add(id) : state.checks.delete(id); save(); lock(); };
+    d.append(el("label", "chk", null, c, el("span", "", t)));
+  });
+  const go = el("button", "go", n.type === "warn" ? "Понятно, дальше" : "Дальше"), hint = el("span", "hint");
+  go.onclick = () => { state.done.add(st.id); step(1); };
+  const lock = () => {                            // дальше — только когда отмечены все пункты проверки
+    const left = unchecked(st);
+    go.disabled = $("next").disabled = left > 0 || pos === steps.length - 1;
+    hint.textContent = left ? `Осталось отметить: ${left}` : "";
+  };
+  $("info").append(d, el("div", "act", null, go, hint));
+  lock();
+}
+function endInfo() {
+  const left = todo().filter(r => !state.done.has(r)), i = $("info");
+  i.append(el("h2", "", left.length ? `Не отмечено: ${left.length} ${plural(left.length, "деталь", "детали", "деталей")}` : "Все детали запаяны"));
+  if (left.length) {
+    const box = el("div", "act");
+    left.slice(0, 60).forEach(r => { const b = el("button", "", r); b.onclick = () => goRef(r); box.append(b); });
+    i.append(box);
+  }
+}
+const todo = () => steps.filter(s => s.part).map(s => s.id);
+
+// ---------- показ шага
+function show(jump, persist = true) {
+  const st = steps[pos], flipped = shownSide !== null && shownSide !== st.side;
+  state.at[state.order] = st.id;
+  if (shownSide !== st.side || jump) { shownSide = st.side; drawBoard(); jump = true; }
+  const v = target(st);
+  drawMini(st); moveTo(v, jump); highlight(st, v);
+  const all = todo(), n = all.filter(r => state.done.has(r)).length;
+  $("bar").firstElementChild.style.width = 100 * n / all.length + "%";
+  $("sec").textContent = `${st.sec.title} · запаяно ${n} из ${all.length}`;
+  $("side").textContent = shownSide === "top" ? "ВЕРХ" : "НИЗ";
+  $("side").className = "side " + shownSide;
+  $("prev").disabled = pos === 0; $("next").disabled = pos === steps.length - 1;
+  $("info").replaceChildren(); $("info").scrollTop = 0;
+  if (st.part) partInfo(st); else if (st.note) noteInfo(st); else endInfo();
+  if (flipped) {
+    $("flip").textContent = "Переверните плату: теперь " + (shownSide === "top" ? "верх" : "низ");
+    $("flip").hidden = false;
+    clearTimeout(flipTimer); flipTimer = setTimeout(() => $("flip").hidden = true, 2200);
+  }
+  if (persist) save();
+}
+const checkKey = (st, k) => st.note.keys ? "check:" + st.note.keys[k] : st.id + "#" + k;
+const unchecked = st => (st.note?.items || []).filter((_, k) => !state.checks.has(checkKey(st, k))).length;
+
+// Любой маршрут вперёд останавливается на первой незакрытой проверке.
+function reachable(index) {
+  const gate = steps.findIndex((s, i) => i < index && unchecked(s));
+  return gate < 0 ? index : gate;
+}
+function jumpTo(index) {
+  if (index < 0 || index >= steps.length) return;
+  pos = reachable(index);
+  $("list").hidden = true;
+  zoom = 1;
+  show();
+  if (pos !== index) {
+    const hint = $("info").querySelector(".hint");
+    hint.textContent = "Сначала завершите проверку. " + hint.textContent;
+    hint.scrollIntoView({block:"nearest"});
+  }
+}
+function step(d) { jumpTo(pos + d); }
+function goRef(ref) { jumpTo(steps.findIndex(s => s.id === ref)); }
+function useOrder(k) {
+  const cur = steps?.[pos]?.id;
+  state.order = k; buildSteps();
+  const at = i => steps.findIndex(s => s.id === i);
+  const next = cur && at(cur) >= 0 ? at(cur) : at(state.at[k]);
+  pos = reachable(Math.max(0, next));
+}
+
+// ---------- список
+function drawList() {
+  const rows = $("rows"), q = $("q").value.trim().toLowerCase();
+  rows.replaceChildren();
+  let si = null, seen = null;
+  steps.forEach((s, i) => {
+    if (s.end) return;
+    if (s.si !== si) { si = s.si; seen = new Set(); const h = el("h3", "", s.sec.title); h.dataset.h = 1; rows.append(h); }
+    if (s.note) {
+      if (q) return;
+      const b = el("button", "wide" + (i === pos ? " cur" : ""), {warn: "⚠ ", check: "☑ ", info: "ℹ "}[s.note.type] + s.note.title);
+      b.onclick = () => jumpTo(i);
+      rows.append(el("div", "row", null, b));
+      return;
+    }
+    if (seen.has(s.group)) return;
+    seen.add(s.group);
+    const p = s.part, name = `${p.value} · ${p.pkg}`;
+    const hit = s.group.filter(r => !q || r.toLowerCase().startsWith(q) || `${name} ${p.type}`.toLowerCase().includes(q));
+    if (!hit.length) return;
+    const t = el("div", "t", null, el("b", "", name), el("span", "", `${p.side === "top" ? "верх" : "низ"}, ${s.group.length} шт.`));
+    const refs = el("div", "refs");
+    hit.forEach(r => {
+      const b = el("button", (state.done.has(r) ? "done" : "") + (steps[pos].id === r ? " cur" : ""), r);
+      b.onclick = () => goRef(r);
+      refs.append(b);
+    });
+    rows.append(el("div", "row", null, t, refs));
+  });
+  rows.querySelectorAll("h3").forEach(h => { if (!h.nextElementSibling || h.nextElementSibling.dataset.h) h.remove(); });
+  if (!rows.children.length) rows.append(el("p", "", "Ничего не нашлось"));
+  resetButton(false);
+}
+function resetButton(ask) {
+  const f = $("foot");
+  f.replaceChildren();
+  if (!ask) { const b = el("button", "", "Начать плату заново"); b.onclick = () => resetButton(true); f.append(b); return; }
+  const yes = el("button", "", "Да, стереть отметки"), no = el("button", "", "Отмена");
+  yes.onclick = () => {
+    try { localStorage.removeItem(KEY()); } catch {}
+    snapshot = null;
+    state.done.clear(); state.checks.clear(); state.at = {};
+    pos = 0; zoom = 1; $("list").hidden = true; show(true, false);
+  };
+  no.onclick = () => resetButton(false);
+  f.append(yes, " ", no);
+}
+
+// ---------- запуск
+function start(data) {
+  if (!data || data.format !== 1 || !Array.isArray(data.parts) || !Array.isArray(data.orders)) return fail("Это не конфиг платы или он от другой версии помощника.");
+  B = data; P = Object.create(null);
+  const listed = projects.find(b => fileOf(b) === new URLSearchParams(location.search).get("board"));
+  if (listed) { B.title = listed.title; B.file = fileOf(listed); }
+  for (const p of B.parts) P[p.ref] = p;
+  const all = B.outline.flat();
+  W = Math.max(...all.map(q => q[0])); H = Math.max(...all.map(q => q[1]));
+  state = load(); steps = null; box = null; shownSide = null; zoom = 1;
+  useOrder(state.order);
+  document.title = B.title + " — пайка";
+  $("title").textContent = B.title;
+  $("order").replaceChildren(...B.orders.map((o, i) => { const e = el("option", "", o.name); e.value = i; return e; }));
+  $("order").value = state.order; $("order").hidden = B.orders.length < 2;
+  $("start").hidden = true; $("app").hidden = false;
+  show(true, false);
+  navigator.wakeLock?.request("screen").catch(() => {});      // экран не гаснет; при открытии с диска может быть недоступно
+}
+function fail(text) { $("app").hidden = true; $("start").hidden = false; $("err").textContent = text; }
+window.SOLDER_BOARD = start;
+const fileOf = b => `${b.folder}/${b.board}.solder.js`;
+let projects = [];
+window.SOLDER_PROJECTS = list => {
+  projects = list;
+  drawBoards();
+};
+function saved() {                                // ключ хранилища -> сохранённое состояние платы
+  const out = {};
+  for (const k of marked()) { try { out[k] = JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { out[k] = {}; } }
+  return out;
+}
+function drawBoards(asking) {
+  const all = saved();
+  $("boards").replaceChildren(...projects.map(b => {
+    const file = fileOf(b), key = Object.keys(all).find(k => all[k].file === file), st = all[key];
+    const a = el("a", "b", b.title + " ", el("br"), el("small", "", b.folder));
+    a.href = "?board=" + encodeURIComponent(file);
+    const row = el("div", "brd", null, a);
+    if (st) {
+      const line = el("div", "act");
+      line.append(el("span", "mark", st.of ? `запаяно ${st.got || 0} из ${st.of}` : "есть отметки"));
+      if (asking === file) {
+        const yes = el("button", "", "Да, стереть"), no = el("button", "", "Отмена");
+        yes.onclick = () => { try { localStorage.removeItem(key); } catch (e) { /* хранилище закрыто */ } drawBoards(); };
+        no.onclick = () => drawBoards();
+        line.append(el("span", "txt", "Стереть отметки этой платы?"), yes, no);
+      } else {
+        const x = el("button", "", "Сбросить");
+        x.onclick = () => drawBoards(file);
+        line.append(x);
+      }
+      row.append(line);
+    }
+    return row;
+  }));
+  wipeButton(false);
+}
+// сброс отметок всех плат: с подтверждением, кнопка видна, только если отметки есть
+function marked() {
+  try { return Object.keys(localStorage).filter(k => k.startsWith("solder:")); } catch (e) { return []; }
+}
+function wipeButton(ask) {
+  const w = $("wipe"), keys = marked();
+  w.replaceChildren();
+  if (!keys.length) return w.append(el("span", "mark", ask === "done" ? "Отметки всех плат стёрты." : ""));
+  const n = `${keys.length} ${plural(keys.length, "платы", "плат", "плат")}`;
+  if (!ask) { const b = el("button", "", `Сбросить отметки всех плат (есть у ${n})`); b.onclick = () => wipeButton(true); return w.append(b); }
+  const yes = el("button", "", "Да, стереть всё"), no = el("button", "", "Отмена");
+  yes.onclick = () => { try { keys.forEach(k => localStorage.removeItem(k)); } catch (e) { /* хранилище закрыто */ } drawBoards(); wipeButton("done"); };
+  no.onclick = () => wipeButton(false);
+  w.append(el("span", "txt", `Стереть «запаяно», галочки и место остановки у ${n}? `), yes, no);
+}
+function script(src, onload, onerror) { const s = document.createElement("script"); s.src = src.split("/").map(encodeURIComponent).join("/"); s.onload = onload; s.onerror = onerror; document.head.append(s); }
+function openText(text) {
+  const m = text.trim().match(/^SOLDER_BOARD\(([\s\S]*)\);?$/);
+  let data = null;
+  try { data = JSON.parse(m ? m[1] : text); } catch (e) { /* ниже — понятное сообщение */ }
+  start(data);
+}
+
+$("prev").onclick = e => { e.currentTarget.blur(); step(-1); };
+$("next").onclick = e => { e.currentTarget.blur(); step(1); };
+$("zin").onclick = e => { e.currentTarget.blur(); rezoom(1.4); };
+$("zout").onclick = e => { e.currentTarget.blur(); rezoom(1 / 1.4); };
+function rezoom(k) { zoom = Math.min(5, Math.max(.12, zoom * k)); const v = target(steps[pos]); moveTo(v); highlight(steps[pos], v); }
+$("rot").onclick = e => { e.currentTarget.blur(); state.rot = (state.rot + 1) % 4; show(true); };
+$("order").onchange = e => { useOrder(+e.target.value); e.target.blur(); zoom = 1; show(true); };
+$("open").onclick = () => { $("q").value = ""; $("list").hidden = false; drawList(); $("rows").querySelector(".cur")?.scrollIntoView({block: "center"}); };
+$("home").onclick = $("back").onclick = () => { location.search = ""; };
+$("close").onclick = () => $("list").hidden = true;
+$("q").oninput = drawList;
+$("file").onchange = async e => { const f = e.target.files[0]; if (f) openText(await f.text()); };
+addEventListener("keydown", e => {
+  if ($("app").hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key === "Escape") { $("list").hidden = true; return; }
+  if (!$("list").hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === "ArrowRight") step(1);
+  else if (e.key === "ArrowLeft") step(-1);
+  else if ((e.key === " " || e.key === "Enter") && e.target.tagName !== "BUTTON") $("info").querySelector(".go")?.click();
+  else if (e.key === "+" || e.key === "=") rezoom(1.4);
+  else if (e.key === "-") rezoom(1 / 1.4);
+  else return;
+  e.preventDefault();
+});
+// перетаскивание, колесо, выбор детали щелчком
+let drag = null;
+$("board").addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY, box, moved: false, ref: e.target.closest("[data-ref]")?.dataset.ref}; $("board").setPointerCapture(e.pointerId); });
+$("board").addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  if (!drag.moved) { drag.moved = true; cancelAnimationFrame(anim); drag.box = box; }
+  const k = drag.box[2] / $("board").clientWidth;
+  setBox([drag.box[0] - dx * k, drag.box[1] - dy * k, drag.box[2], drag.box[3]]);
+});
+$("board").addEventListener("pointerup", () => { const d = drag; drag = null; if (d && !d.moved && d.ref) goRef(d.ref); });
+$("board").addEventListener("pointercancel", () => drag = null);
+$("stage").addEventListener("wheel", e => { e.preventDefault(); rezoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, {passive: false});
+$("mini").onclick = () => { zoom = 1; show(); };
+new ResizeObserver(() => { if (B && !$("app").hidden) { const v = target(steps[pos]); moveTo(v, true); drawMini(steps[pos]); setBox(v); highlight(steps[pos], v); } }).observe($("stage"));
+
+(function boot() {
+  const own = $("embedded");
+  if (own) { $("home").hidden = $("back").hidden = true; return start(JSON.parse(own.textContent)); }
+  const want = new URLSearchParams(location.search).get("board");
+  $("start").hidden = false;
+  wipeButton(false);
+  script("solder-projects.js", () => {
+    if (!want) return;
+    // конфиг выполняется как скрипт, поэтому открываем только то, что есть в списке проектов
+    if (!projects.some(b => fileOf(b) === want)) return fail("Этой платы нет в solder-projects.js.");
+    script(want, null, () => fail(`Не нашёлся ${want}. Его делает solder-helper/export_board.py.`));
+  }, () => fail("Не нашёлся solder-projects.js — список проектов рядом со страницей."));
+})();
+</script>
+</body>
+</html>

@@ -12,7 +12,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 MARK = 'PCB Assist user installation'
-PATTERNS = ('gui.py','assist.py','grid.py','grid2.py','LICENSE','LICENSE-CC-BY-4.0.txt',
+PATTERNS = ('soldering/solder.html','soldering/solder-projects.js','soldering/demo/divider.solder.js',
+            'soldering/solder-helper/export_board.py','gui.py','assist.py','grid.py','grid2.py','LICENSE','LICENSE-CC-BY-4.0.txt',
             'src/*.py','native/*.h','native/*.cpp','assets/*.svg','assets/*.json','assets/*.html',
             'examples/*.json','examples/*/*.json','examples/*/*.kicad_pcb',
             'examples/*/*.kicad_pro','examples/*/*.kicad_sch')
@@ -43,7 +44,7 @@ def payload(local):
         for file in ROOT.glob(pattern):
             if '.bak-' not in file.name and file.is_file() and not file.is_symlink():
                 result[file.relative_to(ROOT)]=file.read_bytes()
-    for key in ('gui.py','src/gui.py','assets/pcb-assist.svg','native/grid.cpp','native/grid2.cpp',
+    for key in ('soldering/solder.html','soldering/solder-helper/export_board.py','gui.py','src/gui.py','assets/pcb-assist.svg','native/grid.cpp','native/grid2.cpp',
                 'examples/divider/divider.kicad_pcb','examples/contours/divider.kicad_pcb'):
         if Path(key) not in result:
             raise SystemExit('Missing '+key)

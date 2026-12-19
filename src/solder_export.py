@@ -11,6 +11,13 @@ import sys
 from uuid import uuid4
 
 
+BUNDLED = Path(__file__).resolve().parents[1]/'soldering'
+
+
+def catalog_root(helper, output):
+    return output/'solder-catalog' if helper.resolve()==BUNDLED else helper
+
+
 def instruction_for(board, source):
     for path in (board, source):
         settings=path.with_suffix('.solder.json')
@@ -56,6 +63,21 @@ def export_board(root, board, output, instruction, shared):
         raise ValueError('Expected an object in .solder.json')
     now=datetime.now()
     stamp=now.strftime('%Y%m%d-%H%M%S-%f')
+    if shared and root==BUNDLED:
+        root=catalog_root(root,output)
+        if root.is_symlink():
+            raise ValueError(f'Symlink: {root}')
+        root.mkdir(parents=True,exist_ok=True)
+        page=root/'solder.html'
+        with (root/'.page.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            if page.is_symlink():
+                raise ValueError(f'Symlink: {page}')
+            if not page.exists():
+                with page.open('x',encoding='utf-8') as stream:
+                    stream.write(template)
+            elif page.read_text(encoding='utf-8')!=template:
+                raise ValueError(f'Different solder.html in {root}. Select a new output folder.')
     parent=root/'solder-exports' if shared else output
     if shared and parent.is_symlink():
         raise ValueError(f'Symlink: {parent}')

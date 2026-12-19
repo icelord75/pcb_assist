@@ -1,5 +1,4 @@
 """Desktop controls for offline assembly export."""
-from project_paths import ROOT
 import json
 from pathlib import Path
 import sys
@@ -8,7 +7,7 @@ from PyQt6.QtCore import QProcess, QUrl, QUrlQuery, Qt
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout,
                              QLabel, QLineEdit, QPushButton, QVBoxLayout)
-from solder_export import instruction_for
+from solder_export import BUNDLED, catalog_root, instruction_for
 
 HOME=Path(__file__).resolve().parent
 
@@ -40,7 +39,14 @@ class ExportDialog(QDialog):
         layout.addWidget(QLabel(t('Доверенная папка с solder.html и solder-helper',
                                   'Trusted folder containing solder.html and solder-helper')))
         self.root=self.field(layout,True)
-        self.root.setText(owner.settings.value('solderRoot',str(ROOT.parent)))
+        saved=Path(owner.settings.value('solderRoot',str(BUNDLED)))
+        if not (saved/'solder.html').is_file() or not (saved/'solder-helper/export_board.py').is_file():
+            saved=BUNDLED
+        self.root.setText(str(saved))
+        bundled=QPushButton(t('Использовать встроенный помощник','Use bundled assistant'))
+        bundled.clicked.connect(lambda:self.root.setText(str(BUNDLED)))
+        layout.addWidget(bundled)
+        self.browsers.append(bundled)
         self.catalog=QCheckBox(t('Добавить копию в общий каталог','Add a copy to the shared catalog'))
         self.catalog.toggled.connect(self.destination)
         layout.addWidget(self.catalog)
@@ -106,7 +112,7 @@ class ExportDialog(QDialog):
         self.instructions.setText(str(instruction_for(board,self.owner.src) or ''))
 
     def destination(self):
-        path=(Path(self.root.text()).expanduser()/'solder-exports' if self.catalog.isChecked()
+        path=(catalog_root(Path(self.root.text()).expanduser(),self.owner.output)/'solder-exports' if self.catalog.isChecked()
               else self.owner.output)
         self.target.setText(self.t('Новая папка в ','New folder in ')+str(path))
 
@@ -146,7 +152,10 @@ class ExportDialog(QDialog):
             self.status.setText(t('Ошибка экспорта · ','Export failed · ')+str(exc))
             self.owner.log.appendPlainText(errors or output)
             return
-        self.owner.settings.setValue('solderRoot',str(self.helper))
+        if self.helper==BUNDLED:
+            self.owner.settings.remove('solderRoot')
+        else:
+            self.owner.settings.setValue('solderRoot',str(self.helper))
         summary=t('Паять ','Fit ')+str(info['fit'])+' · DNP '+str(info['dnp'])
         if info['check']:
             summary+='\n'+t('Сверить полярность по схеме · ','Verify polarity against schematic · ')+', '.join(info['check'])
@@ -163,9 +172,10 @@ class ExportDialog(QDialog):
     def open_browser(self):
         url=QUrl.fromLocalFile(str(self.html))
         if self.catalog.isChecked():
-            url=QUrl.fromLocalFile(str(self.helper/'solder.html'))
+            catalog=catalog_root(self.helper,self.owner.output)
+            url=QUrl.fromLocalFile(str(catalog/'solder.html'))
             query=QUrlQuery()
-            query.addQueryItem('board',self.html.with_suffix('.js').relative_to(self.helper).as_posix())
+            query.addQueryItem('board',self.html.with_suffix('.js').relative_to(catalog).as_posix())
             url.setQuery(query)
         if not QDesktopServices.openUrl(url):
             self.status.setText(self.status.text()+self.t('\nНе удалось открыть браузер','\nCannot open browser'))
