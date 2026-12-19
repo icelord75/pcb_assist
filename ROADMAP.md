@@ -8,6 +8,8 @@
 
 **Сложность / Complexity**　🟢 Низкая / Low · 🟡 Средняя / Medium · 🔴 Высокая / High
 
+[Отдельный подпроект видеоруководства №77–82 / Video guide workstream](video-guide/ROADMAP.md)
+
 ## Первые десять задач / First ten priorities
 
 Предлагаемый порядок работы / Suggested implementation order

@@ -1,0 +1,9 @@
+start	end	shot	ru	en	de	zh-Hans
+00:00	00:05	micro-result	На этой плате больше двенадцати метров дорожек.	This board has over twelve metres of tracks.	Auf dieser Platine liegen über zwölf Meter Leiterbahnen.	这块电路板上的走线总长超过十二米。
+00:05	00:10	micro-drc	KiCad нашёл 154 предупреждения. Ошибок и обрывов нет.	KiCad reports 154 warnings, zero errors and no open connections.	KiCad meldet 154 Warnungen, keine Fehler und keine offenen Verbindungen.	KiCad 报告了 154 条警告，没有错误，也没有未连接项。
+00:10	00:15	placement	Сначала закрепим разъёмы. Остальные детали можно двигать и поворачивать.	First we fix the connectors. The other parts can move and rotate.	Zuerst fixieren wir die Stecker. Die übrigen Teile sind beweglich und drehbar.	先固定连接器，其他元件可以移动和旋转。
+00:15	00:20	heatmap	На карте видно, где дорожкам может не хватить места.	The map predicts where tracks may run out of space.	Die Karte zeigt, wo der Platz für Leiterbahnen knapp werden könnte.	热力图预测哪些区域的布线空间可能不足。
+00:20	00:25	live	Красным отмечены конфликты последнего прохода.	Red marks conflicts from the last routing pass.	Rot markiert Konflikte des letzten Durchlaufs.	红色标出上一轮布线中的冲突。
+00:25	00:31	race	Запустим несколько вариантов параллельно и сравним результаты.	Let’s run several options in parallel and compare the results.	Wir starten mehrere Varianten parallel und vergleichen die Ergebnisse.	并行运行多个方案，再比较结果。
+00:31	00:37	micro-metrics	Для Micro 8088 понадобилось 142 прохода и 399 переходных отверстий.	Micro 8088 took 142 passes and 399 vias.	Für den Micro 8088 brauchten wir 142 Durchläufe und 399 Durchkontaktierungen.	Micro 8088 经过 142 轮布线，用了 399 个过孔。
+00:37	00:45	wizard	Начнём с этой платы, а затем пройдём весь путь от мастера до файлов для производства.	We’ll look at this board first, then go from the wizard to fabrication files.	Zuerst sehen wir uns diese Platine an. Dann geht es vom Assistenten zu den Fertigungsdaten.	先看这块板，再从向导开始，一步步生成生产文件。
