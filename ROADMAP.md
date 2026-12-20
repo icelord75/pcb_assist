@@ -182,7 +182,7 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-60"></a>60 | ✓ | Показывать карту конфликтов трассировки в реальном времени | Display a live routing conflict map | 🟡 |
 | <a id="item-61"></a>61 | ✓ | Запускать PCB Assist из KiCad через плагин | Launch PCB Assist from a KiCad plugin | 🟡 |
 | <a id="item-62"></a>62 | ✓ | Устанавливать помощник одной командой | Install PCB Assist with a single command | 🟡 |
-| <a id="item-63"></a>63 | ☐ | Добавить поддержку Windows | Support Windows | 🔴 |
+| <a id="item-63"></a>63 | ✓ | [Windows x64 · ZIP и установщик с плагином KiCad](docs/WINDOWS.md) | [Windows x64 · ZIP and setup with KiCad plugin](docs/WINDOWS.md) | 🔴 |
 | <a id="item-64"></a>64 | ✓ | Автоматически проверять наличие обновлений | Check for updates automatically | 🟢 |
 | <a id="item-65"></a>65 | ✓ | Встроить демонстрационные проекты в GUI | Include demo projects in the GUI | 🟢 |
 
@@ -210,3 +210,11 @@ An independent toggle for every preset. Explain each question in plain language,
 - **iCESIO, two layers.** Check connectivity and contact window protection. Compare via count against the 98-via result on the same input board.
 - **Pro v0.6, four layers.** Check locked copper, connector access, the USB ground reference and knock-sensor clearances. Compare runs using the same revision and rules.
 - **Selection.** Check connectivity, protected geometry, new DRC violations and schematic discrepancies first. Compare track length, via count and bends among candidates that pass. Document inputs and assumptions for engineering calculations.
+
+## Проверка Windows / Windows verification
+
+[GitHub Actions · f416d1b](https://github.com/icelord75/pcb_assist/actions/runs/50610617424) · Windows Server 2022 x64 · KiCad 10.0.9 · Qt offscreen
+
+Обе поставки прошли трассировку контрольного делителя на 2, 4, 6 и 8 слоях без ошибок DRC, обрывов и расхождений со схемой. Остались предупреждения о библиотеках посадочных мест и изолированной меди в тестовой четырёхслойной заливке. Проверены остановка, пауза, возобновление, соревнование, экспорт, 3D-сцена, установка и удаление. Диалоги плагина в тесте имитировались. Ручная проверка рабочего стола Windows 10/11 остаётся отдельным шагом.
+
+Both packages routed the 2/4/6/8-layer divider with zero DRC errors, opens or schematic mismatches. Footprint library warnings remain, plus isolated copper in the four-layer test pour. Checks covered stop, pause, resume, seed race, exports, 3D scene generation, install and uninstall. The plugin test simulated dialog responses. Interactive Windows 10/11 desktop testing is separate.
