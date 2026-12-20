@@ -497,3 +497,35 @@ The recording uses a copy of the optimized Pro v0.6 from the seed race (seed 7).
 Путь развязки рассчитан по дорожкам без высоты переходов и заливок. Цель по ширине и пороги служат для отбора мест на просмотр. Токовую нагрузку, наводки и обратный путь тока проверяют отдельно. На копии KiCad показал 0 ошибок, обрывов и расхождений со схемой. Сохранилось предупреждение о несовпадении J1 с библиотечным посадочным местом.
 
 The decoupling path excludes via height and copper pours. Width and signal thresholds flag areas for review. Evaluate current capacity, coupling and return paths separately. KiCad reported no errors, opens or schematic discrepancies on this copy. One warning remained about the difference between J1 and its library footprint.
+
+## 29:00–32:00 · DRC и исправление термобарьеров / DRC and thermal relief repair
+
+[Монтажный лист / Cue sheet](thermal.tsv) · [Thermal.kicad_pcb](boards/thermal/Thermal.kicad_pcb) · [Dense.kicad_pcb](boards/thermal/Dense.kicad_pcb) · 03:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+Скопируйте две учебные платы KiCad 10 в отдельные рабочие папки. На обеих специально оставлена ошибка `starved_thermal`. Площадка TP1 соединена с GND одним термомостиком. Для этой зоны требуется минимум два. Поэтому KiCad показывает одну ошибку даже при нуле обрывов. На TP2 видны четыре мостика для сравнения.
+
+Copy the two KiCad 10 practice boards to separate working folders. Both intentionally contain a `starved_thermal` error. One spoke connects TP1 to GND, so the pad is connected, but the zone requires at least two spokes. KiCad reports one error and zero opens. TP2 provides a four-spoke reference.
+
+| В главе / Offset | Действие | Action |
+|---|---|---|
+| 00:00 | Откройте Thermal. Сравните число ошибок и обрывов. | Open Thermal. Compare DRC errors with open connections. |
+| 00:15 | Сосчитайте мостики на TP2 и TP1. | Count the spokes at TP2 and TP1. |
+| 00:30 | Перезалейте зоны в KiCad и запустите DRC. Сравните требуемое и фактическое число мостиков. | Refill zones in KiCad and run DRC. Compare the required and actual spoke counts. |
+| 00:45 | Найдите TP1.1 на F.Cu в точке X 7, Y 7 мм. Проверьте расстояние до трёх соседних площадок. | Locate TP1.1 on F.Cu at X 7, Y 7 mm. Inspect the clearance to its three neighbors. |
+| 01:00 | В PCB Assist нажмите «Автодоводка…» справа и выберите открытую плату. | In PCB Assist click Auto-finish on the right and choose the opened board. |
+| 01:15 | Оставьте только «Термомостики и сшивка GND». Нажмите «Запустить». | Leave only GND thermals and stitching checked. Click Start. |
+| 01:30 | На копии проверьте локальные настройки TP1. Зазор и ширина мостика изменились с 0,50 до 0,32 мм. | Check the local overrides on TP1. Both the thermal gap and spoke width changed from 0.50 to 0.32 mm. |
+| 01:45 | Сравните медь после заливки. У TP1 появились ещё три мостика. | Inspect the refilled copper. TP1 gained three spokes. |
+| 02:00 | Повторите опыт с Dense. Соседние площадки ближе. Ошибка осталась, поэтому помощник отклонил пробную правку. | Repeat with Dense. The neighboring pads are closer. The error persisted and the assistant rejected the trial. |
+| 02:15 | В отчёте Thermal сравните вход и результат. Прочерк у схемы означает, что сверка не проводилась. | Compare the baseline and result in the Thermal report. A dash means schematic parity was not checked. |
+| 02:30 | Откройте файл из `finish/result/` в KiCad. Перезалейте зоны и повторите DRC. | Open the board from `finish/result/` in KiCad. Refill zones and rerun DRC. |
+| 02:45 | Проверьте ограничения своего производства перед экспортом. | Check the manufacturer's limits before exporting. |
+
+| Плата / Board | Решение / Decision | Мостики TP1 / Spokes | Ошибки / Errors | Обрывы / Opens |
+|---|---|---:|---:|---:|
+| Thermal | Принято / Accepted | 1 → 4 | 1 → 0 | 0 → 0 |
+| Dense | Отклонено / Rejected | 1 → 1 | 1 → 1 | 0 → 0 |
+
+Крупные планы построены по геометрии заливки KiCad. При проверке четырёх языковых версий Thermal сохранились координаты площадок, дорожка A0 и общие настройки зоны. Переходных отверстий не добавилось. Файлы `finish/baseline/drc.json`, `finish/stages.json` и `finish/result/reopened.json` содержат исходную проверку, решения и результат после повторного открытия. Обе платы без схемы, размеры выбраны для демонстрации.
+
+The close-ups use KiCad's filled polygons. All four localized Thermal runs preserved pad coordinates, the A0 track and the zone defaults. No vias were added. See `finish/baseline/drc.json`, `finish/stages.json` and `finish/result/reopened.json` for the baseline, decisions and reopened result. Both examples are standalone boards without schematics. Dimensions are illustrative.
