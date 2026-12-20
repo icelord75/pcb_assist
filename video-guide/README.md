@@ -463,3 +463,37 @@ Open a copy of `Demo.kicad_pcb` in PCB Assist. This two-layer board has two inte
 У пары разница длин 0 мм. Параллельно пройдено 21,267 мм (93,16%). Анимация построена по координатам из `pair/summary.json` и `lengths.json`. На четырёх копиях после повторного открытия в KiCad изменился только путь A0, сохранились все восемь закреплённых сегментов пары. Размеры выбраны для учебной платы. Для своего проекта проверьте стек и требования к импедансу. Длины измеряются по осевым линиям без высоты переходов. Задержку сигнала проверяйте отдельно.
 
 The pair has zero skew and 21.267 mm of coupled length (93.16%). The animations use coordinates from `pair/summary.json` and `lengths.json`. Reopening all four copies in KiCad confirmed that length matching changed only A0 and preserved all eight locked pair segments. The dimensions are specific to this exercise. Check your own stackup and impedance requirements. Centerline lengths exclude via height. Verify propagation delay separately.
+
+## 26:00–29:00 · Питание, развязка, кварцы и сигналы / Power, decoupling, crystals and signals
+
+[Монтажный лист / Cue sheet](power.tsv) · 03:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+Для записи взяли копию оптимизированной Pro v0.6 из соревнования (seed 7). Откройте сохранённую плату с одноимённой схемой, профилем и настройками сетки. Используйте проверку без расширения дорожек. Для ролика данные о ширине, развязке и сигналах собраны в одном HTML-отчёте. В интерфейсе отдельные проверки создают свои папки результатов.
+
+The recording uses a copy of the optimized Pro v0.6 from the seed race (seed 7). Open the saved PCB with its matching schematic, profile and grid settings. Run the audit without widening. The recording combines width, decoupling and signal data in one HTML report. Separate GUI audits create their own result folders.
+
+| В главе / Offset | Что проверить | What to inspect |
+|---|---|---|
+| 00:00 | Сравните два конденсатора по 100 нФ с противоположных сторон U1 в плане. Оба стоят на B.Cu. | Locate the two 100 nF capacitors on B.Cu near opposite edges of U1. |
+| 00:15 | В окне «Питание…» выберите `+1V1`. | Open Power and select `+1V1`. |
+| 00:30 | Задайте для примера 0,40 мм и нажмите «Проверить». Красным показаны более узкие сегменты. | Set the example target to 0.40 mm and click Audit. Red marks narrower tracks. |
+| 00:45 | Суммарная длина таких сегментов 41,92 мм, из них закреплено 34,90 мм. Нажмите строку участка для увеличения. | Of the 41.92 mm below target across layers and branches, 34.90 mm is locked. Click a segment row to zoom in. |
+| 01:00 | В «Развязке» проверьте назначение выводов по схеме. Для C4 и C5 расстояние между центрами площадок в плане одинаково. | Open Decouple. Check the pin assignments against the schematic. Both pad pairs have the same centre distance in plan view. |
+| 01:15 | Сравните путь по меди. Для наглядности слои в анимации разнесены по высоте. | Compare the paths along the tracks. The animation separates layers vertically for clarity. |
+| 01:30 | У C8 знак * указывает на заливку, а ? означает, что путь по дорожкам не определён. Связность проверьте в KiCad. | For C8, * marks a net with a pour and ? indicates an unknown track path. Check connectivity in KiCad. |
+| 01:45 | В окне «Кварцы и DC/DC» выберите ветвь U1.30 → Y1.1. | Open Crystals and DC/DC. Select the U1.30 → Y1.1 branch. |
+| 02:00 | Выберите ветвь U4.6 → L2.1 и сопоставьте строку с подсветкой справа. | Select U4.6 → L2.1 and compare the row with the highlighted path on the right. |
+| 02:15 | В «Сигналах» проверьте роли цепей и землю. Для зазора, параллельного участка и просвета оставьте пороги 0,50 мм. | Open Signals. Review sensitive, digital and ground assignments. Keep the 0.50 mm thresholds for gap, parallel length and opening length. |
+| 02:30 | Строка ∥ для `/KS_EXT_P` и `/USB_DM` на In2.Cu показывает 9,213 мм параллельного пути при зазоре 0,162 мм. | The parallel run of `/KS_EXT_P` and `/USB_DM` on In2.Cu measures 9.213 mm with a 0.162 mm edge gap. |
+| 02:45 | Выберите просвет для `/A4`. Участок оси дорожки длиной 2,87 мм на F.Cu проходит вне проекции заливки GND на In1.Cu. | Select the opening for `/A4`. A 2.87 mm section of its F.Cu centreline lies outside the projected GND fill on In1.Cu. |
+
+| Выводы / Pins | В плане / Direct (mm) | По дорожкам / Track path (mm) | Переходы / Vias |
+|---|---:|---:|---:|
+| C4.1 → U1.10 | 0.301 | 17.153 | 2 |
+| C5.1 → U1.51 | 0.301 | 1.625 | 1 |
+| U1.30 → Y1.1 | 4.743 | 5.232 | 0 |
+| U4.6 → L2.1 | 3.728 | 4.166 | 0 |
+
+Путь развязки рассчитан по дорожкам без высоты переходов и заливок. Цель по ширине и пороги служат для отбора мест на просмотр. Токовую нагрузку, наводки и обратный путь тока проверяют отдельно. На копии KiCad показал 0 ошибок, обрывов и расхождений со схемой. Сохранилось предупреждение о несовпадении J1 с библиотечным посадочным местом.
+
+The decoupling path excludes via height and copper pours. Width and signal thresholds flag areas for review. Evaluate current capacity, coupling and return paths separately. KiCad reported no errors, opens or schematic discrepancies on this copy. One warning remained about the difference between J1 and its library footprint.

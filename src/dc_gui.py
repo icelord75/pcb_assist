@@ -79,7 +79,7 @@ class DcDialog(QDialog):
         form.addRow(t('Напряжение, В','Voltage, V'),self.volts)
         form.addRow(self.ret)
         self.table=QTableWidget(0,2)
-        self.table.setHorizontalHeaderLabels(t(['Нагрузка','мА'],['Load','mA']))
+        self.table.setHorizontalHeaderLabels(t(['Нагрузка','мА'],['Electrical load','mA']))
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.verticalHeader().hide()

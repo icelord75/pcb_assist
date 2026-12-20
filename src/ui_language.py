@@ -15,6 +15,8 @@ def translate(lang, ru, en):
     if lang == 'RU':
         return ru
     if lang in ('DE', 'ZH'):
+        if isinstance(en, list):
+            return [translate(lang, r, e) for r, e in zip(ru, en, strict=True)]
         pair = catalog().get(en)
         if pair:
             return pair[int(lang == 'ZH')]
