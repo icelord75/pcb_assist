@@ -2549,7 +2549,7 @@ def main():
     crash_report.hook(lambda:window)
     app=QApplication(sys.argv)
     app.setStyle('Fusion')
-    app.setStyleSheet(STYLE.replace('CHECK',str(ASSETS/'check.svg')))
+    app.setStyleSheet(STYLE.replace('CHECK',(ASSETS/'check.svg').as_posix()))
     window=Window(sys.argv[1] if len(sys.argv)>1 else None)
     window.show()
     return app.exec()

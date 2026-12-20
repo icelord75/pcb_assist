@@ -30,7 +30,7 @@ jobs:
           }
           if ((Get-FileHash $installer).Hash -ne '57fbbddd41a2a5b9d12d7c650bb159033d508396088582be2e79ac9c1286130a') { throw 'KiCad checksum' }
           $root = 'C:\Program Files\KiCad\10.0'
-          7z x $installer "-o$root" bin etc lib share/kicad/resources share/kicad/schemas share/kicad/template -y -bso0
+          7z x $installer "-o$root" bin etc lib share/kicad/resources share/kicad/schemas share/kicad/template share/kicad/footprints/Resistor_SMD.pretty share/kicad/footprints/Capacitor_SMD.pretty share/kicad/footprints/Connector_PinHeader_2.54mm.pretty -y -bso0
           if ($LASTEXITCODE) { throw 'KiCad extraction' }
           Get-ChildItem $root -Name
           Get-ChildItem "$root\bin" -Name 'python*'

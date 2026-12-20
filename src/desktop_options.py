@@ -31,7 +31,7 @@ def apply_theme(style,light):
         style=re.sub(r'#[0-9a-f]{6}',lambda m:LIGHT.get(m[0],m[0]),style)
     app=QApplication.instance()
     app.setProperty('light',light)
-    app.setStyleSheet(style.replace('CHECK',str(ASSETS/'check.svg')))
+    app.setStyleSheet(style.replace('CHECK',(ASSETS/'check.svg').as_posix()))
     for widget in app.topLevelWidgets():
         widget.update()
 

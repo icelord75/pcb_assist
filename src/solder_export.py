@@ -37,7 +37,7 @@ def instruction_for(board, source):
 def register(helper, root, directory, stem, title):
     # Build the replacement on the same filesystem. Serialize PCB Assist writers.
     index=root/helper.LIST
-    with (directory.parent/'.catalog.lock').open('a') as lock:
+    with (directory.parent/'.catalog.lock').open('a+b') as lock:
         exclusive(lock)
         if index.is_symlink():
             raise ValueError(f'Symlink: {index}')
@@ -78,7 +78,7 @@ def export_board(root, board, output, instruction, shared):
             raise ValueError(f'Symlink: {root}')
         root.mkdir(parents=True,exist_ok=True)
         page=root/'solder.html'
-        with (root/'.page.lock').open('a') as lock:
+        with (root/'.page.lock').open('a+b') as lock:
             exclusive(lock)
             if page.is_symlink():
                 raise ValueError(f'Symlink: {page}')
@@ -127,4 +127,4 @@ def export_board(root, board, output, instruction, shared):
 if __name__=='__main__':
     root,board,output,instruction,shared=sys.argv[1:]
     result=export_board(Path(root),Path(board),Path(output),Path(instruction) if instruction else None,shared=='1')
-    print(json.dumps(result,ensure_ascii=False))
+    print(json.dumps(result,ensure_ascii=True))
