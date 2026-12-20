@@ -46,7 +46,7 @@ def tune(board,rules,seed,reroute=False):
         args=[str(round(cfg['width_mm']*1000)),*[str(cfg[key]) for key in
               ('gap_mm','via_mm','drill_mm','edge_mm')],'1']
         engine='grid2.cpp'
-    elif layers==4:
+    elif layers in (4,6,8):
         from grid import export
         cfg=deepcopy(rules)
         args=[]
@@ -55,9 +55,9 @@ def tune(board,rules,seed,reroute=False):
         return dict(changed=False,reason='layers')
     outline=Outline(board).require()
     original=cfg.get('origin',[math.floor(x*20)/20 for x in outline.bounds[:2]])
-    fixed={t.GetNetname() for t in tracks} - set(cfg.get('partial',[])) if layers==4 else set()
+    fixed={t.GetNetname() for t in tracks} - set(cfg.get('partial',[])) if layers in (4,6,8) else set()
     roots=[t for t in tracks if t.GetClass()=='PCB_VIA' and
-           t.GetNetname() in cfg.get('partial',[])] if layers==4 else []
+           t.GetNetname() in cfg.get('partial',[])] if layers in (4,6,8) else []
     anchors=[]
     for f in board.GetFootprints():
         for p in f.Pads():
@@ -79,7 +79,7 @@ def tune(board,rules,seed,reroute=False):
             origin=phase['origin']
             stream=StringIO()
             try:
-                if layers==4:
+                if layers in (4,6,8):
                     for p,pt in anchors:
                         point=k.VECTOR2I(*(round(o*1e6)+50000*round((x-o)*20)
                                            for o,x in zip(origin,pt)))

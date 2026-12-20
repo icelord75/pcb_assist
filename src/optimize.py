@@ -819,6 +819,7 @@ def main():
     parser.add_argument('--profile',type=Path,required=True)
     parser.add_argument('--frozen',type=Path,required=True)
     parser.add_argument('--grid2',type=Path)
+    parser.add_argument('--grid',type=Path)
     only=parser.add_mutually_exclusive_group()
     only.add_argument('--width-only',action='store_true')
     only.add_argument('--vias-only',action='store_true')
@@ -852,6 +853,15 @@ def main():
     progress('baseline')
     base=drc(src)
     layers=b.GetCopperLayerCount()
+    reserved=set()
+    if layers in (6,8):
+        import multilayer
+        multilayer.check_vias(b)
+        path=args.grid or args.board.with_name('grid.json')
+        rules=read(path) if args.grid or path.exists() else {}
+        signals=multilayer.layer_map(b,rules)
+        reserved={t.GetNetname() for t in b.GetTracks()
+                  if t.GetClass()!='PCB_VIA' and t.GetLayer() not in signals}
     if not allow_input(base,initial['issues'],layers):
         raise ValueError('Resolve DRC, profile and connectivity issues before optimization')
     grid=None
@@ -879,6 +889,7 @@ def main():
     if args.width_only:
         protected.update(uid(t) for t in b.GetTracks()
                          if t.GetNetname() not in power or t.GetClass()!='PCB_TRACK')
+    protected.update(uid(t) for t in b.GetTracks() if t.GetNetname() in reserved)
     fixed={uid(t):(t.GetNetname(),geometry(b,t)) for t in b.GetTracks() if uid(t) in protected}
     def check_fixed(board):
         actual={uid(t):(t.GetNetname(),geometry(board,t)) for t in board.GetTracks() if uid(t) in fixed}
@@ -900,7 +911,7 @@ def main():
         modes=('vias',)
     for mode in modes:
         progress(mode)
-        skip=set(frozen['copper'])
+        skip=set(frozen['copper']) | reserved
         planar=None
         if mode=='vias':
             from decouple import supply
@@ -992,10 +1003,16 @@ def main():
     if result.returncode not in ((0,2) if layers==2 else (0,)):
         raise RuntimeError('Final audit failed')
     final=read(out/'report/drc.json')
-    if layers==2 or args.width_only:
+    if layers in (2,6,8) or args.width_only:
         saved=k.LoadBoard(str(out/'report'/src.name))
         verify_locks(saved,locks)
         check_fixed(saved)
+        if layers in (6,8):
+            multilayer.check_vias(saved)
+            if saved.GetCopperLayerCount()!=layers or any(
+                    t.GetClass()!='PCB_VIA' and t.GetLayer() not in signals and uid(t) not in fixed
+                    for t in saved.GetTracks()):
+                raise ValueError('Reserved layer changed')
         if masks:
             k.ZONE_FILLER(saved).Fill(saved.Zones())
             if grid and grid['contact_refs']:

@@ -54,7 +54,7 @@ def workers(requested,count,bounds,layers,cpus=None,memory=None):
         memory=available()
     # Upper bound on grid arrays including halo, search headroom and per-process tooling.
     ticks=math.prod(math.ceil(mm*20)+128 for mm in bounds[2:])
-    budget=(768<<20)+ticks*(112 if layers==2 else 212)*3
+    budget=(768<<20)+ticks*(112 if layers==2 else 212 if layers==4 else 52*(layers+1))*3
     slots=int(memory*.75)//budget
     if not slots:
         raise ValueError('Not enough memory for seed race')
@@ -185,6 +185,8 @@ def trial(folder,script,args,seed,optimize,env,protected,detour=False,limit=None
                     '--frozen',protected]
             if script=='grid2.py':
                 params+=['--grid2',route/'grid2.json']
+            elif (route/'layer-map.json').exists():
+                params+=['--grid',route/'grid.json']
             report=out/'report'
             data=run('optimize.py',params,report)
         if detour and not reject_for_repair(data,limit):
@@ -207,7 +209,7 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit,previous=None):
     initial=view(board,{})
     locks=locked_signature(board)
     layers=spec['layers']
-    frozen=(read(pcb.parent/'critical.json') if layers==4 else capture(board,[]))
+    frozen=(read(pcb.parent/'critical.json') if layers in (4,6,8) else capture(board,[]))
     protected=root/'race-frozen.json'
     protected.write_text(json.dumps(frozen))
     slots=workers(options['workers'],len(seeds),initial['bounds'],layers)

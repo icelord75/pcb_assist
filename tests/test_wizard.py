@@ -7,7 +7,10 @@ def test_actions():
     assert tasks(2,4,1,True)==[]
     assert tasks(4,4,4,True)==['finish','place']
     assert tasks(4,5,4,True)==['reroute']
-    assert tasks(6,0,0,False)==[]
+    assert tasks(6,0,0,False)==['finish']
+    assert tasks(8,0,0,True)==['finish','place']
+    assert tasks(8,5,4,True)==['reroute']
+    assert tasks(10,0,0,True)==[]
 
 def test_race():
     assert race_settings('fast',7,True) is None

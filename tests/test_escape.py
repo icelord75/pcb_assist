@@ -54,6 +54,6 @@ def test_reject_unsupported():
     board.SetCopperLayerCount(2)
     with pytest.raises(ValueError, match='no_vias'):
         optimize(board, {'escape':{}, 'no_vias':[['R1','1']]})
-    board.SetCopperLayerCount(6)
-    with pytest.raises(ValueError, match='two or four'):
+    board.SetCopperLayerCount(10)
+    with pytest.raises(ValueError, match='2/4/6/8 copper'):
         optimize(board, {'escape':{}})

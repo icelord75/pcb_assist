@@ -29,8 +29,8 @@ def event(**data):
 
 def guard_copper(board,cfg,options):
     from reroute4 import locked_signature
-    if board.GetCopperLayerCount()!=4 or cfg.get('escape'):
-        raise ValueError('Staged locked copper requires Grid 4 adaptive placement only')
+    if board.GetCopperLayerCount() not in (4,6,8) or cfg.get('escape'):
+        raise ValueError('Staged locked copper requires Grid 4/6/8 adaptive placement only')
     locks=locked_signature(board)
     if len(locks)!=len(board.GetTracks()):
         raise ValueError('Unlocked copper in placement input')

@@ -30,7 +30,10 @@ class Channels(QDialog):
         self.resize(1030,720)
         board=draft(owner.base,owner.w.edits)
         self.board=board
-        self.data=forecast(board,owner.w.layers,owner.grid)
+        grid=dict(owner.grid)
+        if owner.w.layers in (6,8):
+            grid['signal_layers']=owner.w.signal_layers
+        self.data=forecast(board,owner.w.layers,grid)
         main=QVBoxLayout(self)
         top=QHBoxLayout()
         main.addLayout(top)

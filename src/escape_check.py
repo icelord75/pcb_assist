@@ -1,4 +1,4 @@
-"""Opt-in two- or four-layer placement feasibility check using the actual router."""
+"""Opt-in 2/4/6/8-layer placement feasibility check using the actual router."""
 from project_paths import NATIVE
 from functools import wraps
 from io import StringIO
@@ -22,12 +22,14 @@ def checked(func):
             engine='grid2.cpp'
             args=[str(round(rules['width_mm']*1000)),
                   *[str(rules[key]) for key in ('gap_mm','via_mm','drill_mm','edge_mm')],'1']
-        elif layers == 4:
+        elif layers in (4,6,8):
             from grid import export
             raw=cfg['escape']
             keys={'power','digital','sensitive','pair','partial','mounts','connected','start'}
-            if not isinstance(raw,dict) or raw.keys()-keys-{'origin'}:
-                raise ValueError('Expected four-layer grid.json settings')
+            from board_rules import FOUR
+            extra={'signal_layers'} if layers>4 else set()
+            if not isinstance(raw,dict) or raw.keys()-keys-{'origin'}-FOUR.keys()-extra:
+                raise ValueError('Expected multilayer grid.json settings')
             rules={key:[] for key in keys}
             rules.update(raw)
             for key in keys:
@@ -38,7 +40,7 @@ def checked(func):
             engine='grid.cpp'
             args=[]
         else:
-            raise ValueError('escape requires two or four copper layers')
+            raise ValueError('escape requires 2/4/6/8 copper layers')
         if cfg.get('no_vias'):
             raise ValueError('escape does not support no_vias keepouts')
         with TemporaryDirectory(prefix='pcb-escape-') as tmp:

@@ -65,6 +65,6 @@ def escape_rules(grid, layers):
     if layers == 2:
         settings(grid)
         return dict(grid)
-    if layers != 4 or grid.get('partial'):
-        raise ValueError('Escape requires 2 or 4 layers and no partial nets')
-    return {k:v for k,v in grid.items() if k != 'via_limit'}
+    if layers not in (4,6,8) or grid.get('partial'):
+        raise ValueError('Escape requires 2/4/6/8 layers and no partial nets')
+    return {k:v for k,v in grid.items() if k not in ('via_limit','reserved_layers','ground_reference')}

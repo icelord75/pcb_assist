@@ -111,7 +111,7 @@ class Wizard(QDialog):
             if self.outside and key!='place':
                 continue
             self.action.addItem(t(*ACTIONS[key]),key)
-        if self.outside and not self.action.count() and self.schematic and not total and w.layers in (2,4):
+        if self.outside and not self.action.count() and self.schematic and not total and w.layers in (2,4,6,8):
             self.action.addItem(t(*ACTIONS['place']),'place')
         form.addRow(t('1  Задача','1  Task'),self.action)
         self.fixed=QLineEdit()
@@ -368,7 +368,7 @@ class Wizard(QDialog):
             if self.hashes[str(w.src)]!=w.base['sha256']:
                 raise ValueError(t('Переоткройте плату','Reopen board'))
             self.grid=grid
-            self.channels.setEnabled(bool(self.base.get("contours")) and w.layers in (2,4))
+            self.channels.setEnabled(bool(self.base.get("contours")) and w.layers in (2,4,6,8))
             grid_rules.priorities(grid)
             from settings_editor import check_classes
             check_classes(grid)

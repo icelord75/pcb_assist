@@ -1,4 +1,4 @@
-# Six-board routing regression · Проверка трассировки на шести платах
+# Routing regression · Проверка трассировки на 6 и 9 платах
 
 [English](#english) · [Русский](#русский) · [Benchmark archive / Предыдущие сравнения](BENCHMARKS.md)
 
@@ -201,3 +201,49 @@ For 18 placement scenarios we removed tracks and vias on separate training copie
 **Контроль / Controls.** `python3 -B -m pytest -q tests/test_multilayer.py` проверяет карту, запреты и сохранение. На копиях делителя запреты вынуждают провести дорожки через In4.Cu и In6.Cu. Оба полных запуска через GUI прошли с нулём обрывов, ошибок и предупреждений DRC и расхождений со схемой. Отдельное замечание профиля о положении C1 остаётся.
 
 The controls force tracks through In4.Cu and In6.Cu on divider copies. Both full GUI runs had zero opens, KiCad errors, warnings and schematic mismatches. A separate C1 placement advisory remains.
+
+## Девять плат / Nine boards
+
+**RU.** Обычный запуск по-прежнему использует шесть плат. Для полного набора добавьте в локальный каталог три проекта по ссылкам из таблицы выше. Скопируйте файлы из зафиксированных ревизий по путям в `tests/regression/multilayer.sha256`. Сохраните подкаталоги `openfc/hardware`, `zest/board` и `marble`. Проверка хешей обязательна. На копиях OpenFC и Zest скрипт ставит блокировки из описания трёх пробных проходов. Положение компонентов не меняется.
+
+**EN.** The default suite still runs six boards. To extend it, use the three revisions linked in the table above. Copy the files listed in `tests/regression/multilayer.sha256` into the fixture directory, preserving `openfc/hardware`, `zest/board` and `marble`. The runner verifies checksums and applies the documented three-pass locks on copies of OpenFC and Zest. Placement stays fixed.
+
+```bash
+pack="$HOME/tmp/boards"
+python3 -B tests/regression/run.py --fixtures "$pack" --nine --check
+python3 -B tests/regression/run.py --fixtures "$pack" --nine --jobs 2
+out=$(mktemp -d "$HOME/tmp/seed-race-XXXXXXXX")
+for name in pro icesio 16Ch trellis_core thatmicpre openfc zest
+do
+    python3 -B tests/regression/race.py "$pack" "$name" "$out/$name"
+done
+python3 -B -m pytest -q tests/test_stack_race.py
+```
+
+**RU.** Соревнование использует процессы GUI, seed 42 и 7 и цель «Баланс». Укажите новую папку для каждого запуска. Проверьте `race.json`, включая причины отклонения. У Micro 8088 и Marble Mini только старые схемы `.sch`, поэтому в этом наборе они проходят одиночную проверку. Контрольные платы на 6 и 8 слоях создаются из примера делителя со схемой. Барьеры вынуждают использовать последний внутренний слой.
+
+**EN.** The race uses GUI workers with seeds 42 and 7 and the balanced goal. Use a fresh output directory per run. Inspect `race.json` for rejection reasons. Micro 8088 and Marble Mini have legacy `.sch` files only and run individually in this pack. The 6- and 8-layer controls use the divider example with its schematic and barriers forcing the last inner layer.
+
+### 2026-12-20 · KiCad 10.0.9 · Grid 2/4/6/8
+
+Полные прогоны, фиксированная расстановка, до → после. Справа отдельные соревнования с оптимизацией, seed 42 и 7, цель «Баланс». / Full runs, fixed placement, before → after. The last column shows separate optimized races, seeds 42 and 7, balanced goal.
+
+| Плата / Board | Проходы / Passes | Обрывы / Opens | Ошибки DRC | Схема / SCH | Переходы / Vias | Победитель / Winner |
+|---|---:|---:|---:|---:|---:|---|
+| Pro v0.6 | 106 | 0 → 0 | 0 → 0 | 0 → 0 | 307 → 307 | 7 |
+| iCESIO | 268 | 0 → 0 | 224 → 224 | 236 → 236 | 98 → 101 | DRC, SCH |
+| 16Ch | 12 | 0 → 0 | 0 → 0 | 0 → 0 | 236 → 201 | 42 |
+| trellis_core | 18 | 0 → 0 | 0 → 0 | 0 → 0 | 80 → 84 | 84/85 > 80 |
+| thatmicpre | 9 | 0 → 0 | 0 → 0 | 81 → 81 | 21 → 8 | SCH |
+| Micro 8088 | 142 | 0 → 0 | 502 → 0 | — | 139 → 399 | .sch |
+| OpenFC Lite Mini | 175 | 0 → — | 3 → — | 17 → — | 317 → — | +3.3V |
+| Zest | 28 | 0 → 0 | 2 → 10 | 206 → 206 | 1118 → 854 | DRC, SCH |
+| Marble Mini | — | 499 → — | 629 → — | — | 2797 → — | .sch |
+
+**RU.** На обеих контрольных платах прошли оба seed с проверкой схемы и DRC. Для 6 слоёв победил 7 (28,03 мм, 4 перехода), для 8 слоёв — 42 (27,22 мм, 4 перехода). В отдельном запуске оптимизатора запрещённые внутренние дорожки сохранили UUID и геометрию. На Pro у seed 7 меньше длина и число изгибов (2830,47 мм и 1376), у 42 меньше переходов (306 против 316).
+
+На OpenFC после перезаливки обнаружены обрывы закреплённой +3.3V, на Marble Mini нет пути к R143.2 в /MMC/SW. Итоговые платы отклонены. На Zest полный аудит с `--all-track-errors` добавил к исходным нарушениям шесть ошибок маски и две ошибки зазоров. На iCESIO при неизменном числе ошибок изменились 129 маркеров. На Micro 8088 осталось 154 предупреждения. Во всех строках «—» означает отсутствие проверенного значения.
+
+**EN.** Both seeds passed DRC and parity on both controls. Seed 7 won on six layers (28.03 mm, four vias) and 42 on eight (27.22 mm, four vias). Standalone optimization preserved UUIDs and geometry on excluded inner layers. Pro seed 7 had shorter traces and fewer bends (2830.47 mm and 1376), while 42 used fewer vias (306 versus 316).
+
+OpenFC failed frozen +3.3V connectivity after refill. Marble Mini could not reach R143.2 on /MMC/SW. Neither produced an accepted board. The independent Zest audit with `--all-track-errors` found six additional solder mask errors and two additional clearances. On iCESIO, 129 markers changed despite equal error counts. Micro 8088 retained 154 warnings. A dash indicates an unavailable verified measurement.

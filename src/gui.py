@@ -1162,7 +1162,7 @@ class Window(QWidget):
         self.demo_btn.setEnabled(idle)
         self.art_btn.setEnabled(bool(ready and self.canvas.data))
         self.view3d.setEnabled(bool(ready and self.src))
-        self.wizard_btn.setEnabled(idle and self.layers not in (6,8))
+        self.wizard_btn.setEnabled(idle)
         for button,featured in ((self.wizard_btn,ready),(self.open_btn,idle and not self.base)):
             style='primary' if featured else ''
             if button.objectName()!=style:
@@ -1213,10 +1213,10 @@ class Window(QWidget):
                                      'Up to 0.05 mm inclusive. Original file stays intact.'))
         has_profile=('place' in self.rule_set['profile'] if self.rule_set else bool(self.files.get('profile')))
         has_profile=has_profile or bool(self.access.get('ports') or self.decoupling.get('pairs'))
-        staged=bool(copper and self.layers==4 and
+        staged=bool(copper and self.layers in (4,6,8) and
                     self.base['locked']==len(self.base['traces'])+len(self.base['vias']))
-        self.place.setEnabled(ready and self.layers in (2,4) and (not copper or staged) and has_profile)
-        self.adaptive.setVisible(self.layers in (2,4))
+        self.place.setEnabled(ready and self.layers in (2,4,6,8) and (not copper or staged) and has_profile)
+        self.adaptive.setVisible(self.layers in (2,4,6,8))
         self.adaptive.setEnabled(self.place.isEnabled() and self.place.isChecked() and not staged)
         self.adaptive.setToolTip(self.t('Пробные проходы и до трёх корректировок расстановки.',
                                         'Trial passes and up to three placement adjustments.'))
@@ -1225,7 +1225,7 @@ class Window(QWidget):
             self.escape.setChecked(False)
         self.rotate.setEnabled(self.place.isEnabled() and self.place.isChecked())
         self.auto_sides.setEnabled(self.rotate.isEnabled() and not copper)
-        self.escape.setEnabled(self.rotate.isEnabled() and not staged and self.layers in (2,4))
+        self.escape.setEnabled(self.rotate.isEnabled() and not staged and self.layers in (2,4,6,8))
         self.route.setEnabled(ready and self.layers in (2,4,6,8))
         self.layer_btn.setVisible(self.layers in (6,8))
         self.layer_btn.setEnabled(ready)
@@ -1238,8 +1238,8 @@ class Window(QWidget):
                                 (self.layers in (4,6,8) or not self.base['locked']))
         self.reroute.setToolTip(self.t('На копии снимаются только незакреплённые дорожки и переходные.',
                                        'Only unlocked tracks and vias are removed on the copy.'))
-        self.optimize.setVisible(self.layers in (2,4))
-        self.optimize.setEnabled(ready and self.layers in (2,4) and (self.route.isChecked() or copper))
+        self.optimize.setVisible(self.layers in (2,4,6,8))
+        self.optimize.setEnabled(ready and self.layers in (2,4,6,8) and (self.route.isChecked() or copper))
         two=self.layers==2
         self.detour.setVisible(two)
         self.budget.setVisible(two)
@@ -1257,7 +1257,7 @@ class Window(QWidget):
             self.optimize.setEnabled(False)
         self.optimize.setToolTip(self.t('После трассировки или отдельно для готовой платы. Сравнение в HTML.',
                                         'After routing or on an existing layout. Compare in HTML.'))
-        self.race_btn.setEnabled(self.route.isEnabled() and self.layers in (2,4))
+        self.race_btn.setEnabled(self.route.isEnabled() and self.layers in (2,4,6,8))
         self.results_btn.setVisible(bool(self.standings))
         self.race_btn.setText(self.t('Соревнование','Seed race')+
                               (' · '+str(len(self.race['seeds'].split(','))) if self.race else '…'))
@@ -2008,7 +2008,8 @@ class Window(QWidget):
                 self.canvas.mark=[why['xy']]
                 self.marker_timeout.start(1800)
                 self.canvas.update()
-                layer=['F.Cu','In2.Cu','B.Cu',self.t('переход','via')][why['layer']]
+                signals=self.job.get('signal_layers',['F.Cu','In2.Cu','B.Cu'])
+                layer=[*signals,self.t('переход','via')][why['layer']]
                 message+=f" · {move['ref']} {move['before']} → {move['after']} · {why['net']} {layer} {why['xy']}"
             self.log.appendPlainText(message)
         elif kind in ('snapshot','retry'):

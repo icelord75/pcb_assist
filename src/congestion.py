@@ -44,6 +44,10 @@ def forecast(board,layers,grid,size=None):
     painter.end()
     stride=image.bytesPerLine()
     data=image.constBits().asstring(image.sizeInBytes())
+    inner=['In2.Cu'] if layers==4 else []
+    if layers in (6,8):
+        inner=grid['signal_layers'][1:-1]
+    surfaces=['f','b',*inner]
     cells={}
     for j in range(ny):
         for i in range(nx):
@@ -55,7 +59,7 @@ def forecast(board,layers,grid,size=None):
                         inside|=1<<(r*samples+c)
             if inside:
                 cells[i,j]=dict(x=x0+i*step,y=y0+j*step,inside=inside,F=0,B=0,
-                                f=0,b=0,inner=0,nets=defaultdict(float),parts=set())
+                                **dict.fromkeys(surfaces,0),nets=defaultdict(float),parts=set())
 
     def span(a,b,origin,n):
         return range(max(0,math.floor((a-origin)/step)),min(n,math.floor((b-origin)/step)+1))
@@ -100,17 +104,17 @@ def forecast(board,layers,grid,size=None):
             c,s=abs(math.cos(t)),abs(math.sin(t))
             dx=(sx*c+sy*s+spacing)/2
             dy=(sy*c+sx*s+spacing)/2
-            paint((x-dx,y-dy,x+dx,y+dy),['f','b','inner'] if drill else [side.lower()],ref)
+            paint((x-dx,y-dy,x+dx,y+dy),surfaces if drill else [side.lower()],ref)
     for ref in grid.get('contact_refs',[]):
         for layer,x,y,u,v in board.get('contact_windows',{}).get(ref,[]):
             paint((x,y,u,v),['f' if layer=='F.Cu' else 'b'],ref)
     for i in board.get('via_locks',[]):
         _,x,y=board['vias'][i]
         r=(board['via_sizes'][i][0]+spacing)/2
-        paint((x-r,y-r,x+r,y+r),['f','b','inner'],None)
+        paint((x-r,y-r,x+r,y+r),surfaces,None)
     for i in board.get('area_locks',[]):
         _,layer,x,y,u,v,width=board['traces'][i]
-        side={'F.Cu':'f','B.Cu':'b','In2.Cu':'inner'}.get(layer)
+        side=layer if layer in inner else {'F.Cu':'f','B.Cu':'b'}.get(layer)
         if side:
             r=(width+spacing)/2
             steps=max(1,math.ceil(math.hypot(u-x,v-y)/max(r,1/scale)))
@@ -124,7 +128,7 @@ def forecast(board,layers,grid,size=None):
             y,v=sorted((a[1],b[1]))
             # Distribute required length across the bounding rectangle (RUDY-style).
             bins=[cells[i,j] for j in span(y,v,y0,ny) for i in span(x,u,x0,nx) if (i,j) in cells]
-            weight=.30 if layers==4 and net in grid.get('power',[]) else pitch
+            weight=.30 if layers>=4 and net in grid.get('power',[]) else pitch
             area=(u-x+v-y)*weight/max(1,sum(p["inside"].bit_count() for p in bins))
             for cell in bins:
                 cell['nets'][net]+=area*cell['inside'].bit_count()
@@ -132,9 +136,7 @@ def forecast(board,layers,grid,size=None):
         count=cell.pop('inside').bit_count()
         for side in 'FB':
             cell[side]=round(cell[side].bit_count()/count,4)
-        surfaces=('f','b','inner') if layers==4 else ('f','b')
         free=sum(count-cell.pop(k).bit_count() for k in surfaces)
-        cell.pop('inner',None)
         cell['load']=round(sum(cell['nets'].values())*scale**2/max(1,free),4)
         cell['nets']=sorted(cell['nets'],key=cell['nets'].get,reverse=True)[:8]
         cell['parts']=sorted(cell['parts'])

@@ -39,7 +39,7 @@ def misplaced(parts,rules):
 
 
 def tasks(layers,total,locked,placement):
-    if layers not in (2,4) or (layers==2 and locked):
+    if layers not in (2,4,6,8) or (layers==2 and locked):
         return []
     if total>locked:
         return ['reroute']

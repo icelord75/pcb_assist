@@ -119,7 +119,7 @@ def via_limit(rules,count,reroute):
 
 
 def seed_order(first,layers):
-    pool=(42,7,62) if layers==4 else (7,42,61)
+    pool=(42,7,62) if layers in (4,6,8) else (7,42,61)
     return list(dict.fromkeys((first,*pool)))[:3]
 
 
@@ -332,6 +332,8 @@ def execute(root):
         event('done',folder=str(report.relative_to(root)),pcb=str(final.relative_to(root)))
         return
     if 'area' in spec:
+        if layers in (6,8):
+            raise ValueError('Local rerouting requires Grid 2/4')
         import area
         if (spec.get('edits') or spec.get('race') or scan['status']!='ok' or not spec['route']
                 or any(spec.get(key) for key in ('reroute','place','optimize','detour','adaptive','repair'))):
@@ -350,8 +352,14 @@ def execute(root):
             from freeze import verify
             verify(b,read(spec['critical']))
     adaptive=spec.get('adaptive',False)
-    if adaptive and (not spec['place'] or layers not in (2,4) or cfg.get('no_vias')):
-        raise ValueError('Adaptive placement requires Grid 2/4 placement without no_vias')
+    if layers in (6,8) and (spec['route'] or spec['place'] or optimize):
+        import multilayer
+        multilayer.check_vias(b)
+        if 'signal_layers' in spec:
+            rules['signal_layers']=spec['signal_layers']
+        multilayer.layer_map(b,rules)
+    if adaptive and (not spec['place'] or layers not in (2,4,6,8) or cfg.get('no_vias')):
+        raise ValueError('Adaptive placement requires Grid 2/4/6/8 placement without no_vias')
     if spec['place'] and spec['route'] and cfg.get('no_vias'):
         raise ValueError('Grid does not support no_vias keepouts')
     if spec['place']:
@@ -379,9 +387,11 @@ def execute(root):
         if spec['escape']:
             if 'escape' not in cfg or spec.get('settings',{}).get('link'):
                 cfg['escape']=escape_rules(rules,layers)
+            if layers in (6,8):
+                cfg['escape']['signal_layers']=rules['signal_layers']
         else:
             cfg.pop('escape',None)
-    if layers==4 and (spec['route'] or optimize or adaptive):
+    if layers in (4,6,8) and (spec['route'] or optimize or adaptive):
         count=sum(t.GetClass()=='PCB_VIA' for t in b.GetTracks())
         limit=via_limit(rules,count,spec.get('reroute',False))
         if limit is not None:
@@ -399,16 +409,6 @@ def execute(root):
     profile=root/'profile.json'
     save(profile,cfg)
     grid=root/('grid2.json' if layers==2 else 'grid.json')
-    if layers in (6,8) and spec['route']:
-        import multilayer
-        multilayer.check_vias(b)
-        if optimize or adaptive or any(spec.get(key) for key in ('place','race','area','auto_grid','escape')):
-            raise ValueError('Grid 6/8 requires fixed placement and a single routing run')
-        if 'signal_layers' in rules:
-            multilayer.layer_map(b,rules)
-        if 'signal_layers' in spec:
-            rules['signal_layers']=spec['signal_layers']
-        multilayer.layer_map(b,rules)
     if (spec['route'] or adaptive) and layers in (4,6,8):
         from freeze import capture,verify
         from grid import export
@@ -497,7 +497,7 @@ def execute(root):
                 cfg['place'][ref]['side']=choice['selected']
             profile=root/'placed-profile.json'
             save(profile,cfg)
-        if adaptive and layers==4:
+        if adaptive and layers in (4,6,8):
             placed=load(pcb)
             verify(placed,frozen)
             verify_locks(placed,locks)
@@ -600,7 +600,7 @@ def execute(root):
                     trial.update(retry,history=previous)
                     dest=root/f'placement-{iteration+2}'
                     result=place_copy(dest)
-                    if layers==4:
+                    if layers in (4,6,8):
                         placed=load(dest/base.name)
                         verify(placed,frozen)
                         verify_locks(placed,locks)
@@ -622,23 +622,25 @@ def execute(root):
                 raise failure
             return
     if optimize and spec['route'] and (data['issues'] or data['drc']['opens'] or
-            (layers==4 and (data['drc']['errors'] or data['drc']['parity']))):
+            (layers in (4,6,8) and (data['drc']['errors'] or data['drc']['parity']))):
         if edits:
             verify_manual(load(pcb),cfg,edits)
         event('done',folder=str(report.relative_to(root)),pcb=str(pcb.relative_to(root)))
         return
     if optimize:
-        if layers not in (2,4):
-            raise ValueError('Optimization requires two or four layers')
+        if layers not in (2,4,6,8):
+            raise ValueError('Optimization requires 2/4/6/8 layers')
         from freeze import capture
         protected=root/'protected.json'
-        save(protected,frozen if spec['route'] and layers==4 else
+        save(protected,frozen if spec['route'] and layers in (4,6,8) else
              (read(spec['critical']) if spec['critical'] else capture(b,[])))
         out=root/'optimized'
         report=out/'report'
         args=[pcb,out,'--profile',profile,'--frozen',protected]
         if layers==2:
             args+=['--grid2',root/'route'/'grid2.json' if spec['route'] else grid]
+        if layers in (6,8):
+            args+=['--grid',grid]
         if power_mode:
             args+=['--width-only']
             event('optimize',stages=['baseline','width','necks','final'])

@@ -17,19 +17,24 @@ PROJECT = HERE.parents[1]
 sys.path.insert(0,str(PROJECT/"src"))
 import run_workspace
 SEEDS = {'micro':7, 'pro':42, 'icesio':7, '16Ch':42, 'trellis_core':42, 'thatmicpre':7}
+EXTRA = dict(openfc=42,zest=42,marble=42)
+ALL={**SEEDS,**EXTRA}
 KEYS = ('opens','errors','warnings','parity','vias','mm','bends','short')
 
 
 def verify(source, names):
     pinned = {}
-    for line in (HERE/'inputs.sha256').read_text().splitlines():
+    sources=[HERE/'inputs.sha256']
+    if set(names)&EXTRA.keys():
+        sources.append(HERE/'multilayer.sha256')
+    for line in (line for file in sources for line in file.read_text().splitlines()):
         digest, filename = line.split('  ',1)
         path = Path(filename)
         if path.parts[0] in names:
             pinned[path] = digest
     for name in names:
         found = {p.relative_to(source) for p in (source/name).rglob('*')
-                 if p.suffix in {'.kicad_pcb','.kicad_sch','.kicad_dru','.kicad_pro','.sch','.pro'}
+                 if (name in EXTRA and p.suffix in {'.lib','.kicad_sym'}) or p.suffix in {'.kicad_pcb','.kicad_sch','.kicad_dru','.kicad_pro','.sch','.pro'}
                  or p.name in {'critical.json','grid.json','profile.json','grid2.json'}}
         expected = {p for p in pinned if p.parts[0]==name}
         if not expected or expected != found:
@@ -67,7 +72,7 @@ def case(source, root, name, quick, margin):
         print(name, 'start', flush=True)
         start = time.monotonic()
         with (folder/'route.log').open('x') as log:
-            route = subprocess.run([sys.executable,'-B',HERE/'route_case.py',folder,str(SEEDS[name])],
+            route = subprocess.run([sys.executable,'-B',HERE/'route_case.py',folder,str(ALL[name])],
                                    stdout=log,stderr=subprocess.STDOUT,env=env)
         elapsed = round(time.monotonic()-start,2)
         with (folder/'audit.log').open('x') as log:
@@ -163,7 +168,8 @@ def report(root, rows, metadata, previous):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fixtures',type=Path,default=PROJECT/'tests/fixtures/boards')
-    parser.add_argument('--boards',nargs='+',choices=SEEDS,default=list(SEEDS))
+    parser.add_argument('--boards',nargs='+',choices=ALL,default=None)
+    parser.add_argument('--nine',action='store_true',help='Include OpenFC, Zest and Marble Mini')
     parser.add_argument('--jobs',type=int,choices=range(1,7),default=2)
     parser.add_argument('--margin',action='store_true',help='Trellis 0.16 mm gap, Sensor Hub 0.55 mm vias')
     parser.add_argument('--quick',action='store_true',help='Limit only Micro 8088 to three passes')
@@ -171,7 +177,8 @@ def main():
     parser.add_argument('--check',action='store_true',help='Only verify fixtures')
     args = parser.parse_args()
     source = args.fixtures.resolve()
-    names = list(dict.fromkeys(args.boards))
+    seeds=ALL if args.nine or set(args.boards or [])&EXTRA.keys() else SEEDS
+    names = list(dict.fromkeys(args.boards or seeds))
     verify(source,names)
     if args.check:
         print('Verified:',*names)
@@ -181,8 +188,10 @@ def main():
         mode += '+margin'
     git = subprocess.run(['git','rev-parse','--short','HEAD'],cwd=PROJECT,capture_output=True,text=True)
     meta = dict(mode=mode,kicad=subprocess.check_output(['kicad-cli','version'],text=True).strip(),
-                revision=git.stdout.strip() or 'local', seeds=SEEDS,jobs=args.jobs,
+                revision=git.stdout.strip() or 'local', seeds=seeds,jobs=args.jobs,
                 inputs=hashlib.sha256((HERE/'inputs.sha256').read_bytes()).hexdigest())
+    if seeds is ALL:
+        meta['inputs']=hashlib.sha256((HERE/'inputs.sha256').read_bytes()+(HERE/'multilayer.sha256').read_bytes()).hexdigest()
     sources = sorted(p for base in ('src','native','tests/regression')
                      for p in (PROJECT/base).rglob('*') if p.suffix in ('.py','.cpp','.h'))
     meta['source_sha256'] = hashlib.sha256(b''.join(
