@@ -60,8 +60,10 @@ jobs:
           $setup = Start-Process build\PCB-Assist-Setup-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
           if ($setup.ExitCode) { throw "Install failed" }
           $dir = "$env:LOCALAPPDATA\Programs\PCB Assist"
-          $plugin = "$env:APPDATA\kicad\10.0\scripting\plugins\pcb_assist_action.py"
+          $plugin = "$([Environment]::GetFolderPath("MyDocuments"))\KiCad\10.0\scripting\plugins\pcb_assist_action.py"
           if (!(Test-Path $plugin)) { throw 'Missing plugin' }
+          & "$env:ProgramFiles\KiCad\10.0\bin\python.exe" -B windows/plugin_check.py $plugin
+          if ($LASTEXITCODE) { throw "Plugin check" }
           Check-Desktop $dir
           $un = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
           if ($un.ExitCode -or (Test-Path $plugin)) { throw "Uninstall failed" }

@@ -14,6 +14,7 @@ import traceback
 
 def check():
     os.environ['QT_QPA_PLATFORM']='offscreen'
+    print(sys.version,sys.path)
     from gui import Window,QApplication
     import desktop_runtime as rt
     import seed_race
@@ -21,6 +22,7 @@ def check():
     root=Path(__file__).resolve().parents[1]
     app=QApplication([])
     assert seed_race.available()>0
+    from scipy.sparse.linalg import spsolve
     lib=ctypes.CDLL(str(rt.renderer(root)))
     assert lib.draw and lib.intersects
     print('Loaded GUI, renderer and collision library')
@@ -59,6 +61,8 @@ def check():
             assert not any(w.active['drc'][key] for key in ('errors','opens','parity'))
             assert raw==board.read_bytes()
             w.close()
+        subprocess.run([sys.executable,"-I","-B","-X","utf8",root/"src/solder_export.py",root/"soldering",board,folder,"","1"],check=True)
+        assert (folder/"solder-catalog/solder.html").exists()
         scene=folder/'3d'
         scene.mkdir()
         subprocess.run([sys.executable,'-B',root/'src/board3d.py',board,scene],check=True)

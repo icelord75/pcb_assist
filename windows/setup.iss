@@ -21,14 +21,14 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "plugin"; Description: "KiCad 10 - PCB Editor plugin"
 [Files]
 Source: "..\build\portable\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-Source: "..\tools\pcb_assist_action.py"; DestDir: "{userappdata}\kicad\10.0\scripting\plugins"; Tasks: plugin; Flags: ignoreversion; BeforeInstall: BackupPlugin
+Source: "..\tools\pcb_assist_action.py"; DestDir: "{userdocs}\KiCad\10.0\scripting\plugins"; Tasks: plugin; Flags: ignoreversion; BeforeInstall: BackupPlugin
 [Icons]
 Name: "{userprograms}\PCB Assist"; Filename: "{app}\PCB Assist.exe"
 [Code]
 procedure BackupPlugin;
 var FileName: string;
 begin
-  FileName := ExpandConstant('{userappdata}\kicad\10.0\scripting\plugins\pcb_assist_action.py');
+  FileName := ExpandConstant('{userdocs}\KiCad\10.0\scripting\plugins\pcb_assist_action.py');
   if FileExists(FileName) then
     if not FileCopy(FileName,FileName+'.bak-'+GetDateTimeString('yyyymmdd','-','-')+'-pcb-assist-'+GetDateTimeString('hhnnss','-','-'),True) then
       RaiseException('Cannot back up KiCad plugin');

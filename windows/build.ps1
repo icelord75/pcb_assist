@@ -25,7 +25,7 @@ foreach ($target in 'grid','grid2','microstrip','view3d','launcher') {
   g++ -std=c++17 -O3 -static -s $src build\utf8.o @extra -o $dest
   if ($LASTEXITCODE) {throw $target}
 }
-& $python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile --target "$dist\packages" numpy==2.2.6 PyQt6==6.10.0 PyQt6-Qt6==6.10.1 PyQt6-sip==13.10.2
+& $python -m pip install --disable-pip-version-check --only-binary=:all: --no-compile --target "$dist\src" scipy==1.15.3 numpy==2.2.6 PyQt6==6.10.0 PyQt6-Qt6==6.10.1 PyQt6-sip==13.10.2
 if ($LASTEXITCODE) {throw 'Python packages'}
 7z a -tzip build\PCB-Assist-Portable-x64.zip "$dist\*" -mx=3 -bso0
 if ($LASTEXITCODE) {throw 'ZIP'}

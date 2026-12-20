@@ -25,7 +25,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR args,int) {
         return 2;
     }
     SetEnvironmentVariableW(L"PYTHONHOME",nullptr);
-    SetEnvironmentVariableW(L"PYTHONPATH",(root/L"packages").c_str());
+    SetEnvironmentVariableW(L"PYTHONPATH",nullptr);
     SetEnvironmentVariableW(L"PYTHONNOUSERSITE",L"1");
     SetEnvironmentVariableW(L"PYTHONUTF8",L"1");
     SetEnvironmentVariableW(L"QT_PLUGIN_PATH",nullptr);
