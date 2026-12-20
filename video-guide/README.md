@@ -610,3 +610,28 @@ We selected the original six fixtures from the [20 December 2026 full run](../do
 **01:36–02:00.** На шести платах нет обрывов, на пяти нет ошибок DRC. Для трёх из этих пяти подтверждено совпадение со схемой. Прочерк для Micro 8088 означает, что сверка со старым форматом схемы недоступна. Предупреждения и ограничения производства требуют отдельного разбора.
 
 **01:36–02:00.** Six boards have no opens. Five have zero DRC errors. Three of those five also match the schematic. The dash for Micro 8088 means the legacy schematic could not be checked. Review warnings and manufacturing limits separately.
+
+## 18 · GitHub, документация и планы / GitHub, documentation and roadmap
+
+[Монтажный лист / Cue sheet](github.tsv) · [Оглавление / Chapters](chapters.tsv) · 39:00–41:00 · 02:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+У каждого эпизода справа есть QR-код. Он ведёт к публичной странице, без автоматической загрузки или публикации. Адреса и имена файлов проверены по состоянию репозитория на `2eb620d`. В кадре показан выпуск v0.1.0. В более новых выпусках названия файлов могут отличаться.
+
+Each scene has a QR code on the right. It opens a public page without starting a download or posting anything. The walkthrough uses the repository at `2eb620d` and release v0.1.0. Asset names may differ in subsequent releases.
+
+| В главе / Local | В выпуске / Full | Раздел / Page | Что сделать / What to try |
+|---|---|---|---|
+| 00:00 | 39:00 | [PCB Assist](https://github.com/icelord75/pcb_assist) | Сохраните адрес проекта. / Bookmark the project. |
+| 00:12 | 39:12 | [README](../README.md) · [Русский](../README.ru.md) | Найдите руководство и тесты. / Find the guide and test results. |
+| 00:24 | 39:24 | [Releases](https://github.com/icelord75/pcb_assist/releases) | Откройте Assets. В примере есть установщик и ZIP для Windows x64, архив Linux и SHA256SUMS.txt. / Expand Assets to see the Windows x64 installer, portable ZIP, Linux archive and checksums. |
+| 00:36 | 39:36 | [GUI](../docs/GUI.md) | Нажмите Ctrl+F и найдите «Мастер» или Wizard. / Press Ctrl+F and search for Wizard. |
+| 00:48 | 39:48 | [examples/contours](../examples/contours) | Скопируйте папку целиком и откройте divider.kicad_pcb. / Copy the whole folder and open divider.kicad_pcb. |
+| 01:00 | 40:00 | [Regression](../docs/REGRESSION.md) | Сверьте исходники, версию и seed. / Match inputs, version and seed. |
+| 01:12 | 40:12 | [Issues](https://github.com/icelord75/pcb_assist/issues) | Поищите похожие обращения. Укажите версии, шаги, ожидаемый и фактический результат. / Check existing issues. Include versions, steps, expected and actual results. |
+| 01:24 | 40:24 | [Отчёт о сбое / Crash report](../docs/GUI.md#отчёт-о-сбое--crash-report) | Проверьте сводку до открытия формы. При её открытии GitHub получит заголовок и текст. / Review the summary before opening the form. Opening it sends the title and body to GitHub. |
+| 01:36 | 40:36 | [Приложение / App](../ROADMAP.md) · [Видео / Video](ROADMAP.md) | ✓ означает проверенный сценарий. Переход из приложения к опубликованной главе запланирован в №81. / A check mark indicates a tested workflow. Direct links to published chapters are planned under #81. |
+| 01:48 | 40:48 | [GitHub](https://github.com/icelord75/pcb_assist) | Попробуйте на копии своей платы. / Try it on a copy of your board. |
+
+В кадре диагностики использованы учебные данные. При записи форму обращения не открывали. Перед отправкой проверьте вложения и снимки экрана. Журнал и плата автоматически не прикладываются.
+
+The diagnostics scene uses sample data. No issue form was opened during recording. Review attachments and screenshots before posting. Logs and board files are not attached automatically.

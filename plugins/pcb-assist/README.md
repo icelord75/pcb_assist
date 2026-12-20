@@ -4,15 +4,9 @@ PCB Assist inspects saved KiCad boards, runs design-rule and manufacturing check
 
 ## Setup
 
-Install KiCad 10 on Linux with the `pcbnew` Python module and `kicad-cli`. For Grid 2, install `g++` with C++17 support. Install the [PCB Assist MCP package](https://pypi.org/project/pcb-assist-mcp/0.1.0/) and make its executable available on the client's `PATH`. For example, run:
+Install KiCad 10 on Linux with the `pcbnew` Python module and `kicad-cli`. Grid 2 also needs `g++` with C++17 support. Install Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/). Restart Claude Code so it can find uv on its `PATH`. If KiCad uses a different Python interpreter, set `PCB_ASSIST_KICAD_PYTHON` to its absolute path.
 
-```bash
-uv tool install pcb-assist-mcp==0.1.0
-```
-
-Restart the client after installing the command. If KiCad uses a different Python interpreter, set `PCB_ASSIST_KICAD_PYTHON` to its absolute path.
-
-In Claude Code, plugin version 0.1.1 starts the installed executable through the bundled `scripts/launch-mcp.sh` entry point.
+Claude Code starts the bundled `server.py` with uv. On the first launch, uv can fetch the [PCB Assist MCP package](https://pypi.org/project/pcb-assist-mcp/0.1.0/) and its dependencies from PyPI using the included lockfile. uv needs a Python interpreter already installed.
 
 In a Claude Code session, install the plugin from the PCB Assist marketplace.
 
