@@ -567,7 +567,7 @@ def process(root, path, single):
         f.write(f"SOLDER_BOARD({dump(data)});\n")
     add_to_list(root, folder, stem, data["title"])
     fit = [p for p in data["parts"] if not p["dnp"] and not p.get("wire")]
-    print(f"{data['title']}: паять {len(fit)}, не паять {sum(p["dnp"] for p in data["parts"])}, номиналов "
+    print(f"{data['title']}: паять {len(fit)}, не паять {sum(p['dnp'] for p in data['parts'])}, номиналов "
           f"{len({group_key(p) for p in fit})}" + ("" if settings else ", без настроек") + f"\n  {base}.solder.js")
     doubt = [p["ref"] for p in fit if p["polar"]["type"] == "check"]
     if doubt:

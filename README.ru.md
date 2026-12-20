@@ -6,17 +6,22 @@
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)
 ![KiCad 10](https://img.shields.io/badge/KiCad-10-314CB0)
 ![Linux](https://img.shields.io/badge/Platform-Linux-555555)
+![Windows](https://img.shields.io/badge/Platform-Windows_x64-0078D4)
 ![RU / EN](https://img.shields.io/badge/Language-RU%20%2F%20EN-6758A5)
 
 [English](README.md) · **Русский** · [Интерфейс](docs/GUI.md) · [Первый проект](docs/GETTING_STARTED.md) · [Справочник](docs/REFERENCE.md) · [План развития](ROADMAP.md) · [Регрессия на шести платах](docs/REGRESSION.md#русский)
 
-PCB Assist помогает расставлять компоненты и разводить платы в **KiCad 10 под Linux**. Откройте плату, выберите этапы работы и сравните результат с исходником. Для каждого запуска программа создаёт отдельную папку с копией проекта, результатами DRC и автономным HTML-отчётом.
+PCB Assist помогает расставлять компоненты и разводить платы в **KiCad 10 под Linux и Windows x64**. Откройте плату, выберите этапы работы и сравните результат с исходником. Для каждого запуска программа создаёт отдельную папку с копией проекта, результатами DRC и автономным HTML-отчётом.
 
 ![Pro v0.6 в PCB Assist. Размещение деталей, сравнение меди и проверенная разводка](docs/screenshots/pro-tour.gif)
 
 *Демонстрация на фрагменте Pro v0.6. Детали появляются на своих местах, затем шторка открывает готовую разводку поверх закреплённой меди. Это последовательность состояний платы. [Открыть статичный снимок](docs/screenshots/pro-ru.png).*
 
 ## Быстрый старт
+
+**Windows 10/11 x64** · [Переносимый ZIP, установка с плагином KiCad и диагностика](docs/WINDOWS.md)
+
+### Linux
 
 Нужен Python, в котором доступен модуль KiCad `pcbnew`. Для окна требуется PyQt6 с поддержкой `QProcess.UnixProcessFlag.CreateNewSession`. Проверено на PyQt6 6.10. Встроенные трассировщики используют g++ с C++17. Java нужна только при подключении Freerouting.
 

@@ -95,6 +95,8 @@ def check():
             wait()
             assert w.result and w.result.exists()
             print('Grid',count,w.active['drc'])
+            audit=json.loads((w.report/'drc.json').read_text())
+            print('Warnings',sorted({v['type'] for v in audit['violations'] if v['severity']=='warning'}))
             assert not any(w.active['drc'][key] for key in ('errors','opens','parity'))
             assert raw==board.read_bytes()
             if count==2:
