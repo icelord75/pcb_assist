@@ -1,0 +1,10 @@
+{
+  "name": "pcb-assist",
+  "displayName": "PCB Assist",
+  "version": "0.1.0",
+  "description": "Inspect KiCad boards, check DFM and route two-layer copies.",
+  "author": { "name": "icelord75" },
+  "homepage": "https://github.com/icelord75/pcb_assist",
+  "repository": "https://github.com/icelord75/pcb_assist",
+  "license": "GPL-3.0-only"
+}

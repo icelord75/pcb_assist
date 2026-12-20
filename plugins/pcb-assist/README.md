@@ -1,0 +1,21 @@
+# PCB Assist
+
+PCB Assist inspects saved KiCad boards, runs design-rule and manufacturing checks, and routes copies of two-layer projects with Grid 2. It returns counts and diagnostics to the client and writes full JSON and HTML reports locally. Routing returns the path to a new board, with before and after design-rule counts.
+
+## Setup
+
+Install KiCad 10 on Linux with the `pcbnew` Python module and `kicad-cli`. For Grid 2, install `g++` with C++17 support. Install the [PCB Assist MCP package](https://pypi.org/project/pcb-assist-mcp/0.1.0/) and make its executable available on the client's `PATH`. For example, run:
+
+```bash
+uv tool install pcb-assist-mcp==0.1.0
+```
+
+Restart the client after installing the command. If KiCad uses a different Python interpreter, set `PCB_ASSIST_KICAD_PYTHON` to its absolute path.
+
+## Use
+
+Give the PCB Assist skill the absolute path of a saved `.kicad_pcb` file and ask it to inspect the board, run DFM with a named fabrication profile, or route a two-layer copy. For example, ask it to inspect the [sample voltage divider](https://github.com/icelord75/pcb_assist/tree/main/examples/divider), check it with the `rezonit-2-18-adv` profile, and route a copy with seed 7.
+
+## Data handling
+
+The local MCP server reads the specified KiCad board and associated project files. It runs KiCad and Grid 2 locally, writes reports and board copies to `~/.local/state/pcb-assist/runs` by default, and returns summaries and output paths to the client. The MCP server makes no network requests. Local copies and reports remain on disk until you remove them.
