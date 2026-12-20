@@ -8,14 +8,14 @@
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
 ![Python 3](https://img.shields.io/badge/Python-3-3776AB)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)
-**[YouTube video guide](https://www.youtube.com/playlist?list=PLPI3tn-B4AdE)** · 18 chapters, 41 minutes · [Русский](https://youtu.be/7cOzL9xGvRI) · [English](https://youtu.be/qaHU3awlMLg) · [Deutsch](https://youtu.be/5PxOMhJqsL0) · [简体中文](https://youtu.be/lwwNzAFbDik)
-
 ![KiCad 10](https://img.shields.io/badge/KiCad-10-314CB0)
 ![Linux](https://img.shields.io/badge/Platform-Linux-555555)
 ![Windows x64](https://img.shields.io/badge/Platform-Windows_x64-0078D4)
 ![RU / EN / DE / ZH](https://img.shields.io/badge/Language-RU%20%2F%20EN%20%2F%20DE%20%2F%20ZH-6758A5)
 
 **English** · [Русский](README.ru.md) · [Desktop guide](docs/GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md) · [Roadmap](ROADMAP.md) · [Nine-board results](docs/REGRESSION.md#девять-плат--nine-boards)
+
+**[YouTube video guide](https://www.youtube.com/playlist?list=PLPI3tn-B4AdE)** · 18 chapters, 41 minutes · [Русский](https://youtu.be/7cOzL9xGvRI) · [English](https://youtu.be/qaHU3awlMLg) · [Deutsch](https://youtu.be/5PxOMhJqsL0) · [简体中文](https://youtu.be/lwwNzAFbDik)
 
 **PCB Assist** helps you place components and route **2, 4, 6 and 8-layer boards** in KiCad 10 on **Linux and Windows x64**. Open a saved board in the desktop app or launch it from KiCad. Each run works on a copy and produces an offline HTML report.
 
