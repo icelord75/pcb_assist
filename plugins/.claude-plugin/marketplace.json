@@ -1,6 +1,6 @@
 {
   "name": "pcb-assist-tools",
-  "description": "KiCad analysis, manufacturing checks and routing tools for Codex and Claude Code.",
+  "description": "KiCad analysis, manufacturing checks and routing tools for Claude Code.",
   "owner": { "name": "icelord75" },
   "plugins": [
     {

@@ -2,8 +2,14 @@
   "mcpServers": {
     "pcb-assist": {
       "type": "stdio",
-      "command": "sh",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/launch-mcp.sh"]
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory", "${CLAUDE_PLUGIN_ROOT}",
+        "--project", "${CLAUDE_PLUGIN_ROOT}",
+        "--frozen", "--isolated", "--no-dev", "--no-build", "--no-config", "--no-python-downloads",
+        "${CLAUDE_PLUGIN_ROOT}/server.py"
+      ]
     }
   }
 }

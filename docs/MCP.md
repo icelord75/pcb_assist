@@ -44,14 +44,17 @@ tool_timeout_sec = 7300
 
 ## Плагины Codex и Claude Code
 
-Оба плагина используют общий сервер и добавляют навык PCB Assist. Установите сервер командой `uv tool install pcb-assist-mcp==0.1.0` и убедитесь, что `pcb-assist-mcp` доступна в `PATH` клиента. В Claude Code плагин версии 0.1.1 запускает сервер через входящий в пакет скрипт. Если вы уже подключили MCP напрямую, выберите один способ подключения, чтобы инструменты не дублировались.
+Оба плагина используют сервер PCB Assist MCP 0.1.0 и добавляют навык PCB Assist. Если вы уже подключили MCP напрямую, выберите один способ подключения, чтобы инструменты не дублировались.
 
-Добавьте каталог PCB Assist из GitHub и установите плагин для нужного клиента.
+Для Codex установите сервер и проверьте, что `pcb-assist-mcp` доступна в `PATH` клиента.
 
 ```bash
+uv tool install pcb-assist-mcp==0.1.0
 codex plugin marketplace add icelord75/pcb_assist
 codex plugin add pcb-assist@pcb-assist-tools
 ```
+
+Для Claude Code нужен [uv](https://docs.astral.sh/uv/getting-started/installation/) в `PATH` клиента. Плагин запускает свой `server.py` в изолированном окружении. При первом запуске uv может загрузить сервер и зависимости с PyPI по версиям и контрольным суммам из `uv.lock`.
 
 ```bash
 claude plugin marketplace add https://github.com/icelord75/pcb_assist.git

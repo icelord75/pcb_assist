@@ -26,7 +26,7 @@ PCB_ASSIST_TEST_EXECUTABLE="$PWD/build/mcp-smoke/bin/pcb-assist-mcp" \
 
 При нестандартной установке задайте путь к Python KiCad в `PCB_ASSIST_KICAD_PYTHON`. Пример подключения и демоплата описаны в [инструкции MCP](MCP.md).
 
-Архив плагинов содержит каталог `plugins/` целиком, включая скрытые каталоги с манифестами. После распаковки укажите путь к этому каталогу при добавлении marketplace. Для отката удалите плагин командой клиента и пакет из окружения, в которое его установили.
+Плагин для Claude Code находится в `plugins/pcb-assist`, плагин для Codex — в `plugins/pcb-assist-codex`. При обновлении версии сервера в Claude-плагине обновите зависимость в его `pyproject.toml` и выполните `uv lock --project plugins/pcb-assist`. При сборке архива из репозитория сохраните `plugins/` и корневые манифесты каталогов `.claude-plugin/marketplace.json` и `.agents/plugins/marketplace.json`.
 
 ## Опубликовать
 

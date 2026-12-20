@@ -1,0 +1,20 @@
+{
+  "name": "pcb-assist-tools",
+  "interface": {
+    "displayName": "PCB Assist Tools"
+  },
+  "plugins": [
+    {
+      "name": "pcb-assist",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pcb-assist-codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
