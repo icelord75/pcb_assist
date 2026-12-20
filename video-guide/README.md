@@ -556,3 +556,28 @@ Copy the [board](boards/fabrication/divider.kicad_pcb), [project](../examples/di
 В четырёх прогонах на KiCad 10 проверены обе ZIP-сборки. Ошибок DRC, обрывов и расхождений со схемой нет. Центры трёх отверстий совпадают с центрами площадок на обеих сторонах. Профиль проверяет только часть требований. Номинальные диаметры в файле сверловки нужно согласовать с изготовителем. Отправка файлов остаётся за пользователем.
 
 Four KiCad 10 runs verified both archives. DRC errors, opens and schematic mismatches were all zero. All three drill centers match the copper pads on both sides. The profile covers only part of the manufacturing requirements. Confirm nominal drill sizes with the fabricator. Sending files is a separate manual step.
+
+## 16 · Помощник по пайке / Soldering assistant
+
+[Монтажный лист / Cue sheet](soldering.tsv) · [Учебная плата / Practice board](boards/fabrication/divider.kicad_pcb) · [Помощник / Assistant](../soldering/README.md) · 02:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+Продолжайте с сохранённой копией делителя из главы 15. В кадре показан автоматический порядок без файла инструкции. Все четыре позиции учебные. Отмечайте деталь только после пайки и осмотра соединений.
+
+Continue with the saved divider from chapter 15. The walkthrough uses automatic grouping without an instruction file. All four placements are for practice. Mark each part only after soldering and inspecting its joints.
+
+| Время / Time | Действие | Action |
+|---|---|---|
+| 00:00 | Найдите на плате R1, R2, C1 и J1. | Locate R1, R2, C1 and J1 on the board. |
+| 00:12 | Откройте «Помощник по пайке». Выберите встроенный помощник. Оставьте инструкцию пустой. | Open Soldering assistant. Use the bundled assistant and leave the instructions field empty. |
+| 00:24 | Нажмите «Экспортировать» и «Открыть в браузере». Для другого устройства скопируйте `divider.solder.html`. | Click Export, then Open in browser. Copy `divider.solder.html` to another device for offline use. |
+| 00:36 | Сверьте R1 с карточкой под платой. Нужен неполярный резистор 10 кОм в корпусе 0603. | Check R1 against the card below the board. It calls for a nonpolarized 10 kΩ resistor in a 0603 package. |
+| 00:48 | Нажмите → и ←. Прогресс остаётся 0/4. Колесо меняет масштаб. | Press → and ←. Progress stays at 0/4. Use the mouse wheel to zoom. |
+| 01:00 | Пробел отмечает R1 и переводит к такому же R2. | Space marks R1 and advances to the matching R2. |
+| 01:12 | Вернитесь к R1 и нажмите «Снять отметку». Отметьте R1 заново и завершите R2. | Return to R1 and undo the mark. Mark R1 again, then complete R2. |
+| 01:24 | Обновите страницу. При сохранённом прогрессе появится C1 и счётчик 2/4. Сверьте 100 нФ по этикетке ленты. | Reload the page. With saved progress, C1 appears at 2/4. Check the strip label for 100 nF. |
+| 01:36 | Сверьте подсвеченный вывод 1 разъёма J1 со схемой. Разъём ставится сверху, выводы паяются снизу. | Check the highlighted pin 1 of J1 against the schematic. Fit from the top and solder on the back. |
+| 01:48 | При 4/4 осмотрите соединения. Счётчик отражает только ваши отметки. | At 4/4 inspect the joints. The counter reflects only your own marks. |
+
+Прогресс зависит от локального хранилища браузера. Для продолжения используйте тот же файл по тому же пути в том же профиле. При копировании HTML отметки на другое устройство не переносятся. В съёмочной копии для одиночных деталей применён перевод из встроенного словаря. В исходном шаблоне у C1 и J1 может оставаться русская подпись «одна такая».
+
+Progress depends on browser storage. Reopen the same file at the same path in the same browser profile. Copying the HTML to another device does not transfer check marks. The recording copy uses the bundled dictionary for the single-part label. The original template may still show the Russian label “одна такая” for C1 and J1.
