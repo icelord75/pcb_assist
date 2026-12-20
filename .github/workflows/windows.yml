@@ -1,0 +1,40 @@
+name: Windows x64
+on:
+  push:
+    branches: [codex/windows-63]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/kicad-installer
+          key: kicad10-win-10.0.9
+      - name: KiCad 10 x64
+        shell: pwsh
+        run: |
+          $installer = "$HOME/kicad-installer/kicad.exe"
+          if (!(Test-Path $installer)) {
+            New-Item -ItemType Directory -Force "$HOME/kicad-installer"
+            curl.exe --fail -L --retry 3 -o $installer https://github.com/KiCad/kicad-source-mirror/releases/download/10.0.9/kicad-10.0.9-x86_64.exe
+          }
+          if ((Get-FileHash $installer).Hash -ne '57fbbddd41a2a5b9d12d7c650bb159033d508396088582be2e79ac9c1286130a') { throw 'KiCad checksum' }
+          $p = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode) { throw "KiCad setup $($p.ExitCode)" }
+          $bin = 'C:\Program Files\KiCad\10.0\bin'
+          $bin >> $env:GITHUB_PATH
+          & "$bin\kicad-cli.exe" version
+          & "$bin\python.exe" -c "import sys,pcbnew;print(sys.version,sys.path,pcbnew.GetBuildVersion(),pcbnew.SETTINGS_MANAGER.GetUserSettingsPath())"
+          & "$bin\python.exe" -m pip --version
+          g++ --version
+          Get-Command iscc.exe
