@@ -2505,7 +2505,10 @@ class Window(QWidget):
             self.wizard_result.open()
 
     def open_path(self,path):
-        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+        url=QUrl.fromLocalFile(str(path))
+        if Path(path).suffix.lower()=='.html':
+            url.setFragment(self.lang.lower())
+        QDesktopServices.openUrl(url)
 
     def edit_stack(self):
         from stackup_gui import StackDialog

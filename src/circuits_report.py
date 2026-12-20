@@ -1,5 +1,6 @@
 """Offline circuit review. Never embed project strings as executable HTML."""
 from html import escape
+from html_ui import page, tr
 
 LABELS={
     'crystal':('Кварц','Crystal'),'buck':('Преобразователь','Converter'),
@@ -12,8 +13,6 @@ LABELS={
     'spacing':('Расстояние','Spacing'),'detour':('Обход','Detour'),'via':('Переход','Via')}
 
 
-def tr(ru,en):
-    return f'<span lang="ru">{escape(ru)}</span><span lang="en">{escape(en)}</span>'
 
 
 def drawing(group):
@@ -58,9 +57,9 @@ svg{background:#112331;border-radius:12px;width:100%;height:380px;stroke-width:.
 article{display:grid;grid-template-columns: minmax(290px,2fr) minmax(570px,3fr);gap:20px}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;padding:8px;border-bottom:1px solid #294052}
 tbody tr{cursor:pointer}tr.active,tbody tr:hover{background:#254958}g{cursor:pointer}
-small,p{color:#acc4d3}html[lang=ru] span[lang=en],html[lang=en] span[lang=ru]{display:none}
+small,p{color:#acc4d3}
 @media(max-width:940px){article{display:block;overflow:auto}}</style>
-<button style="float:right" onclick="let d=document.documentElement;d.lang=d.lang==='ru'?'en':'ru'">RU / EN</button>
+
 <b>PCB ASSIST　 /　 Y + SW</b><h1>''',escape(data['board']),'</h1>',
           tr('Кварцы и импульсные преобразователи','Crystals and switching converters'),
           '　<a href="circuits.json">JSON</a><p>',
@@ -83,9 +82,9 @@ small,p{color:#acc4d3}html[lang=ru] span[lang=en],html[lang=en] span[lang=ru]{di
         html.extend(['<article><div>',drawing(g),'<small>',
                      tr('Сверху · схема путей, дуги показаны хордами. Маркеры без линии означают неизвестный путь.',
                         'Top view · path sketch, arcs drawn as chords. Unjoined points indicate an unknown path.'),
-                     '</small><p style="color:#f39b64">F.Cu　<span style="color:#74b8ff">B.Cu</span>　<span style="color:#a6d977">Inner</span>　<span style="color:#ffdb70">Via</span></p></div>',
+                     '</small><p style="color:#f39b64">F.Cu　<span style="color:#74b8ff">B.Cu</span>　<span style="color:#a6d977">'+tr('Внутренние','Inner')+'</span>　<span style="color:#ffdb70">'+tr('Переход','Via')+'</span></p></div>',
                      '<table><thead><tr><th>',tr('Участок','Branch'),'<th>',tr('Прямая','Direct'),
-                     '<th>',tr('Медь','Copper'),'<th>Via<th>',tr('Проверить','Review'),'</thead><tbody>'])
+                     '<th>',tr('Медь','Copper'),'<th>'+tr('Переход','Via')+'<th>',tr('Проверить','Review'),'</thead><tbody>'])
         for p in g['paths']:
             html.extend(['<tr tabindex="0"><td>',tr(*LABELS[p['kind']]),'<br><b>',
                          escape(p['a']+' → '+p['b']),'</b><br>',escape(p['net']),
@@ -104,7 +103,7 @@ small,p{color:#acc4d3}html[lang=ru] span[lang=en],html[lang=en] span[lang=ru]{di
     if data['skipped']:
         html.extend([tr('Пропущено','Skipped'),' · ',escape(', '.join(data['skipped']))])
     html.append('''<script>
-if(location.hash==='#en')document.documentElement.lang='en';
+
 for(const s of document.querySelectorAll('section')){
  const rows=[...s.querySelectorAll('tbody tr')], paths=[...s.querySelectorAll('g')];
  function pick(i){
@@ -116,4 +115,4 @@ for(const s of document.querySelectorAll('section')){
  paths.forEach((p,i)=>p.onclick=()=>pick(i));
 }
 </script></html>''')
-    (folder/'index.html').write_text(''.join(html))
+    (folder/'index.html').write_text(page(''.join(html)),encoding='utf-8')

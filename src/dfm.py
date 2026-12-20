@@ -1,6 +1,7 @@
 """Manufacturing checks. KiCad checks actual filled copper on a separate snapshot."""
 from collections import Counter
 from html import escape
+from html_ui import attribute, pair, page as localized_page
 import json
 import re
 import shutil
@@ -204,27 +205,27 @@ def silk_section(s):
     def details(label,items):
         lines = []
         for c in items:
-            description = [c['ref'],c['text'] or '',c['layer'],str(c['xy'])]
+            description = [escape(v) for v in (c['ref'],c['text'] or '',c['layer'],str(c['xy']))]
             if 'reason' in c:
-                description.append(reasons[c['reason']])
+                description.append(pair(reasons[c['reason']]))
             else:
                 if c['xy']!=c['new_xy']:
-                    description.append('→ '+str(c['new_xy']))
+                    description.append('→ '+escape(str(c['new_xy'])))
                 for field,caption in [('height','Высота / Height'),('stroke','Штрих / Stroke')]:
                     if field in c and c[field]!=c['old_'+field]:
-                        description.append(f"{caption} {c['old_'+field]} → {c[field]}")
-            lines.append('<li title="'+escape(c['uuid'])+'">'+escape(' · '.join(filter(None,description)))+'</li>')
-        return f'<details><summary>{label} ({len(lines)})</summary><ol>{"".join(lines)}</ol></details>'
+                        description.append(f"{pair(caption)} {escape(str(c['old_'+field]))} → {escape(str(c[field]))}")
+            lines.append('<li title="'+escape(c['uuid'])+'">'+' · '.join(filter(None,description))+'</li>')
+        return f'<details><summary>{pair(label)} ({len(lines)})</summary><ol>{"".join(lines)}</ol></details>'
     a,b = s['before'],s['after']
-    return f"""<h2>Шелкография / Silkscreen · mm</h2>
-<p><a href="before/dfm.html">До / Before</a> → <a href="after/dfm.html">После / After</a>
- · Ошибки / Errors {a['errors']} → {b['errors']} · Предупреждения / Warnings {a['warnings']} → {b['warnings']}</p>
-<p>Копия / Copy · {escape(s['board'])}</p>
-<p>Надписи / Labels {s['labels']} · Линии и дуги / Lines and arcs {s['graphics']}</p>
+    return f"""<h2>{pair('Шелкография / Silkscreen')} · mm</h2>
+<p><a href="before/dfm.html">{pair('До / Before')}</a> → <a href="after/dfm.html">{pair('После / After')}</a>
+ · {pair('Ошибки / Errors')} {a['errors']} → {b['errors']} · {pair('Предупреждения / Warnings')} {a['warnings']} → {b['warnings']}</p>
+<p>{pair('Копия / Copy')} · {escape(s['board'])}</p>
+<p>{pair('Надписи / Labels')} {s['labels']} · {pair('Линии и дуги / Lines and arcs')} {s['graphics']}</p>
 {details('Сдвинуты / Moved',[c for c in s['changes'] if c['xy']!=c['new_xy']])}
 {details('Все изменения / All edits',s['changes'])}
 {details('Пропущены / Skipped',s['skipped'])}
-<details><summary>Библиотеки / Libraries ({len(s['library_warnings'])})</summary>
+<details><summary>{pair('Библиотеки / Libraries')} ({len(s['library_warnings'])})</summary>
 <pre>{escape(chr(10).join(s['library_warnings']))}</pre></details>"""
 
 
@@ -235,12 +236,22 @@ def write_report(root,r):
     def esc(value):
         return escape(str(value))
     def lines(values):
-        return ''.join('<li>'+esc(v)+'</li>' for v in values)
+        items=[]
+        for value in values:
+            label,sep,rest=value.partition(' · ')
+            items.append('<li>'+pair(label)+esc(sep+rest)+'</li>')
+        return ''.join(items)
+    def detail(f):
+        suffix='Проверить общее окно / Review shared opening'
+        if f['rule']=='mask_bridge_allowed' and f['detail'].endswith(suffix):
+            return esc(f['detail'][:-len(suffix)])+pair(suffix)
+        return esc(f['detail'])
     rows = []
     for f in r['findings']:
         xy = ' · '.join(f'{x:g}, {y:g}' for x,y in f['points'])
-        rows.append('<tr class="'+f['level']+'">'+''.join('<td>'+esc(v)+'</td>' for v in
-                    (f['source'],f['level'],RULE_NAMES.get(f['rule'],f['rule']),f['layer'],xy,f['detail']))+'</tr>')
+        rows.append('<tr class="'+f['level']+'">'+''.join('<td>'+v+'</td>' for v in
+                    (esc(f['source']),pair('Ошибки / Errors' if f['level']=='errors' else 'Предупреждения / Warnings'),
+                     pair(RULE_NAMES.get(f['rule'],f['rule'])),esc(f['layer']),xy,detail(f)))+'</tr>')
     p = r.get('profile',{})
     head = 'Проверка завершена / Checked' if r.get('complete') else 'Неполная проверка / Incomplete'
     page = f"""<!doctype html><meta charset="utf-8"><title>PCB Assist · DFM</title>
@@ -250,17 +261,17 @@ h1,a{{color:#62dfc0}}td,th{{padding:6px;text-align:left;border-bottom:1px solid 
 th{{background:#193045;position:sticky;top:0}}.errors td:nth-child(2){{color:#ff967c}}
 .warnings td:nth-child(2){{color:#ffcc71}}td{{overflow-wrap:anywhere}}</style>
 <h1>PCB Assist · DFM · {esc(p.get('id',''))}</h1><p>{esc(r.get('source',''))}</p>
-<p>{head} · Ошибки / Errors {len(r['errors'])} · Предупреждения / Warnings {len(r['warnings'])}</p>
+<p>{pair(head)} · {pair('Ошибки / Errors')} {len(r['errors'])} · {pair('Предупреждения / Warnings')} {len(r['warnings'])}</p>
 {silk_section(r.get('silk'))}
 <p>{esc(p.get('source',''))}</p><ul>{lines(r.get('assumptions',[]))}</ul>
-<details open><summary>Нет нормы / Missing limits</summary>{esc(', '.join(LABELS[k] for k in r.get('missing',[])))}</details>
-<details><summary>Профиль и измерения / Profile and measurements</summary>
+<details open><summary>{pair('Нет нормы / Missing limits')}</summary>{', '.join(pair(LABELS[k]) for k in r.get('missing',[]))}</details>
+<details><summary>{pair('Профиль и измерения / Profile and measurements')}</summary>
 <pre>{esc(json.dumps([p,r.get('measurements'),r.get('stack_um')],ensure_ascii=False,indent=2))}</pre></details>
 <ul>{lines(f'{k} × {v}' for k,v in r['counts'].items())}</ul>
-<input type="search" placeholder="Поиск / Search" id="q">
-<select id="level"><option value="">Все / All</option><option value="errors">Ошибки / Errors</option>
-<option value="warnings">Предупреждения / Warnings</option></select> <span id="count"></span>
-<table><thead><tr><th>Источник / Source<th>Уровень / Level<th>Правило / Rule<th>Слой / Layer<th>XY mm<th>Подробности / Details</tr></thead>
+<input type="search" {attribute('Поиск','Search')} placeholder="Поиск" id="q">
+<select id="level"><option value="" {attribute('Все','All')}>Все</option><option value="errors" {attribute('Ошибки','Errors')}>Ошибки</option>
+<option value="warnings" {attribute('Предупреждения','Warnings')}>Предупреждения</option></select> <span id="count"></span>
+<table><thead><tr><th>{pair('Источник / Source')}<th>{pair('Уровень / Level')}<th>{pair('Правило / Rule')}<th>{pair('Слой / Layer')}<th>XY mm<th>{pair('Подробности / Details')}</tr></thead>
 <tbody>{''.join(rows)}</tbody></table>
 <script>
 const q=document.querySelector('#q'), level=document.querySelector('#level');
@@ -274,7 +285,8 @@ function filterRows() {{
  document.querySelector('#count').textContent=count;
 }}
 q.oninput=level.onchange=filterRows;
+document.addEventListener('pcb-language',filterRows);
 filterRows();
 </script>"""
-    (root/'dfm.html').write_text(page)
+    (root/'dfm.html').write_text(localized_page(page),encoding="utf-8")
     (root/'report.json').write_text(json.dumps(r,ensure_ascii=False,indent=2)+'\n')

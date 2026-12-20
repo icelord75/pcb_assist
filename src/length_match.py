@@ -242,7 +242,7 @@ def diagrams(info):
 
 
 def html(path,info,lang):
-    t=lambda ru,en:ru if lang=='RU' else en
+    from html_ui import page, tr as t
     title=t('Выравнивание длин','Length matching')
     rows=''
     for name,old in info['before'].items():
@@ -255,7 +255,7 @@ def html(path,info,lang):
         lines.append(label+' · '+(f'{a} → {b}' if a is not None else '—'))
     legend=t('Пунктир — исходный участок, зелёная линия — новый. Вид сверху.',
              'Dashed line shows the original segment, green shows its replacement. Top view.')
-    path.write_text(f"""<!doctype html><meta charset=utf-8><title>{title}</title>
+    path.write_text(page(f"""<!doctype html><meta charset=utf-8><title>PCB Assist · Δ mm</title>
 <style>body{{font:18px system-ui;color:#17384a;margin:5%}}table{{border-collapse:collapse}}
 figure{{display:inline-block;margin:12px;padding:12px;background:#f0f8f9}}th,td{{padding:10px 22px;border-bottom:1px solid #bdc}}th{{background:#175758;color:white}}</style>
 <h1>{title}</h1><p>{escape(info['board'])}</p><h2>{info['target']:.5f} ± {info['tolerance']:g} mm</h2>
@@ -263,7 +263,7 @@ figure{{display:inline-block;margin:12px;padding:12px;background:#f0f8f9}}th,td{
 <table><tr><th>{t('Цепь','Net')}</th><th>{t('До','Before')}</th><th>{t('После','After')}</th>
 <th>Δ mm</th></tr>{rows}</table><h2>KiCad DRC</h2><p>{'<br>'.join(lines)}</p>
 <p>{t('Длина осевых линий без высоты переходов. Задержка не рассчитывалась.',
-      'Centerline length excludes via height. Delay was not calculated.')}</p><p>{legend if info['edits'] else ''}</p>{diagrams(info)}""",encoding='utf8')
+      'Centerline length excludes via height. Delay was not calculated.')}</p><p>{legend if info['edits'] else ''}</p>{diagrams(info)}""",lang),encoding='utf8')
 
 
 def execute(src,root,opts):

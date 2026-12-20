@@ -1,6 +1,7 @@
 """Local diagnostics and a separately constructed, opt-in public issue draft."""
 from datetime import datetime
 from html import escape
+from html_ui import page, pair, tr
 import json
 from pathlib import Path
 import platform
@@ -101,13 +102,13 @@ def save(root,stage,log,job,code=None):
 <title>PCB Assist · Crash report</title><style>
 body{background:#0c141e;color:#deedf5;max-width:980px;margin:4% auto;padding:0 3%;font:16px/1.5 system-ui}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#142535;padding:16px;border-radius:8px}
-h2{color:#68e2c7}strong{color:#ffca72}</style><b>PCB ASSIST　/　CRASH REPORT</b><h1>''',
-          escape(title),'</h1>',escape(record['time']),'<p>',escape(' / '.join(HINTS[category])),
-          '</p><h2>Сводка для GitHub / GitHub summary</h2><pre>',escape(body),
-          '</pre><strong>Ниже локальные данные. Не публикуйте без проверки. / Local data below. Review before sharing.</strong>',
-          '<h2>Промежуточные файлы / Intermediate files</h2><pre>',escape('\n'.join(artifacts) or '—'),
-          '</pre><h2>Журнал / Log</h2><pre>',escape(record['log']),'</pre></html>']
-    (folder/'index.html').write_text(''.join(html))
+h2{color:#68e2c7}strong{color:#ffca72}</style><b>PCB ASSIST　/　''',tr('Отчёт о сбое','Crash report'),'''</b><h1>''',
+          escape(title),'</h1>',escape(record['time']),'<p>',tr(*HINTS[category]),
+          '</p><h2>'+pair('Сводка для GitHub / GitHub summary')+'</h2><pre>',escape(body),
+          '</pre><strong>'+pair('Ниже локальные данные. Не публикуйте без проверки. / Local data below. Review before sharing.')+'</strong>',
+          '<h2>'+pair('Промежуточные файлы / Intermediate files')+'</h2><pre>',escape('\n'.join(artifacts) or '—'),
+          '</pre><h2>'+pair('Журнал / Log')+'</h2><pre>',escape(record['log']),'</pre></html>']
+    (folder/'index.html').write_text(page(''.join(html),restricted=True),encoding='utf-8')
     return dict(record,folder=folder)
 
 

@@ -81,7 +81,7 @@ class FabricationDialog(QDialog):
         self.results.itemDoubleClicked.connect(self.locate)
         self.audit = QPushButton(t('Только DFM','DFM only'))
         self.html = QPushButton(t('HTML-отчёт','HTML report'))
-        self.html.clicked.connect(lambda:QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.root/'dfm.html'))))
+        self.html.clicked.connect(lambda:self.owner.open_path(self.root/'dfm.html'))
         self.audit.clicked.connect(lambda:self.start(True))
         row = QHBoxLayout()
         layout.addLayout(row)

@@ -258,8 +258,8 @@ class DcDialog(QDialog):
     def open_file(self,name):
         if self.data:
             url=QUrl.fromLocalFile(str(self.report/name))
-            if self.w.lang=='EN' and name.endswith('html'):
-                url.setFragment('en')
+            if name.endswith('.html'):
+                url.setFragment(self.w.lang.lower())
             QDesktopServices.openUrl(url)
 
     def play(self):

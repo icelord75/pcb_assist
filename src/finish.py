@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 import hashlib
 from html import escape
+from html_ui import page, pair
 import json
 from pathlib import Path
 import shutil
@@ -317,28 +318,51 @@ class Finish:
 def report_page(root,result):
     html=['<!DOCTYPE html><meta charset="utf-8"><title>PCB Assist · Finish</title>',
           '<style>body{background:#101c25;color:#e5f4fa;font:16px system-ui;max-width:1050px;margin:3em auto}a,h1{color:#69dcc3}td,th{padding:8px;border-bottom:1px solid #374951;text-align:left}</style>',
-          '<h1>Доводка платы / Board finishing</h1>',escape(Path(result['board']).name),
-          '<p><a href="baseline/drc.json">Исходный DRC / Baseline</a> · <a href="result/reopened.json">Итоговый DRC / Final</a> · <a href="stages.json">Журнал / Log</a></p>',
-          '<table><tr><th>Этап / Stage</th><th>Решение / Decision</th><th>DRC</th><th>⚠</th><th>Обрывы / Opens</th><th>Зигзаги / Teeth</th><th>Via</th></tr>']
+          '<h1>'+pair('Доводка платы / Board finishing')+'</h1>',escape(Path(result['board']).name),
+          '<p><a href="baseline/drc.json">'+pair('Исходный DRC / Baseline')+'</a> · <a href="result/reopened.json">'+pair('Итоговый DRC / Final')+'</a> · <a href="stages.json">'+pair('Журнал / Log')+'</a></p>',
+          '<table><tr><th>'+pair('Этап / Stage')+'</th><th>'+pair('Решение / Decision')+'</th><th>DRC</th><th>⚠</th><th>'+pair('Обрывы / Opens')+'</th><th>'+pair('Зигзаги / Teeth')+'</th><th>Via</th></tr>']
+    labels={
+        'baseline':'Исходная плата / Baseline',
+        'ok':'Готово / OK',
+        'skip':'Пропуск / Skipped',
+        'rejected':'Отклонено / Rejected',
+        'accepted':'Принято / Accepted',
+        'probe':'Проба / Probe',
+        'preview':'Просмотр / Preview',
+        'reviewed':'Проверено / Checked',
+        'result':'Результат / Result',
+        'saved':'Сохранено / Saved',
+        'thermals':'Термобарьеры / Thermal reliefs',
+        'bridges':'Мостики / Bridges',
+        'stitches':'Прошивка переходами / Via stitching',
+        'cutouts':'Вырезы / Cutouts',
+        'silk':'Шелкография / Silkscreen',
+        'text':'Текст / Text',
+        'smooth':'Сглаживание / Smoothing',
+        'library':'Библиотека / Library',
+    }
+    def label(key):
+        name,_,suffix=key.partition('-')
+        return pair(labels.get(name,name))+escape(' '+suffix if suffix else '')
     for row in result['history']+[dict(stage='result',status='saved',metrics=result['after'])]:
         m=row.get('metrics',{})
-        fields=[row['stage'],row['status']+' '+', '.join(row.get('reasons',[]))]
-        fields.extend(m.get(k,'—') for k in ('errors','warnings','opens','teeth','vias'))
-        html.append('<tr>'+''.join('<td>'+escape(str(v))+'</td>' for v in fields)+'</tr>')
+        fields=[label(row['stage']),label(row['status'])+' '+escape(', '.join(row.get('reasons',[])))]
+        fields.extend(escape(str(m.get(k,'—'))) for k in ('errors','warnings','opens','teeth','vias'))
+        html.append('<tr>'+''.join('<td>'+v+'</td>' for v in fields)+'</tr>')
     html.append('</table>')
     if result['after']['parity'] is None:
-        html.append('<p>Схема не проверена / Schematic not checked</p>')
+        html.append('<p>'+pair('Схема не проверена / Schematic not checked')+'</p>')
     else:
-        html.append('<p>Расхождения со схемой / Schematic differences · '+str(result['after']['parity'])+'</p>')
+        html.append('<p>'+pair('Расхождения со схемой / Schematic differences')+' · '+str(result['after']['parity'])+'</p>')
     if (root/'result/footprint-source.json').exists():
-        html.append('<p><a href="result/footprint-source.json">Локальные копии с платы / Board-derived footprints</a> · Без сверки с оригиналом / Upstream not verified</p>')
+        html.append('<p><a href="result/footprint-source.json">'+pair('Локальные копии с платы / Board-derived footprints')+'</a> · '+pair('Без сверки с оригиналом / Upstream not verified')+'</p>')
     applied={key for item in result['history'] if item['stage']=='cutouts' and item['status']=='accepted'
              for key in item['details']['approved']}
     for row in result['history']:
         for cut in row.get('cuts',[]):
             status='Применён / Applied' if cut['id'] in applied else 'Не применён / Not applied'
-            html.append('<p>'+status+' · '+escape(cut['ref'])+' · '+escape(cut['layer'])+f" · {2*cut['r']:.3f} mm</p>"+'<img width="300" src="'+cut['image']+'">')
-    (root/'index.html').write_text('\n'.join(html))
+            html.append('<p>'+pair(status)+' · '+escape(cut['ref'])+' · '+escape(cut['layer'])+f" · {2*cut['r']:.3f} mm</p>"+'<img width="300" src="'+cut['image']+'">')
+    (root/'index.html').write_text(page('\n'.join(html)),encoding='utf-8')
 
 
 def main():

@@ -21,6 +21,7 @@ class Circuits(QDialog):
     def __init__(self,w,folder=None):
         super().__init__(w)
         self.t=t=w.t
+        self.owner=w
         self.board=w.active if folder else w.base
         self.folder=folder
         self.proc=None
@@ -78,7 +79,7 @@ class Circuits(QDialog):
 
     def open_html(self):
         url=QUrl.fromLocalFile(str(self.folder/'index.html'))
-        url.setFragment(self.t('ru','en'))
+        url.setFragment(self.owner.lang.lower())
         QDesktopServices.openUrl(url)
 
     def loaded(self,code,*args):

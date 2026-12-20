@@ -81,7 +81,7 @@ h2{margin:0;font-size:clamp(1.4rem,3.6vw,2.3rem);line-height:1.15}
 </head>
 <body>
 <div id="start" hidden>
-  <h2>Помощник по пайке</h2>
+  <select class="pcb-lang" aria-label="Language"><option value="ru">RU</option><option value="en">EN</option><option value="de">DE</option><option value="zh">中文</option></select><h2>Помощник по пайке</h2>
   <p id="err" role="alert"></p>
   <div id="boards"></div>
   <div id="wipe" class="act"></div>
@@ -89,7 +89,7 @@ h2{margin:0;font-size:clamp(1.4rem,3.6vw,2.3rem);line-height:1.15}
   <p class="mark">Список плат — в solder-projects.js. Конфиг из платы KiCad или EAGLE делает solder-helper/export_board.py.</p>
 </div>
 <div id="app" hidden style="display:contents">
-  <header>
+  <header><select class="pcb-lang" aria-label="Language"><option value="ru">RU</option><option value="en">EN</option><option value="de">DE</option><option value="zh">中文</option></select>
     <button id="back" title="К списку плат" aria-label="К списку плат">← Платы</button><h1 id="title"></h1><div class="sec" id="sec"></div>
     <select id="order" aria-label="Порядок пайки"></select><button id="open">Список</button>
   </header>
@@ -97,7 +97,7 @@ h2{margin:0;font-size:clamp(1.4rem,3.6vw,2.3rem);line-height:1.15}
   <div id="stage">
     <svg id="board" role="img" aria-label="Плата"></svg>
     <div class="side" id="side"></div>
-    <div class="tools"><button id="zin" title="Ближе" aria-label="Ближе">+</button><button id="zout" title="Дальше" aria-label="Дальше от платы">−</button>
+    <div class="tools"><button id="zin" title="Ближе" aria-label="Ближе">+</button><button id="zout" title="Дальше от платы" aria-label="Дальше от платы">−</button>
       <button id="rot" title="Повернуть плату" aria-label="Повернуть плату">⟳</button></div>
     <svg id="mini" aria-hidden="true"></svg>
     <div id="flip" hidden></div>
@@ -116,6 +116,151 @@ h2{margin:0;font-size:clamp(1.4rem,3.6vw,2.3rem);line-height:1.15}
 <!--BOARD-->
 <script>
 "use strict";
+// Only collect static interface nodes before project data is attached.
+const phrases = {
+  "Помощник по пайке": ["Soldering assistant", "Lötassistent", "焊接助手"],
+  "Открыть конфиг платы (.solder.js) с диска": ["Open board configuration (.solder.js) from disk", "Platinenkonfiguration (.solder.js) von der Festplatte öffnen", "从磁盘打开电路板配置（.solder.js）"],
+  "Список плат — в solder-projects.js. Конфиг из платы KiCad или EAGLE делает solder-helper/export_board.py.": ["Boards are listed in solder-projects.js. Use solder-helper/export_board.py to create a configuration from a KiCad or EAGLE board.", "Die Platinen stehen in solder-projects.js. Aus einer KiCad- oder EAGLE-Platine erstellt solder-helper/export_board.py die Konfiguration.", "电路板列表位于 solder-projects.js。使用 solder-helper/export_board.py 可从 KiCad 或 EAGLE 电路板生成配置。"],
+  "К списку плат": ["Back to board list", "Zur Platinenliste", "返回电路板列表"],
+  "← Платы": ["← Boards", "← Platinen", "← 电路板"],
+  "Порядок пайки": ["Soldering order", "Lötreihenfolge", "焊接顺序"],
+  "Список": ["List", "Liste", "列表"],
+  "Плата": ["Board", "Platine", "电路板"],
+  "Ближе": ["Zoom in", "Vergrößern", "放大"],
+  "Дальше": ["Next", "Weiter", "下一步"],
+  "Дальше от платы": ["Zoom out", "Verkleinern", "缩小"],
+  "Повернуть плату": ["Rotate board", "Platine drehen", "旋转电路板"],
+  "Назад": ["Previous", "Zurück", "上一步"],
+  "Вперёд": ["Next", "Weiter", "下一步"],
+  "Список деталей": ["Component list", "Bauteilliste", "元件列表"],
+  "Найти: R10 или 100 нФ": ["Find: R10 or 100 nF", "Suchen: R10 oder 100 nF", "查找：R10 或 100 nF"],
+  "Поиск": ["Search", "Suche", "搜索"],
+  "Закрыть": ["Close", "Schließen", "关闭"],
+  "Итог": ["Summary", "Übersicht", "汇总"],
+  "КАТОД": ["CATHODE", "KATHODE", "阴极"],
+  "＋ ПЛЮС": ["＋ POSITIVE", "＋ PLUSPOL", "＋ 正极"],
+  "одна такая": ["Only one of this kind", "Einziges Bauteil dieser Art", "此类仅一个"],
+  "На корпусе:": ["Package marking:", "Gehäuseaufdruck:", "本体标记："],
+  "Выводная: паять с обратной стороны.": ["Through-hole component: solder on the opposite side.", "Bedrahtetes Bauteil: auf der Gegenseite löten.", "通孔元件：在电路板另一面焊接。"],
+  "Запаяно, дальше": ["Soldered, next", "Gelötet, weiter", "已焊，下一步"],
+  "Запаяно ✓": ["Soldered ✓", "Gelötet ✓", "已焊 ✓"],
+  "Снять отметку": ["Unmark", "Markierung entfernen", "取消标记"],
+  "Понятно, дальше": ["Understood, next", "Verstanden, weiter", "明白，下一步"],
+  "Все детали запаяны": ["All components soldered", "Alle Bauteile gelötet", "所有元件均已焊接"],
+  "ВЕРХ": ["TOP", "OBERSEITE", "顶面"],
+  "НИЗ": ["BOTTOM", "UNTERSEITE", "底面"],
+  "Переверните плату: теперь": ["Flip the board. Side to face up:", "Platine wenden. Jetzt oben:", "请翻转电路板，现在朝上的是："],
+  "верх": ["top", "Oberseite", "顶面"],
+  "низ": ["bottom", "Unterseite", "底面"],
+  "Сначала завершите проверку.": ["Complete the checklist first.", "Zuerst die Prüfliste abschließen.", "请先完成检查清单。"],
+  "Ничего не нашлось": ["No matches", "Keine Treffer", "无匹配项"],
+  "Начать плату заново": ["Restart this board", "Für diese Platine neu beginnen", "重新开始焊接此板"],
+  "Да, стереть отметки": ["Yes, clear marks", "Ja, Markierungen löschen", "是，清除标记"],
+  "Отмена": ["Cancel", "Abbrechen", "取消"],
+  "Это не конфиг платы или он от другой версии помощника.": ["Invalid board configuration or incompatible assistant version.", "Ungültige Platinenkonfiguration oder inkompatible Assistentenversion.", "电路板配置无效，或与当前助手版本不兼容。"],
+  "— пайка": ["— soldering", "— Löten", "— 焊接"],
+  "есть отметки": ["progress saved", "Fortschritt gespeichert", "已有进度记录"],
+  "Да, стереть": ["Yes, clear", "Ja, löschen", "是，清除"],
+  "Стереть отметки этой платы?": ["Clear marks for this board?", "Markierungen dieser Platine löschen?", "清除此板的标记？"],
+  "Сбросить": ["Reset", "Zurücksetzen", "重置"],
+  "Отметки всех плат стёрты.": ["Marks cleared for all boards.", "Markierungen aller Platinen gelöscht.", "已清除所有电路板的标记。"],
+  "Да, стереть всё": ["Yes, clear all", "Ja, alles löschen", "是，全部清除"],
+  "Этой платы нет в solder-projects.js.": ["This board is not listed in solder-projects.js.", "Diese Platine ist in solder-projects.js nicht aufgeführt.", "solder-projects.js 中未列出此电路板。"],
+  "Не нашёлся solder-projects.js — список проектов рядом со страницей.": ["Project list solder-projects.js was not found in the same folder as this page.", "Die Projektliste solder-projects.js fehlt im Ordner dieser Seite.", "在本页所在文件夹中找不到项目列表 solder-projects.js。"],
+  "Резистор": ["Resistor", "Widerstand", "电阻"],
+  "Конденсатор": ["Capacitor", "Kondensator", "电容"],
+  "Полярный конденсатор": ["Polarized capacitor", "Gepolter Kondensator", "有极性电容"],
+  "Дроссель": ["Inductor", "Induktivität", "电感"],
+  "Ферритовая бусина": ["Ferrite bead", "Ferritperle", "磁珠"],
+  "Диод": ["Diode", "Diode", "二极管"],
+  "Светодиод": ["LED", "LED", "发光二极管"],
+  "Транзистор": ["Transistor", "Transistor", "晶体管"],
+  "Микросхема": ["IC", "IC", "集成电路"],
+  "Кварц": ["Quartz crystal", "Schwingquarz", "石英晶体"],
+  "Кнопка": ["Pushbutton", "Taster", "按键开关"],
+  "Разъём": ["Connector", "Steckverbinder", "连接器"],
+  "Предохранитель": ["Fuse", "Sicherung", "保险丝"],
+  "Резисторная сборка": ["Resistor array", "Widerstandsnetzwerk", "排阻"],
+  "Реле": ["Relay", "Relais", "继电器"],
+  "Трансформатор": ["Transformer", "Transformator", "变压器"],
+  "Деталь": ["Component", "Bauteil", "元件"],
+  "По номиналам": ["By component value", "Nach Bauteilwert", "按标称值"],
+  "Верх": ["Top", "Oberseite", "顶面"],
+  "Низ": ["Bottom", "Unterseite", "底面"],
+  "Выводные детали": ["Through-hole components", "Bedrahtete Bauteile", "通孔元件"],
+  "Остальное": ["Remaining components", "Übrige Bauteile", "其余元件"],
+  "Один вывод, повернуть неправильно нельзя": ["Single lead; no orientation requirement", "Ein Anschluss, Ausrichtung beliebig", "单引脚，无方向要求"],
+  "Полярности нет, ставить можно любой стороной": ["Nonpolarized; either orientation is fine", "Ungepolt, beide Einbaurichtungen möglich", "无极性，两个方向均可安装"],
+  "Полярности нет, важны только площадки": ["Nonpolarized; align with the pads", "Ungepolt, nur die Padzuordnung beachten", "无极性，按焊盘位置安装"],
+  "Плюс конденсатора": ["Capacitor positive terminal", "Pluspol des Kondensators", "电容正极"],
+  "Может быть полярным (тантал, электролит): плюс найти по схеме": ["May be polarized (tantalum or electrolytic): identify the positive terminal from the schematic", "Möglicherweise gepolt (Tantal- oder Elektrolytkondensator): Pluspol im Schaltplan bestimmen", "可能有极性（钽电容或电解电容）：请按原理图确认正极"],
+  "Катод: полоска на корпусе": ["Cathode: stripe on the package", "Kathode: Streifen am Gehäuse", "阴极：本体上的色带"],
+  "Катод: обычно метка на корпусе, проверить тестером": ["Cathode: usually marked on the package; verify with a meter", "Kathode: meist am Gehäuse markiert, mit dem Messgerät prüfen", "阴极：本体上通常有标记，请用万用表确认"],
+  "Полярность важна, катод определить не удалось — проверить по схеме": ["Polarity matters. Cathode unidentified — check the schematic", "Polung beachten. Kathode nicht erkannt — im Schaltplan prüfen", "有极性，未能识别阴极，请核对原理图"],
+  "Ориентация важна, вывод 1 не найден — проверить по схеме": ["Orientation matters. Pin 1 not found — check the schematic", "Einbaurichtung beachten. Pin 1 nicht gefunden — im Schaltplan prüfen", "有方向要求，未找到 1 脚，请核对原理图"],
+  "Вывод 1. Корпус с тремя выводами встаёт только одним способом": ["Pin 1. The three-lead package fits in only one orientation", "Pin 1. Das dreipolige Gehäuse passt nur in einer Ausrichtung", "1 脚。三引脚封装仅有一个安装方向"],
+  "Вывод 1 разъёма": ["Connector pin 1", "Pin 1 des Steckverbinders", "连接器 1 脚"],
+  "Отмечен вывод 1, ориентацию сверить по схеме": ["Pin 1 is marked. Verify orientation against the schematic", "Pin 1 ist markiert. Einbaurichtung mit dem Schaltplan abgleichen", "已标出 1 脚，请按原理图核对方向"],
+  "Вывод 1: точка, скос или метка на корпусе": ["Pin 1: dot, bevel or mark on the package", "Pin 1: Punkt, Abschrägung oder Markierung am Gehäuse", "1 脚：本体上的圆点、倒角或标记"],
+  "обычно без маркировки": ["usually unmarked", "meist unbeschriftet", "通常无标记"],
+  "0 или 000": ["0 or 000", "0 oder 000", "0 或 000"],
+  "или": ["or", "oder", "或"],
+  "без маркировки — брать только из подписанной ленты": ["unmarked — use only parts from labeled tape", "unbeschriftet — nur aus beschriftetem Gurt entnehmen", "无标记，仅从有标签的料带取用"],
+  "номинал не указан": ["value unspecified", "Wert nicht angegeben", "未注明标称值"],
+  "МОм": ["MΩ", "MΩ", "MΩ"],
+  "кОм": ["kΩ", "kΩ", "kΩ"],
+  "Ом": ["Ω", "Ω", "Ω"],
+  "мкФ": ["µF", "µF", "µF"],
+  "нФ": ["nF", "nF", "nF"],
+  "пФ": ["pF", "pF", "pF"],
+  "мГн": ["mH", "mH", "mH"],
+  "мкГн": ["µH", "µH", "µH"],
+  "нГн": ["nH", "nH", "nH"],
+  "В": ["V", "V", "V"],
+  "Учебный делитель": ["Voltage divider", "Spannungsteiler", "分压器"],
+  "Учебный делитель · Voltage divider": ["Voltage divider", "Spannungsteiler", "分压器"],
+  "мм": ["mm", "mm", "毫米"],
+  "около": ["about", "ca.", "约"],
+  "шаг": ["pitch", "Raster", "间距"]
+};
+const languages = ['ru','en','de','zh'];
+const pickers = document.querySelectorAll('.pcb-lang');
+const codeFromURL = () => location.hash.slice(1).toLowerCase().split('-')[0];
+let language = languages.includes(codeFromURL()) ? codeFromURL() : 'ru';
+const local = value => Object.hasOwn(phrases,value) ? phrases[value][languages.indexOf(language)-1] ?? value : value;
+const uiPattern = new RegExp(Object.keys(phrases).sort((a,b)=>b.length-a.length)
+  .map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+const uiText = s => s.replace(uiPattern,local);
+const uiNodes = [];
+for(const e of document.querySelectorAll('body *:not(script):not(style)')){
+  for(const node of e.childNodes){
+    if(node.nodeType!==Node.TEXT_NODE || !/[а-яё]/i.test(node.data)) continue;
+    const original=node.data;
+    uiNodes.push(()=>node.data=uiText(original));
+  }
+  for(const attr of ['aria-label','placeholder','title']){
+    const value=e.getAttribute(attr);
+    if(value) uiNodes.push(()=>e.setAttribute(attr,local(value)));
+  }
+}
+const originalTitle=document.title;
+function setLanguage(code){
+  language=code;
+  document.documentElement.lang=code==='zh'?'zh-Hans':code;
+  document.title=local(originalTitle);
+  pickers.forEach(e=>e.value=code);
+  uiNodes.forEach(update=>update());
+}
+setLanguage(language);
+pickers.forEach(e=>e.onchange=()=>{
+  setLanguage(e.value);
+  location.hash=language;
+  refreshLanguage();
+});
+addEventListener('hashchange',()=>{
+  const code=languages.includes(codeFromURL())?codeFromURL():'ru';
+  if(code!==language){setLanguage(code);refreshLanguage()}
+});
 const $ = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 const CALM = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -177,6 +322,12 @@ function save() {
 }
 
 // ---------- шаги
+// Convert Russian unit suffixes for display only, leaving identifiers and grouping untouched.
+function displayValue(value) {
+  if(language==='ru') return value;
+  const units={'кОм':'kΩ','Ом':'Ω','МОм':'MΩ','мкФ':'µF','нФ':'nF','пФ':'pF','мкГн':'µH','мГн':'mH','В':'V','МГц':'MHz'};
+  return value.replace(/(\d\s*)(кОм|Ом|МОм|мкФ|нФ|пФ|мкГн|мГн|В|МГц)(?=\s|$)/g, (_,amount,unit)=>amount+units[unit]);
+}
 const groupOf = p => [p.side, p.kind, p.pkg, p.value].join("|");
 function buildSteps() {
   steps = [];
@@ -294,7 +445,7 @@ function highlight(st, view) {
   if (pol && pol.pads.length) {
     const pads = st.part.pads.filter(a => pol.pads.includes(a.n));
     for (const a of pads) svg("polygon", {points: pts(a.p), fill: "var(--hit)", stroke: "#fff", "stroke-width": unit * .35}, o);
-    label(o, bounds(pads[0].p), st.part, pads[0], {cathode: "КАТОД", plus: "＋ ПЛЮС", pin1: "1", check: "1 ?"}[pol.type], unit, "#ff2e7a", "#fff", view);
+    label(o, bounds(pads[0].p), st.part, pads[0], {cathode: local("КАТОД"), plus: local("＋ ПЛЮС"), pin1: "1", check: "1 ?"}[pol.type], unit, "#ff2e7a", "#fff", view);
   }
 }
 function frame(o, b, gap, w, dashed) {
@@ -368,18 +519,18 @@ function drawMini(st) {
 function partInfo(st) {
   const p = st.part, i = el("div", "what"), j = el("div", "how"), done = state.done.has(p.ref);
   $("info").append(i, j);
-  i.append(el("div", "top", null, el("span", "ref", p.ref), el("span", "type", p.type),
-    el("span", "count", st.group.length > 1 ? `${st.n} из ${st.group.length} таких подряд` : "одна такая")));
-  i.append(el("div", "value" + (p.value.length > 14 ? " long" : ""), p.value));
-  i.append(el("div", "pkg", null, el("b", "", p.pkg), el("span", "", p.dims ? "  " + p.dims : "")));
-  j.append(el("div", "polar " + p.polar.type, p.polar.text));
-  if (p.mark) j.append(el("div", "mark", "На корпусе: ", el("b", "", p.mark)));
+  i.append(el("div", "top", null, el("span", "ref", p.ref), el("span", "type", local(p.type)),
+    el("span", "count", st.group.length > 1 ? [`${st.n} из ${st.group.length} таких подряд`, `${st.n} of ${st.group.length} identical parts in a row`, `${st.n} von ${st.group.length} gleichen Bauteilen in Folge`, `同类元件连焊：第 ${st.n} 个，共 ${st.group.length} 个`][languages.indexOf(language)] : "одна такая")));
+  i.append(el("div", "value" + (p.value.length > 14 ? " long" : ""), displayValue(p.value)));
+  i.append(el("div", "pkg", null, el("b", "", p.pkg), el("span", "", p.dims ? "  " + uiText(p.dims) : "")));
+  j.append(el("div", "polar " + p.polar.type, local(p.polar.text)));
+  if (p.mark) j.append(el("div", "mark", local("На корпусе:") + " ", el("b", "", local(p.mark).replaceAll(" или ", " "+local("или")+" "))));
   if (p.note) j.append(el("div", "note", p.note));
-  if (p.tht && !p.note) j.append(el("div", "note", "Выводная: паять с обратной стороны."));
-  const go = el("button", "go" + (done ? " was" : ""), done ? "Запаяно, дальше" : "Запаяно ✓");
+  if (p.tht && !p.note) j.append(el("div", "note", local("Выводная: паять с обратной стороны.")));
+  const go = el("button", "go" + (done ? " was" : ""), done ? local("Запаяно, дальше") : local("Запаяно ✓"));
   go.onclick = () => { state.done.add(p.ref); step(1); };
   const act = el("div", "act", null, go);
-  if (done) { const un = el("button", "", "Снять отметку"); un.onclick = () => { state.done.delete(p.ref); show(); }; act.append(un); }
+  if (done) { const un = el("button", "", local("Снять отметку")); un.onclick = () => { state.done.delete(p.ref); show(); }; act.append(un); }
   j.append(act);
 }
 function noteInfo(st) {
@@ -392,19 +543,19 @@ function noteInfo(st) {
     c.onchange = () => { c.checked ? state.checks.add(id) : state.checks.delete(id); save(); lock(); };
     d.append(el("label", "chk", null, c, el("span", "", t)));
   });
-  const go = el("button", "go", n.type === "warn" ? "Понятно, дальше" : "Дальше"), hint = el("span", "hint");
+  const go = el("button", "go", n.type === "warn" ? local("Понятно, дальше") : local("Дальше")), hint = el("span", "hint");
   go.onclick = () => { state.done.add(st.id); step(1); };
   const lock = () => {                            // дальше — только когда отмечены все пункты проверки
     const left = unchecked(st);
     go.disabled = $("next").disabled = left > 0 || pos === steps.length - 1;
-    hint.textContent = left ? `Осталось отметить: ${left}` : "";
+    hint.textContent = left ? [`Осталось отметить: ${left}`, `Items left to check: ${left}`, `Noch abzuhaken: ${left}`, `剩余待勾选项：${left}`][languages.indexOf(language)] : "";
   };
   $("info").append(d, el("div", "act", null, go, hint));
   lock();
 }
 function endInfo() {
   const left = todo().filter(r => !state.done.has(r)), i = $("info");
-  i.append(el("h2", "", left.length ? `Не отмечено: ${left.length} ${plural(left.length, "деталь", "детали", "деталей")}` : "Все детали запаяны"));
+  i.append(el("h2", "", left.length ? [`Не отмечено: ${left.length} ${plural(left.length, "деталь", "детали", "деталей")}`, `Unmarked components: ${left.length}`, `Unmarkierte Bauteile: ${left.length}`, `未标记元件数：${left.length}`][languages.indexOf(language)] : local("Все детали запаяны")));
   if (left.length) {
     const box = el("div", "act");
     left.slice(0, 60).forEach(r => { const b = el("button", "", r); b.onclick = () => goRef(r); box.append(b); });
@@ -422,14 +573,14 @@ function show(jump, persist = true) {
   drawMini(st); moveTo(v, jump); highlight(st, v);
   const all = todo(), n = all.filter(r => state.done.has(r)).length;
   $("bar").firstElementChild.style.width = 100 * n / all.length + "%";
-  $("sec").textContent = `${st.sec.title} · запаяно ${n} из ${all.length}`;
-  $("side").textContent = shownSide === "top" ? "ВЕРХ" : "НИЗ";
+  $("sec").textContent = [`${local(st.sec.title)} · запаяно ${n} из ${all.length}`, `${local(st.sec.title)} · soldered ${n} of ${all.length}`, `${local(st.sec.title)} · ${n} von ${all.length} gelötet`, `${local(st.sec.title)} · 已焊 ${n} 个，共 ${all.length} 个`][languages.indexOf(language)];
+  $("side").textContent = shownSide === "top" ? local("ВЕРХ") : local("НИЗ");
   $("side").className = "side " + shownSide;
   $("prev").disabled = pos === 0; $("next").disabled = pos === steps.length - 1;
   $("info").replaceChildren(); $("info").scrollTop = 0;
   if (st.part) partInfo(st); else if (st.note) noteInfo(st); else endInfo();
   if (flipped) {
-    $("flip").textContent = "Переверните плату: теперь " + (shownSide === "top" ? "верх" : "низ");
+    $("flip").textContent = local("Переверните плату: теперь") + " " + (shownSide === "top" ? local("верх") : local("низ"));
     $("flip").hidden = false;
     clearTimeout(flipTimer); flipTimer = setTimeout(() => $("flip").hidden = true, 2200);
   }
@@ -451,7 +602,7 @@ function jumpTo(index) {
   show();
   if (pos !== index) {
     const hint = $("info").querySelector(".hint");
-    hint.textContent = "Сначала завершите проверку. " + hint.textContent;
+    hint.textContent = local("Сначала завершите проверку.") + " " + hint.textContent;
     hint.scrollIntoView({block:"nearest"});
   }
 }
@@ -472,7 +623,7 @@ function drawList() {
   let si = null, seen = null;
   steps.forEach((s, i) => {
     if (s.end) return;
-    if (s.si !== si) { si = s.si; seen = new Set(); const h = el("h3", "", s.sec.title); h.dataset.h = 1; rows.append(h); }
+    if (s.si !== si) { si = s.si; seen = new Set(); const h = el("h3", "", local(s.sec.title)); h.dataset.h = 1; rows.append(h); }
     if (s.note) {
       if (q) return;
       const b = el("button", "wide" + (i === pos ? " cur" : ""), {warn: "⚠ ", check: "☑ ", info: "ℹ "}[s.note.type] + s.note.title);
@@ -482,10 +633,10 @@ function drawList() {
     }
     if (seen.has(s.group)) return;
     seen.add(s.group);
-    const p = s.part, name = `${p.value} · ${p.pkg}`;
+    const p = s.part, name = `${displayValue(p.value)} · ${p.pkg}`;
     const hit = s.group.filter(r => !q || r.toLowerCase().startsWith(q) || `${name} ${p.type}`.toLowerCase().includes(q));
     if (!hit.length) return;
-    const t = el("div", "t", null, el("b", "", name), el("span", "", `${p.side === "top" ? "верх" : "низ"}, ${s.group.length} шт.`));
+    const t = el("div", "t", null, el("b", "", name), el("span", "", [`${p.side === "top" ? "верх" : "низ"}, ${s.group.length} шт.`, `${p.side === "top" ? "top" : "bottom"}, qty. ${s.group.length}`, `${p.side === "top" ? "Oberseite" : "Unterseite"}, ${s.group.length} Stk.`, `${p.side === "top" ? "顶面" : "底面"}，${s.group.length} 个`][languages.indexOf(language)]));
     const refs = el("div", "refs");
     hit.forEach(r => {
       const b = el("button", (state.done.has(r) ? "done" : "") + (steps[pos].id === r ? " cur" : ""), r);
@@ -495,14 +646,14 @@ function drawList() {
     rows.append(el("div", "row", null, t, refs));
   });
   rows.querySelectorAll("h3").forEach(h => { if (!h.nextElementSibling || h.nextElementSibling.dataset.h) h.remove(); });
-  if (!rows.children.length) rows.append(el("p", "", "Ничего не нашлось"));
+  if (!rows.children.length) rows.append(el("p", "", local("Ничего не нашлось")));
   resetButton(false);
 }
 function resetButton(ask) {
   const f = $("foot");
   f.replaceChildren();
-  if (!ask) { const b = el("button", "", "Начать плату заново"); b.onclick = () => resetButton(true); f.append(b); return; }
-  const yes = el("button", "", "Да, стереть отметки"), no = el("button", "", "Отмена");
+  if (!ask) { const b = el("button", "", local("Начать плату заново")); b.onclick = () => resetButton(true); f.append(b); return; }
+  const yes = el("button", "", local("Да, стереть отметки")), no = el("button", "", local("Отмена"));
   yes.onclick = () => {
     try { localStorage.removeItem(KEY()); } catch {}
     snapshot = null;
@@ -515,7 +666,7 @@ function resetButton(ask) {
 
 // ---------- запуск
 function start(data) {
-  if (!data || data.format !== 1 || !Array.isArray(data.parts) || !Array.isArray(data.orders)) return fail("Это не конфиг платы или он от другой версии помощника.");
+  if (!data || data.format !== 1 || !Array.isArray(data.parts) || !Array.isArray(data.orders)) return fail(local("Это не конфиг платы или он от другой версии помощника."));
   B = data; P = Object.create(null);
   const listed = projects.find(b => fileOf(b) === new URLSearchParams(location.search).get("board"));
   if (listed) { B.title = listed.title; B.file = fileOf(listed); }
@@ -524,13 +675,24 @@ function start(data) {
   W = Math.max(...all.map(q => q[0])); H = Math.max(...all.map(q => q[1]));
   state = load(); steps = null; box = null; shownSide = null; zoom = 1;
   useOrder(state.order);
-  document.title = B.title + " — пайка";
-  $("title").textContent = B.title;
-  $("order").replaceChildren(...B.orders.map((o, i) => { const e = el("option", "", o.name); e.value = i; return e; }));
+  document.title = local(B.title) + " " + local("— пайка");
+  $("title").textContent = local(B.title);
+  $("order").replaceChildren(...B.orders.map((o, i) => { const e = el("option", "", local(o.name)); e.value = i; return e; }));
   $("order").value = state.order; $("order").hidden = B.orders.length < 2;
   $("start").hidden = true; $("app").hidden = false;
   show(true, false);
   navigator.wakeLock?.request("screen").catch(() => {});      // экран не гаснет; при открытии с диска может быть недоступно
+}
+function refreshLanguage(){
+  if ($("app").hidden) { drawBoards(); return; }
+  const view=box && box.slice();
+  $("title").textContent=local(B.title);
+  document.title=local(B.title)+" "+local("— пайка");
+  B.orders.forEach((o,i)=>$("order").options[i].text=local(o.name));
+  $("flip").hidden=true;
+  show(true,false);
+  if(view){setBox(view);highlight(steps[pos],view)}
+  if(!$("list").hidden)drawList();
 }
 function fail(text) { $("app").hidden = true; $("start").hidden = false; $("err").textContent = text; }
 window.SOLDER_BOARD = start;
@@ -549,19 +711,19 @@ function drawBoards(asking) {
   const all = saved();
   $("boards").replaceChildren(...projects.map(b => {
     const file = fileOf(b), key = Object.keys(all).find(k => all[k].file === file), st = all[key];
-    const a = el("a", "b", b.title + " ", el("br"), el("small", "", b.folder));
-    a.href = "?board=" + encodeURIComponent(file);
+    const a = el("a", "b", local(b.title) + " ", el("br"), el("small", "", b.folder));
+    a.href = "?board=" + encodeURIComponent(file)+"#"+language;
     const row = el("div", "brd", null, a);
     if (st) {
       const line = el("div", "act");
-      line.append(el("span", "mark", st.of ? `запаяно ${st.got || 0} из ${st.of}` : "есть отметки"));
+      line.append(el("span", "mark", st.of ? [`запаяно ${st.got || 0} из ${st.of}`, `soldered ${st.got || 0} of ${st.of}`, `${st.got || 0} von ${st.of} gelötet`, `已焊 ${st.got || 0} 个，共 ${st.of} 个`][languages.indexOf(language)] : "есть отметки"));
       if (asking === file) {
-        const yes = el("button", "", "Да, стереть"), no = el("button", "", "Отмена");
+        const yes = el("button", "", local("Да, стереть")), no = el("button", "", local("Отмена"));
         yes.onclick = () => { try { localStorage.removeItem(key); } catch (e) { /* хранилище закрыто */ } drawBoards(); };
         no.onclick = () => drawBoards();
-        line.append(el("span", "txt", "Стереть отметки этой платы?"), yes, no);
+        line.append(el("span", "txt", local("Стереть отметки этой платы?")), yes, no);
       } else {
-        const x = el("button", "", "Сбросить");
+        const x = el("button", "", local("Сбросить"));
         x.onclick = () => drawBoards(file);
         line.append(x);
       }
@@ -578,13 +740,13 @@ function marked() {
 function wipeButton(ask) {
   const w = $("wipe"), keys = marked();
   w.replaceChildren();
-  if (!keys.length) return w.append(el("span", "mark", ask === "done" ? "Отметки всех плат стёрты." : ""));
-  const n = `${keys.length} ${plural(keys.length, "платы", "плат", "плат")}`;
-  if (!ask) { const b = el("button", "", `Сбросить отметки всех плат (есть у ${n})`); b.onclick = () => wipeButton(true); return w.append(b); }
-  const yes = el("button", "", "Да, стереть всё"), no = el("button", "", "Отмена");
+  if (!keys.length) return w.append(el("span", "mark", ask === "done" ? local("Отметки всех плат стёрты.") : ""));
+  const n = [`${keys.length} ${plural(keys.length, "платы", "плат", "плат")}`, `${keys.length} ${keys.length === 1 ? "board" : "boards"}`, `${keys.length} ${keys.length === 1 ? "Platine" : "Platinen"}`, `${keys.length} 块电路板`][languages.indexOf(language)];
+  if (!ask) { const b = el("button", "", [`Сбросить отметки всех плат (есть у ${n})`, `Reset all board marks (saved for ${n})`, `Alle Platinenmarkierungen löschen (gespeichert für ${n})`, `重置所有电路板标记（${n} 有记录）`][languages.indexOf(language)]); b.onclick = () => wipeButton(true); return w.append(b); }
+  const yes = el("button", "", local("Да, стереть всё")), no = el("button", "", local("Отмена"));
   yes.onclick = () => { try { keys.forEach(k => localStorage.removeItem(k)); } catch (e) { /* хранилище закрыто */ } drawBoards(); wipeButton("done"); };
   no.onclick = () => wipeButton(false);
-  w.append(el("span", "txt", `Стереть «запаяно», галочки и место остановки у ${n}? `), yes, no);
+  w.append(el("span", "txt", [`Стереть «запаяно», галочки и место остановки у ${n}? `, `Clear solder marks, checkboxes and saved position for ${n}? `, `Lötmarkierungen, Häkchen und Position für ${n} löschen? `, `清除 ${n} 的焊接标记、复选框和上次位置？ `][languages.indexOf(language)]), yes, no);
 }
 function script(src, onload, onerror) { const s = document.createElement("script"); s.src = src.split("/").map(encodeURIComponent).join("/"); s.onload = onload; s.onerror = onerror; document.head.append(s); }
 function openText(text) {
@@ -633,7 +795,11 @@ $("board").addEventListener("pointerup", () => { const d = drag; drag = null; if
 $("board").addEventListener("pointercancel", () => drag = null);
 $("stage").addEventListener("wheel", e => { e.preventDefault(); rezoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, {passive: false});
 $("mini").onclick = () => { zoom = 1; show(); };
-new ResizeObserver(() => { if (B && !$("app").hidden) { const v = target(steps[pos]); moveTo(v, true); drawMini(steps[pos]); setBox(v); highlight(steps[pos], v); } }).observe($("stage"));
+let viewport = [innerWidth, innerHeight];
+new ResizeObserver(() => {
+  const resized = viewport[0]!==innerWidth || viewport[1]!==innerHeight;
+  viewport = [innerWidth, innerHeight];
+  if (B && !$("app").hidden) { const v = !resized && box ? box : target(steps[pos]); moveTo(v, true); drawMini(steps[pos]); setBox(v); highlight(steps[pos], v); } }).observe($("stage"));
 
 (function boot() {
   const own = $("embedded");
@@ -644,9 +810,9 @@ new ResizeObserver(() => { if (B && !$("app").hidden) { const v = target(steps[p
   script("solder-projects.js", () => {
     if (!want) return;
     // конфиг выполняется как скрипт, поэтому открываем только то, что есть в списке проектов
-    if (!projects.some(b => fileOf(b) === want)) return fail("Этой платы нет в solder-projects.js.");
-    script(want, null, () => fail(`Не нашёлся ${want}. Его делает solder-helper/export_board.py.`));
-  }, () => fail("Не нашёлся solder-projects.js — список проектов рядом со страницей."));
+    if (!projects.some(b => fileOf(b) === want)) return fail(local("Этой платы нет в solder-projects.js."));
+    script(want, null, () => fail([`Не нашёлся ${want}. Его делает solder-helper/export_board.py.`, `${want} was not found. Generate it with solder-helper/export_board.py.`, `${want} wurde nicht gefunden. Die Datei mit solder-helper/export_board.py erzeugen.`, `找不到 ${want}。请使用 solder-helper/export_board.py 生成该文件。`][languages.indexOf(language)]));
+  }, () => fail(local("Не нашёлся solder-projects.js — список проектов рядом со страницей.")));
 })();
 </script>
 </body>

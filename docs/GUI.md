@@ -24,6 +24,8 @@ python3 -B gui.py "/путь к проекту/board.kicad_pcb"
 
 Проверено с Linux, PyQt6 6.10, KiCad 10, Python с pcbnew, kicad-cli и g++ с C++17. Нужна версия PyQt6 с QProcess.UnixProcessFlag.CreateNewSession. Выбор RU/EN/DE/ZH (упрощённый китайский) вверху сохраняется в настройках Qt. Системные диалоги, исходные сообщения инструментов, имена цепей и существующие HTML-отчёты сохраняют собственный язык.
 
+Новые HTML-отчёты, просмотр разводки и встроенный помощник по пайке открываются из приложения на выбранном языке. В браузере переключатель RU/EN/DE/中文 работает без сети. Для ссылки на немецкую версию добавьте в конец адреса `#de`. Также доступны `#ru`, `#en`, `#zh`. Выбор в браузере сохраняется в ссылке и не меняет настройки приложения. При переключении сохраняются выделенная цепь, масштаб, шаг пайки и отметки. Пользовательские инструкции остаются на языке автора. Если в папке уже есть другая версия каталога пайки, новые экспорты встроенного помощника попадут в соседнюю папку `solder-catalog-…`.
+
 ## Мастер разводки / Routing wizard
 
 ### Как попробовать
@@ -244,7 +246,9 @@ Each desktop run, seed race and continuation works in a private `~/tmp/pcb-assis
 
 When you open a board, the GUI checks Edge.Cuts and marks repairable gaps in red. **Close gaps on copy** is enabled by default when the entire outline can be repaired. The limit is 0.05 mm (50 µm) inclusive. Only unambiguous endpoint pairs with a movable straight segment longer than 0.10 mm qualify. Arcs and footprint positions stay fixed. Locked lines do not move. The worker reopens the corrected board in KiCad, verifies geometry and copper, and records the changes in `outline.json`. The original snapshot remains in `input/`. The verified copy is in `corrected/`. If the outline cannot be repaired or you disable the checkbox, run an audit only or fix the outline manually. Review the adjusted edges before fabrication.
 
-Run `python3 -B gui.py` from the repository root. Use the RU/EN/DE/ZH (Simplified Chinese) selector in the top right. The UI remembers your choice. Tool diagnostics, generated reports and native dialogs retain their own language.
+Run `python3 -B gui.py` from the repository root. Use the RU/EN/DE/ZH (Simplified Chinese) selector in the top right. The UI remembers your choice. Tool diagnostics, older reports and native dialogs retain their own language.
+
+New HTML reports, the routing viewer and the bundled soldering assistant open in the application language. Switch languages offline on the page or append `#ru`, `#en`, `#de` or `#zh` to the URL. Switching updates the URL and keeps the selected net, zoom, soldering step and checkmarks. Desktop preferences stay unchanged. Project notes remain in their original language. If the output folder already has a different soldering catalog version, new bundled exports use a sibling `solder-catalog-…` directory.
 
 1. Try the demo first. Enable Placement, Rotations, Pad escape check and Routing, then press Run. The demo writes to ~/tmp/pcb-assist-runs.
 2. Open a saved .kicad_pcb with Ctrl+O or drop it onto the window. Use Files and folder to select the profile, grid configuration and output directory. Each run creates a new folder under `~/tmp/pcb-assist-runs` unless you select another destination. Turn off both Placement and Routing for a KiCad audit only.

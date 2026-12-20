@@ -143,43 +143,44 @@ def bom(parts,dnp):
     return [(len(refs),' '.join(refs),*key) for key,refs in groups.items()]
 
 
-def report(path,title,parts,diameter,t):
+def report(path,title,parts,diameter,lang):
+    from html_ui import page, tr
     rows=[]
     for p in sorted(parts,key=lambda p:not p['tight']):
         reasons=[]
         if not p['fitted']:
             reasons.append('DNP' if p['dnp'] else {
-                'both':t('Контур и площадки с двух сторон. Проверить закупку узла отдельно',
+                'both':tr('Контур и площадки с двух сторон. Проверить закупку узла отдельно',
                          'Board outline and pads on both sides. Check separate procurement'),
-                'single':t('Одиночная площадка без номинала','Single pad without value'),
-                'mechanical':t('Механика, метка или контакт на плате','Mechanical, fiducial or board contact'),
-                'none':t('Нет монтажных площадок','No mounting pads')}[p['reason']])
+                'single':tr('Одиночная площадка без номинала','Single pad without value'),
+                'mechanical':tr('Механика, метка или контакт на плате','Mechanical, fiducial or board contact'),
+                'none':tr('Нет монтажных площадок','No mounting pads')}[p['reason']])
         if not p['bom']:
             reasons.append('KiCad − BOM')
         if not p['pos']:
             reasons.append('KiCad − POS')
         for num,side,n,hidden,x,y in p['tight']:
-            flag=t('внутри корпуса?','under body?') if hidden else t('тесно','tight')
-            reasons.append(f'{num} · {side} · {flag} · {n}/8 · X {x:.2f} Y {-y:.2f}')
+            flag=tr('внутри корпуса?','under body?') if hidden else tr('тесно','tight')
+            reasons.append(f'{escape(str(num))} · {escape(str(side))} · {flag} · {n}/8 · X {x:.2f} Y {-y:.2f}')
         cells=[p['ref'],p['value'],p['package'],p['side'],p['kind']]
         rows.append('<tr>'+''.join('<td>'+escape(v)+'</td>' for v in cells)
-                    +'<td>'+'<br>'.join(map(escape,reasons))+'</td></tr>')
-    note=t('Оценка по габаритам соседей на стороне пайки. Для выводных деталей проверяется обратная сторона. '
+                    +'<td>'+'<br>'.join(reasons)+'</td></tr>')
+    note=tr('Оценка по габаритам соседей на стороне пайки. Для выводных деталей проверяется обратная сторона. '
            'От центра площадки проверяются 8 направлений на 2 мм. Отмечены ≤2 свободных и возможные скрытые контакты. '
            'Высоты, порядок монтажа и фактическая форма жала не учтены. Review и Contact исключены из комплекта, сверьте вручную.',
            'Estimate using adjacent footprint bounds on the solder side, opposite face for through holes. '
            'Eight 2 mm paths from pad center. Flags at most two clear paths or potential hidden pads. '
            'Height, sequence and actual tip shape unknown. Check excluded Review and Contact entries manually.')
-    head=t('Доступ для пайки','Soldering access')
-    totals=t('Деталей для проверки','Parts to review')+' · '+str(sum(bool(p['tight']) for p in parts))
-    path.write_text(f"""<!doctype html><meta charset="utf-8"><title>{head}</title>
+    head=tr('Доступ для пайки','Soldering access')
+    totals=tr('Деталей для проверки','Parts to review')+' · '+str(sum(bool(p['tight']) for p in parts))
+    path.write_text(page(f"""<!doctype html><meta charset="utf-8"><title>PCB Assist · BOM</title>
 <style>body{{font:16px system-ui;color:#173447;margin:4%}}table{{border-collapse:collapse;width:100%}}
 th,td{{padding:8px;text-align:left;border-bottom:1px solid #bcc}}th{{position:sticky;top:0;background:#125559;color:white}}
 tr:nth-child(even){{background:#eef6f6}}td:last-child{{color:#943c14}}</style>
 <h1>{head} · {escape(title)}</h1><h2>{totals} </h2><p>Ø {diameter:g} mm · {note}</p>
-<p>KiCad 0,0 · mm · X → Y ↑ · {t('Углы KiCad, без отражения X','KiCad angles, no X mirroring')}</p>
-<table><tr><th>Ref</th><th>Value</th><th>Package</th><th>Side</th><th>Type</th>
-<th>{t('Проверить','Review')}</th></tr>{''.join(rows)}</table>""",encoding='utf8')
+<p>KiCad 0,0 · mm · X → Y ↑ · {tr('Углы KiCad, без отражения X','KiCad angles, no X mirroring')}</p>
+<table><tr><th>{tr('Поз.','Reference')}</th><th>{tr('Номинал','Value')}</th><th>{tr('Корпус','Package')}</th><th>{tr('Сторона','Side')}</th><th>{tr('Тип','Type')}</th>
+<th>{tr('Проверить','Review')}</th></tr>{''.join(rows)}</table>""",lang),encoding='utf8')
 
 
 def export(board,target,files,lang,diameter=.6):
@@ -209,7 +210,7 @@ def export(board,target,files,lang,diameter=.6):
             write_csv(target/fn,['Quantity','References','Value','Footprint','Manufacturer','MPN','LCSC','Type'],
                       bom(parts,fn=='BOM-DNP.csv'))
     if 'Soldering-access.html' in files:
-        report(target/'Soldering-access.html',board.stem,parts,diameter,t)
+        report(target/'Soldering-access.html',board.stem,parts,diameter,lang)
     if 'Assembly.pdf' in files:
         from assembly_pdf import draw
         draw(target/'Assembly.pdf',board.stem,b,fitted,t)

@@ -7,7 +7,7 @@ header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{p
 main{display:grid;grid-template-columns:1fr minmax(425px,39%);height:calc(100dvh - 70px)}section{min-height:0;display:flex;flex-direction:column;padding:14px;gap:10px}aside{background:#17212a;padding:15px 20px;overflow:auto}nav{justify-content:center}canvas{width:100%;height:100%;min-height:0;touch-action:none;cursor:grab;border-radius:10px}small,.muted{color:#a0b7c8}strong{font-size:26px;color:#9cf6dc}.bad{color:#ffb084}.ok{color:#76e6b7}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}td,th{padding:6px 3px;border-bottom:1px solid #2c404c;text-align:right}td:first-child,th:first-child{text-align:left}th{color:#a2bbc9;font-weight:500}#info{padding:12px 15px;background:#0e191f;border-radius:8px;overflow-wrap:anywhere}#pin{color:#ffcf64}summary{cursor:pointer;margin-top:10px}
 @media(max-width:900px){main{display:block;height:auto}section{height:62vh}aside{overflow:visible}header{padding:10px}button,input,select{font-size:14px;padding:6px}}
 [hidden]{display:none!important}#legend{font-size:13px}#filters{gap:6px}</style>
-<header><h1 id="title"></h1><input id="search" placeholder="J2, C51…" list="refs" aria-label="Обозначение"><datalist id="refs"></datalist><select id="nets" aria-label="Цепь"></select><button id="before">До</button><button id="after">После</button></header>
+<header><h1 id="title"></h1><input id="search" placeholder="J2, C51…" list="refs" aria-label="Обозначение"><datalist id="refs"></datalist><select id="nets" aria-label="Цепь"></select><button id="before">До</button><button id="after">После</button><select class="pcb-lang" aria-label="Language"><option value="ru">RU</option><option value="en">EN</option><option value="de">DE</option><option value="zh">中文</option></select></header>
 <main><section>
 <nav><button id="front">Верх</button><button id="back">Низ</button><button id="fit">Вся плата</button><button id="focusPart">К детали</button><button id="minus">−</button><button id="plus">+</button><button id="copper">Медь</button></nav>
 <nav id="filters" hidden><select id="group" aria-label="Группа цепей"><option value="">Все группы</option></select><span id="legend">Все слои · <span style="color:#ffae68">верх</span> · <span style="color:#a796ff">внутри</span> · <span style="color:#64e1de">низ</span></span></nav>
@@ -17,6 +17,158 @@ main{display:grid;grid-template-columns:1fr minmax(425px,39%);height:calc(100dvh
 <p class="muted">Эскиз по координатам KiCad. Контур показан габаритным прямоугольником. Дуги показаны хордами, заливки скрыты. Углы в системе KiCad. Для пути между площадками учитываются стыки концов дорожек, центр переходного и отрезки до центров площадок. Полигоны, ответвления внутри сегмента и высота переходов в расчёт пути не входят. Длина цепи включает все её ветви, без высоты переходных. Проверка кабеля выполняется по заданной области в плоскости платы.</p></aside></main>
 <script>
 'use strict';
+// Only collect static interface nodes before project data is attached.
+const phrases = {
+  "Проверка разводки": ["Routing check", "Routingprüfung", "布线检查"],
+  "Обозначение": ["Reference designator", "Referenzbezeichner", "元件位号"],
+  "Цепь": ["Net", "Netz", "网络"],
+  "До": ["Before", "Vorher", "之前"],
+  "После": ["After", "Nachher", "之后"],
+  "Верх": ["Top", "Oberseite", "顶面"],
+  "Низ": ["Bottom", "Unterseite", "底面"],
+  "Вся плата": ["Fit board", "Ganze Platine anzeigen", "显示整板"],
+  "К детали": ["Zoom to component", "Auf Bauteil zoomen", "缩放至元件"],
+  "Медь": ["Copper", "Kupfer", "铜"],
+  "Группа цепей": ["Net group", "Netzgruppe", "网络组"],
+  "Все группы": ["All groups", "Alle Gruppen", "所有组"],
+  "Все слои": ["All layers", "Alle Lagen", "所有层"],
+  "верх": ["top", "oben", "顶层"],
+  "внутри": ["inner", "innen", "内层"],
+  "низ": ["bottom", "unten", "底层"],
+  "Карта платы": ["Board map", "Platinenansicht", "电路板视图"],
+  "Колесо — масштаб": ["Scroll to zoom", "Mausrad zum Zoomen", "滚轮缩放"],
+  "Перетаскивание — сдвиг": ["Drag to pan", "Ziehen zum Verschieben", "拖动平移"],
+  "Низ показан зеркально": ["Bottom view is mirrored", "Unterseite gespiegelt", "底面为镜像视图"],
+  "● Вывод 1": ["● Pin 1", "● Pin 1", "● 1 号引脚"],
+  "Бирюзовый контур — место для кабеля": ["Turquoise outline — cable clearance", "Türkise Kontur — Freiraum für das Kabel", "青绿色轮廓表示线缆预留空间"],
+  "Эскиз по координатам KiCad.": ["Sketch based on KiCad coordinates.", "Skizze nach KiCad-Koordinaten.", "示意图基于 KiCad 坐标。"],
+  "Контур показан габаритным прямоугольником.": ["The board outline is shown as its bounding box.", "Das umschließende Rechteck stellt die Platinenkontur dar.", "以外接矩形表示板框。"],
+  "Дуги показаны хордами, заливки скрыты.": ["Arcs are shown as chords. Copper fills are hidden.", "Kreisbögen erscheinen als Sehnen. Kupferfüllungen sind ausgeblendet.", "圆弧以弦线表示，铺铜已隐藏。"],
+  "Углы в системе KiCad.": ["Angles use the KiCad convention.", "Winkel folgen der KiCad-Konvention.", "角度采用 KiCad 约定。"],
+  "Для пути между площадками учитываются стыки концов дорожек, центр переходного и отрезки до центров площадок.": ["Pad-to-pad paths use track endpoint connections, via centers and segments to pad centers.", "Pfade zwischen Pads berücksichtigen Verbindungen an Leiterbahnenden, Via-Mittelpunkte und Strecken bis zur Padmitte.", "焊盘间路径计入走线端点连接、过孔中心以及通往焊盘中心的线段。"],
+  "Полигоны, ответвления внутри сегмента и высота переходов в расчёт пути не входят.": ["Path calculations exclude copper zones, branches within track segments and via height.", "Die Pfadberechnung lässt Kupferzonen, Abzweige innerhalb von Segmenten und Via-Höhen aus.", "路径计算不计入铺铜区、线段中途的分支及过孔高度。"],
+  "Длина цепи включает все её ветви, без высоты переходных.": ["Net length includes all branches and excludes via height.", "Die Netzlänge umfasst alle Zweige ohne Via-Höhen.", "网络长度包含所有分支，不计过孔高度。"],
+  "Проверка кабеля выполняется по заданной области в плоскости платы.": ["Cable clearance is checked within the specified area in the board plane.", "Der Kabelfreiraum wird im festgelegten Bereich der Platinenebene geprüft.", "线缆空间检查采用板平面内的指定区域。"],
+  "Все цепи": ["All nets", "Alle Netze", "所有网络"],
+  "Первый этап": ["First stage", "Erste Stufe", "第一阶段"],
+  "Проверено закреплённых цепей": ["Locked nets checked", "Geprüfte gesperrte Netze", "已检查的锁定网络数"],
+  "мм": ["mm", "mm", "毫米"],
+  "переходных": ["vias", "Vias", "个过孔"],
+  "Переходных": ["Vias", "Vias", "过孔数"],
+  "превышение на": ["over limit by", "Grenzwert überschritten um", "超出数量"],
+  "DRC · ошибок": ["DRC · errors", "DRC · Fehler", "DRC · 错误数"],
+  "осталось соединить": ["connections remaining", "noch zu verbindende Anschlüsse", "剩余待连接数"],
+  "обрывов": ["opens", "Unterbrechungen", "开路数"],
+  "предупреждений": ["warnings", "Warnungen", "警告数"],
+  "Расхождения со схемой": ["Schematic mismatches", "Abweichungen vom Schaltplan", "与原理图不一致项"],
+  "нет проверки": ["not checked", "nicht geprüft", "未检查"],
+  "Сверление в SMD": ["Drill holes in SMD pads", "Bohrungen in SMD-Pads", "贴片焊盘内钻孔"],
+  "Проверено пар цепей": ["Net pairs checked", "Geprüfte Netzpaare", "已检查的网络对数"],
+  "Цепи": ["Nets", "Netze", "网络"],
+  "Зазор": ["Clearance", "Abstand", "间距"],
+  "Мин.": ["Min.", "Min.", "最小值"],
+  "Замечания профиля": ["Profile findings", "Profilhinweise", "配置规则检查结果"],
+  "Позиция сохранена": ["Position retained", "Position beibehalten", "位置已保留"],
+  "Предел профиля": ["Profile limit", "Profilgrenzwert", "配置限值"],
+  "Путь по дорожкам ≈": ["Track path ≈", "Leiterbahnpfad ≈", "沿走线路径 ≈"],
+  "переходов": ["vias", "Vias", "过孔数"],
+  "Путь по отдельным дорожкам не найден": ["No track-only path found", "Kein reiner Leiterbahnpfad gefunden", "未找到仅沿走线的路径"],
+  "Лучшее место для каждого допустимого угла, мм": ["Best position for each allowed angle, mm", "Beste Position je zulässigem Winkel, mm", "各允许角度的最佳位置，毫米"],
+  "Площадки": ["Pads", "Pads", "焊盘"],
+  "Разъёмы и фиксированные детали": ["Connectors and fixed components", "Steckverbinder und fixierte Bauteile", "连接器与固定元件"],
+  "Пара": ["Pair", "Paar", "配对"],
+  "Новые участки": ["New spans", "Neue Abschnitte", "新增走线段"],
+  "Сигналы": ["Signals", "Signale", "信号"],
+  "Земля": ["Ground", "Masse", "地"],
+  "без заливки": ["without copper fill", "ohne Kupferfüllung", "无铺铜"],
+  "Выберите строку.": ["Select a row.", "Zeile auswählen.", "请选择一行。"],
+  "Розовый": ["Pink", "Rosa", "粉色"],
+  "участок проверки,": ["segment under test,", "geprüfter Abschnitt,", "受检线段，"],
+  "голубой": ["light blue", "hellblau", "浅蓝色"],
+  "цифровая дорожка,": ["digital trace,", "digitale Leiterbahn,", "数字信号走线，"],
+  "зелёный": ["green", "grün", "绿色"],
+  "заливка земли.": ["ground fill.", "Massefüllung.", "接地铺铜。"],
+  "Нет дорожек": ["No tracks", "Keine Leiterbahnen", "无走线"],
+  "нет соседней заливки земли": ["no adjacent ground fill", "keine benachbarte Massefüllung", "无相邻接地铺铜"],
+  "Опора не определена": ["Reference unknown", "Referenz unbestimmt", "参考平面未确定"],
+  "Общая опора": ["Shared reference", "Gemeinsame Referenz", "共用参考平面"],
+  "Рядом": ["Near", "Nah", "近"],
+  "Далеко": ["Far", "Fern", "远"],
+  "Нет перехода": ["No via", "Kein Via", "无过孔"],
+  "Возврат": ["Return paths", "Rückstrompfade", "回流路径"],
+  "Наводки": ["Crosstalk", "Übersprechen", "串扰"],
+  "Геометрия": ["Geometry only", "Nur Geometrie", "仅考虑几何关系"],
+  "Нужны обе группы": ["Select both groups", "Beide Gruppen auswählen", "请选择两组"],
+  "Соседство": ["Trace proximity", "Leiterbahnnähe", "走线邻近情况"],
+  "Нет двух групп дорожек для сравнения": ["Two track groups are needed for comparison", "Zum Vergleich sind zwei Leiterbahngruppen nötig", "需要两组走线进行比较"],
+  "Просветы": ["Ground fill gaps", "Lücken in der Massefüllung", "接地铺铜缺口"],
+  "Переходы": ["Vias", "Vias", "过孔"],
+  "Питание": ["Power", "Versorgung", "电源"],
+  "Длина уже цели": ["Length below target width", "Länge unter Sollbreite", "低于目标线宽的走线长度"],
+  "Неподвижные детали": ["Fixed components", "Fixierte Bauteile", "固定元件"],
+  "Развязка · питание": ["Decoupling · power", "Entkopplung · Versorgung", "去耦 · 电源"],
+  "По дорожкам без заливок и высоты переходов.": ["Along tracks, excluding copper fills and via height.", "Entlang der Leiterbahnen, ohne Kupferfüllungen und Via-Höhen.", "沿走线计算，不计铺铜及过孔高度。"],
+  "* — в цепи есть заливка.": ["* — net includes a copper fill.", "* — Netz enthält eine Kupferfüllung.", "* 表示网络含铺铜。"],
+  "«?» — путь неизвестен.": ["“?” — path unknown.", "„?“ — Pfad unbekannt.", "“?” 表示路径未知。"],
+  "Прямая": ["Straight-line distance", "Luftlinie", "直线距离"],
+  "Медь, мм": ["Copper length, mm", "Kupferlänge, mm", "铜箔路径长度，毫米"],
+  "Перех.": ["Vias", "Vias", "过孔数"],
+  "Между центрами площадок, мм": ["Pad center-to-center distance, mm", "Abstand der Padmitten, mm", "焊盘中心距，毫米"],
+  "Угол": ["Angle", "Winkel", "角度"],
+  "Длина меди по цепям, мм": ["Copper length by net, mm", "Kupferlänge je Netz, mm", "各网络走线长度，毫米"],
+  "Опорные слои": ["Reference layers", "Bezugslagen", "参考层"],
+  "Зазор мин.": ["Min gap", "Min. Abstand", "最小间距"],
+  "Слои": ["Layers", "Lagen", "层"],
+  "Опора": ["Reference", "Bezug", "参考"],
+  "Мостик, мм": ["Bridge mm", "Brücke mm", "桥接距离 mm"],
+  "Подключено": ["Connected", "Verbunden", "已连接"],
+  "Заливки": ["Fills", "Flächen", "覆铜"],
+  "Ближайший, мм": ["Nearest mm", "Nächste mm", "最近距离 mm"],
+  "Чувствительная": ["Sensitive", "Empfindlich", "敏感"],
+  "Цифровая": ["Digital", "Digital", "数字"],
+  "Слой": ["Layer", "Lage", "层"],
+  "Цель": ["Target", "Ziel", "目标"],
+  "Сейчас": ["Now", "Jetzt", "当前"],
+  "Ширина": ["Width", "Breite", "线宽"]
+};
+const languages = ['ru','en','de','zh'];
+const pickers = document.querySelectorAll('.pcb-lang');
+const codeFromURL = () => location.hash.slice(1).toLowerCase().split('-')[0];
+let language = languages.includes(codeFromURL()) ? codeFromURL() : 'ru';
+const local = value => Object.hasOwn(phrases,value) ? phrases[value][languages.indexOf(language)-1] ?? value : value;
+const uiPattern = new RegExp(Object.keys(phrases).sort((a,b)=>b.length-a.length)
+  .map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
+const uiText = s => s.replace(uiPattern,local);
+const uiNodes = [];
+for(const e of document.querySelectorAll('body *:not(script):not(style)')){
+  for(const node of e.childNodes){
+    if(node.nodeType!==Node.TEXT_NODE || !/[а-яё]/i.test(node.data)) continue;
+    const original=node.data;
+    uiNodes.push(()=>node.data=uiText(original));
+  }
+  for(const attr of ['aria-label','placeholder','title']){
+    const value=e.getAttribute(attr);
+    if(value) uiNodes.push(()=>e.setAttribute(attr,local(value)));
+  }
+}
+const originalTitle=document.title;
+function setLanguage(code){
+  language=code;
+  document.documentElement.lang=code==='zh'?'zh-Hans':code;
+  document.title=local(originalTitle);
+  pickers.forEach(e=>e.value=code);
+  uiNodes.forEach(update=>update());
+}
+setLanguage(language);
+pickers.forEach(e=>e.onchange=()=>{
+  setLanguage(e.value);
+  location.hash=language;
+  refreshLanguage();
+});
+addEventListener('hashchange',()=>{
+  const code=languages.includes(codeFromURL())?codeFromURL():'ru';
+  if(code!==language){setLanguage(code);refreshLanguage()}
+});
 const data=/*BOARD*/;
 const $=id=>document.getElementById(id),cv=$('map'),g=cv.getContext('2d');
 const safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -32,7 +184,7 @@ function highlight(n){return groups[$('group').value]?.includes(n)}
 $('before').hidden=$('after').hidden=!data.base;
 const names=Object.keys(b.parts).sort((a,c)=>a.localeCompare(c,'en',{numeric:true}));
 $('refs').innerHTML=names.map(n=>'<option value="'+safe(n)+'">').join('');
-$('nets').add(new Option('Все цепи',''));
+$('nets').add(new Option(local('Все цепи'),''));
 for(const n of new Set([...data.watch,...Object.keys(b.nets).sort(),...Object.values(b.parts).flatMap(f=>f.pads.map(p=>p[1]))])) if(n&&!n.startsWith('unconnected-'))$('nets').add(new Option(n,n));
 function fit(f){
  let [x,y,a,d]=b.bounds;
@@ -170,83 +322,89 @@ function draw(){
  for(const [id,on] of entries({front:side==='F',back:side==='B',before:b===data.base,after:b===data.active,copper}))$(id).classList.toggle('on',on)
 }
 function table(cols,rows){return '<table><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.join('')+'</table>'}
-function show(){
- signalHit=null;
+function refreshLanguage(){
+ const expanded=[...document.querySelectorAll('aside details')].map(d=>d.open);
+ $('nets').options[0].text=local('Все цепи');
+ show(true);
+ document.querySelectorAll('aside details').forEach((d,i)=>d.open=expanded[i]);
+}
+function show(keepSelection=false){
+ if(keepSelection!==true)signalHit=null;
  $('legend').hidden=!$('group').value;
  const f=b.parts[ref],d=b.drc,p=b.pairs[ref],prev=data.base;
- $('totals').innerHTML=(b.verified?'<p class="ok">'+(b.stage?'Первый этап · ':'')+'Проверено закреплённых цепей · '+b.verified+'</p>':'')+'<div class="row"><strong>'+number(b.length)+' мм</strong> · '+b.vias.length+' переходных</div>'+
- (Number.isInteger(b.via_limit)?'<p class="'+(b.vias.length>b.via_limit?'bad':'ok')+'">Переходных · '+b.vias.length+' / '+b.via_limit+(b.vias.length>b.via_limit?' · превышение на '+(b.vias.length-b.via_limit):'')+'</p>':'')+
- (d?'<p class="'+(d.errors||(!b.stage&&d.opens)||d.parity?'bad':'ok')+'">DRC · ошибок '+d.errors+(b.stage?' · осталось соединить ':' · обрывов ')+d.opens+' · предупреждений '+d.warnings+'<br>Расхождения со схемой · '+(d.parity??'нет проверки')+'</p>':'')+
+ $('totals').innerHTML=(b.verified?'<p class="ok">'+(b.stage?uiText('Первый этап · '):'')+uiText('Проверено закреплённых цепей · ')+b.verified+'</p>':'')+'<div class="row"><strong>'+number(b.length)+uiText(' мм</strong> · ')+b.vias.length+uiText(' переходных</div>')+
+ (Number.isInteger(b.via_limit)?'<p class="'+(b.vias.length>b.via_limit?'bad':'ok')+uiText('">Переходных · ')+b.vias.length+' / '+b.via_limit+(b.vias.length>b.via_limit?uiText(' · превышение на ')+(b.vias.length-b.via_limit):'')+'</p>':'')+
+ (d?'<p class="'+(d.errors||(!b.stage&&d.opens)||d.parity?'bad':'ok')+uiText('">DRC · ошибок ')+d.errors+(b.stage?uiText(' · осталось соединить '):uiText(' · обрывов '))+d.opens+uiText(' · предупреждений ')+d.warnings+uiText('<br>Расхождения со схемой · ')+(d.parity??uiText('нет проверки'))+'</p>':'')+
  (b.copper && (b.copper.gaps.length || b.copper.drills.length) ?
- '<details><summary>Сверление в SMD · '+b.copper.drills.length+' · Проверено пар цепей · '+b.copper.gaps.length+'</summary>'+
+ uiText('<details><summary>Сверление в SMD · ')+b.copper.drills.length+uiText(' · Проверено пар цепей · ')+b.copper.gaps.length+'</summary>'+
  b.copper.drills.map(d=>safe(d.pad)+' · '+safe(d.net)+' · '+d.xy.map(number).join(' / ')).join('<br>')+
- '<table><tr><th>Цепи</th><th>Зазор</th><th>Мин.</th></tr>'+
+ uiText('<table><tr><th>Цепи</th><th>Зазор</th><th>Мин.</th></tr>')+
  b.copper.gaps.slice().sort((a,b)=>a.mm-b.mm).map(g=>'<tr class="'+(g.mm<g.limit?'bad':'')+'"><td>'+g.nets.map(safe).join(' ↔ ')+'<br>'+safe(g.layer)+'</td><td>'+g.mm.toFixed(3)+'</td><td>'+g.limit.toFixed(2)+'</td></tr>').join('')+'</table></details>':'')+
- (b.issues.length?'<details class="bad"><summary>Замечания профиля · '+b.issues.length+'</summary>'+b.issues.map(safe).join('<br>')+'</details>':'');
+ (b.issues.length?uiText('<details class="bad"><summary>Замечания профиля · ')+b.issues.length+'</summary>'+b.issues.map(safe).join('<br>')+'</details>':'');
  const angles=b===data.active&&data.angles[ref];
- $('info').innerHTML=f?'<strong>'+safe(ref)+'</strong>'+((b.preplaced||[]).includes(ref)?' · Позиция сохранена':'')+'　'+safe(f.value)+'<br>'+safe(f.fp)+'<br>'+(f.side==='F'?'Верх':'Низ')+' · '+f.angle+'° · X '+number(f.xy[0])+'　Y '+number(f.xy[1])+
- (p?'<p>'+safe(ref+'.'+p.pair[0]+' → '+p.pair[1]+'.'+p.pair[2])+' · '+number(p.mm)+' мм<br>Предел профиля '+p.limit+' мм · '+safe(p.net)+'<br>'+(p.path?'Путь по дорожкам ≈ '+number(p.path[0])+' мм · переходов '+p.path[1]:'Путь по отдельным дорожкам не найден')+'</p>':'')+
- (angles?'<small>Лучшее место для каждого допустимого угла, мм<br>'+entries(angles).map(([a,v])=>a+'° · '+number(v)).join('　')+'</small>':'')+
- '<details><summary>Площадки</summary>'+f.pads.map(q=>safe(q[0]+'　'+q[1])).join('<br>')+'</details>':'';
- let html='<h2>Разъёмы и фиксированные детали</h2><div class="row">'+Object.keys({...data.fixed,...data.active.cables}).map(n=>'<button data-id="'+safe(n)+'">'+safe(n)+'</button>').join('')+'</div>';
+ $('info').innerHTML=f?'<strong>'+safe(ref)+'</strong>'+((b.preplaced||[]).includes(ref)?uiText(' · Позиция сохранена'):'')+'　'+safe(f.value)+'<br>'+safe(f.fp)+'<br>'+(f.side==='F'?uiText('Верх'):uiText('Низ'))+' · '+f.angle+'° · X '+number(f.xy[0])+'　Y '+number(f.xy[1])+
+ (p?'<p>'+safe(ref+'.'+p.pair[0]+' → '+p.pair[1]+'.'+p.pair[2])+' · '+number(p.mm)+uiText(' мм<br>Предел профиля ')+p.limit+uiText(' мм · ')+safe(p.net)+'<br>'+(p.path?uiText('Путь по дорожкам ≈ ')+number(p.path[0])+uiText(' мм · переходов ')+p.path[1]:uiText('Путь по отдельным дорожкам не найден'))+'</p>':'')+
+ (angles?uiText('<small>Лучшее место для каждого допустимого угла, мм<br>')+entries(angles).map(([a,v])=>a+'° · '+number(v)).join('　')+'</small>':'')+
+ uiText('<details><summary>Площадки</summary>')+f.pads.map(q=>safe(q[0]+'　'+q[1])).join('<br>')+'</details>':'';
+ let html=uiText('<h2>Разъёмы и фиксированные детали</h2><div class="row">')+Object.keys({...data.fixed,...data.active.cables}).map(n=>'<button data-id="'+safe(n)+'">'+safe(n)+'</button>').join('')+'</div>';
  if(b.diff_pair){
   const {settings:s,result:r}=b.diff_pair;
-  html+='<h2>Пара · Pair · '+safe(s.layer)+'</h2><p>Новые участки · New spans</p>'+
-   table(['Net','mm'],[s.plus,s.minus].map((n,i)=>'<tr data-net="'+safe(n)+'"><td>'+safe(n)+'</td><td>'+r.length_mm[i].toFixed(3)+'</td></tr>'))+
-   '<p>Δ '+r.skew_mm.toFixed(3)+' mm · ∥ '+r.coupled_mm.toFixed(3)+' mm ('+r.percent.toFixed(1)+'%)<br>W '+s.width_mm.toFixed(3)+' mm · min gap '+r.gap_mm.toFixed(3)+' mm</p>';
+  html+=uiText('<h2>Пара · ')+safe(s.layer)+uiText('</h2><p>Новые участки</p>')+
+   table([uiText('Цепь'),'mm'],[s.plus,s.minus].map((n,i)=>'<tr data-net="'+safe(n)+'"><td>'+safe(n)+'</td><td>'+r.length_mm[i].toFixed(3)+'</td></tr>'))+
+   '<p>Δ '+r.skew_mm.toFixed(3)+' mm · ∥ '+r.coupled_mm.toFixed(3)+' mm ('+r.percent.toFixed(1)+'%)<br>W '+s.width_mm.toFixed(3)+uiText(' mm · Зазор мин. ')+r.gap_mm.toFixed(3)+' mm</p>';
  }
  if(b.signals){
   const r=b.signals;
-  html+='<h2>Сигналы · Signals</h2><p>Земля · '+r.config.ground.map(safe).join(', ')+' · без заливки '+number(r.uncovered_mm)+' / '+number(r.checked_mm)+' мм</p>';
-  html+='<p style="font-size:13px">Выберите строку. <span style="color:#ff7898">Розовый</span> · участок проверки, <span style="color:#50e6fe">голубой</span> · цифровая дорожка, <span style="color:#46c8b5">зелёный</span> · заливка земли.</p>';
-  if(r.missing.length)html+='<p>Нет дорожек · '+r.missing.map(safe).join(', ')+'</p>';
-  for(const [layer,mm] of entries(r.unreferenced))html+='<p>'+safe(layer)+' · нет соседней заливки земли · '+number(mm)+' мм</p>';
+  html+=uiText('<h2>Сигналы</h2><p>Земля · ')+r.config.ground.map(safe).join(', ')+uiText(' · без заливки ')+number(r.uncovered_mm)+' / '+number(r.checked_mm)+uiText(' мм</p>');
+  html+=uiText('<p style="font-size:13px">Выберите строку. <span style="color:#ff7898">Розовый</span> · участок проверки, <span style="color:#50e6fe">голубой</span> · цифровая дорожка, <span style="color:#46c8b5">зелёный</span> · заливка земли.</p>');
+  if(r.missing.length)html+=uiText('<p>Нет дорожек · ')+r.missing.map(safe).join(', ')+'</p>';
+  for(const [layer,mm] of entries(r.unreferenced))html+='<p>'+safe(layer)+uiText(' · нет соседней заливки земли · ')+number(mm)+uiText(' мм</p>');
   if(r.returns){
-   const states={unknown:'Опора не определена / Unknown',shared:'Общая опора / Shared',near:'Рядом / Near',far:'Далеко / Far',missing:'Нет перехода / Missing'};
-   html+='<details open><summary>Возврат · Return paths · '+r.returns.length+' · '+r.config.return_mm+' mm</summary>';
-   html+=table(['Net','Layers','Reference','Bridge mm'],r.returns.map((h,i)=>
+   const states={unknown:uiText('Опора не определена'),shared:uiText('Общая опора'),near:uiText('Рядом'),far:uiText('Далеко'),missing:uiText('Нет перехода')};
+   html+=uiText('<details open><summary>Возврат · ')+r.returns.length+' · '+r.config.return_mm+' mm</summary>';
+   html+=table([uiText('Цепь'),uiText('Слои'),uiText('Опора'),uiText('Мостик, мм')],r.returns.map((h,i)=>
     '<tr data-hit="returns" data-index="'+i+'"><td>'+safe(h.net)+'</td><td>'+safe(h.layers.join(' / '))+'</td><td>'+states[h.state]+'</td><td>'+(h.distance==null?'—':number(h.distance))+'</td></tr>'))+'</details>';
-   html+='<details><summary>Земля · Ground vias · '+r.ground_vias.length+' · '+r.ground_layers.map(safe).join(', ')+'</summary>';
+   html+=uiText('<details><summary>Земля · ')+r.ground_vias.length+' · '+r.ground_layers.map(safe).join(', ')+'</summary>';
    const old=new Set((prev?.vias||[]).map(v=>JSON.stringify(v)));
-   html+=table(['Net','XY mm','Connected','Fills','Nearest mm'],r.ground_vias.map((h,i)=>
+   html+=table([uiText('Цепь'),'XY mm',uiText('Подключено'),uiText('Заливки'),uiText('Ближайший, мм')],r.ground_vias.map((h,i)=>
     '<tr data-hit="ground_vias" data-index="'+i+'"><td>'+(h.incomplete?'⚠ ':prev&&!old.has(JSON.stringify([h.net,...h.xy]))?'＋ ':'')+safe(h.net)+'</td><td>'+h.xy.map(x=>number(x)).join(', ')+'</td><td>'+safe(h.layers.join(' / '))+'</td><td>'+safe(h.fills.join(' / '))+'</td><td>'+(h.spacing==null?'—':number(h.spacing))+'</td></tr>'))+'</details>';
   }
   if(r.parallel){
-   html+='<details open><summary>Наводки · Crosstalk · '+r.parallel.length+'</summary><p>Геометрия · Geometry only · L ≥ '+r.config.parallel_mm+' mm · g &lt; '+r.config.gap_mm+' mm</p>';
-   html+=r.comparable?table(['Sensitive','Digital','Layer','L mm','g mm','L/g'],r.parallel.map((h,i)=>
-    '<tr data-hit="parallel" data-index="'+i+'"><td>'+safe(h.net)+'</td><td>'+safe(h.other)+'</td><td>'+safe(h.layer)+'</td><td>'+h.mm.toFixed(3)+'</td><td>'+h.gap.toFixed(3)+'</td><td>'+h.ratio.toFixed(1)+'</td></tr>')):'<p>Нужны обе группы · Select both groups</p>';
+   html+=uiText('<details open><summary>Наводки · ')+r.parallel.length+uiText('</summary><p>Геометрия · L ≥ ')+r.config.parallel_mm+' mm · g &lt; '+r.config.gap_mm+' mm</p>';
+   html+=r.comparable?table([uiText('Чувствительная'),uiText('Цифровая'),uiText('Слой'),'L mm','g mm','L/g'],r.parallel.map((h,i)=>
+    '<tr data-hit="parallel" data-index="'+i+'"><td>'+safe(h.net)+'</td><td>'+safe(h.other)+'</td><td>'+safe(h.layer)+'</td><td>'+h.mm.toFixed(3)+'</td><td>'+h.gap.toFixed(3)+'</td><td>'+h.ratio.toFixed(1)+'</td></tr>')):uiText('<p>Нужны обе группы</p>');
    html+='</details>';
   }
-  html+='<details open><summary>Соседство · '+r.near.length+' · &lt; '+r.config.gap_mm+' мм</summary>';
-  html+=r.comparable?table(['Sensitive','Digital','Layer','Gap','mm'],r.near.map((h,i)=>
-    '<tr data-hit="near" data-index="'+i+'"><td>'+safe(h.net)+'</td><td>'+safe(h.other)+'</td><td>'+safe(h.layer)+'</td><td>'+h.gap.toFixed(3)+'</td><td>'+(h.mm<.001?'&lt;0.001':h.mm.toFixed(3))+'</td></tr>')):'<p>Нет двух групп дорожек для сравнения</p>';
-  html+='</details><details open><summary>Просветы · '+r.gaps.length+' · ≥ '+r.config.min_mm+' мм</summary>';
-  html+=table(['Net','Layer','Ground','mm'],r.gaps.map((h,i)=>
+  html+=uiText('<details open><summary>Соседство · ')+r.near.length+' · &lt; '+r.config.gap_mm+uiText(' мм</summary>');
+  html+=r.comparable?table([uiText('Чувствительная'),uiText('Цифровая'),uiText('Слой'),'Gap','mm'],r.near.map((h,i)=>
+    '<tr data-hit="near" data-index="'+i+'"><td>'+safe(h.net)+'</td><td>'+safe(h.other)+'</td><td>'+safe(h.layer)+'</td><td>'+h.gap.toFixed(3)+'</td><td>'+(h.mm<.001?'&lt;0.001':h.mm.toFixed(3))+'</td></tr>')):uiText('<p>Нет двух групп дорожек для сравнения</p>');
+  html+=uiText('</details><details open><summary>Просветы · ')+r.gaps.length+' · ≥ '+r.config.min_mm+uiText(' мм</summary>');
+  html+=table([uiText('Цепь'),uiText('Слой'),uiText('Земля'),'mm'],r.gaps.map((h,i)=>
     '<tr data-hit="gaps" data-index="'+i+'"><td>'+safe(h.net)+(h.via?' · via':'')+'</td><td>'+safe(h.layer)+'</td><td>'+safe(h.ref)+'</td><td>'+number(h.mm)+'</td></tr>'))+'</details>';
  }
  if(prev && prev.vias.length>data.active.vias.length){
   const delta=entries(prev.nets).map(([n,v])=>[n,v[1],data.active.nets[n]?.[1]??0]).filter(([,x,y])=>x!==y);
-  html+='<h2>Переходы · Vias · '+prev.vias.length+' → '+data.active.vias.length+'</h2>'+
-   table(['Net','Before','After','Δ'],delta.map(([n,x,y])=>'<tr data-net="'+safe(n)+'" class="'+(net===n?'on':'')+'"><td>'+safe(n)+'</td><td>'+x+'</td><td>'+y+'</td><td>'+(y-x)+'</td></tr>'));
+  html+=uiText('<h2>Переходы · ')+prev.vias.length+' → '+data.active.vias.length+'</h2>'+
+   table([uiText('Цепь'),uiText('До'),uiText('После'),'Δ'],delta.map(([n,x,y])=>'<tr data-net="'+safe(n)+'" class="'+(net===n?'on':'')+'"><td>'+safe(n)+'</td><td>'+x+'</td><td>'+y+'</td><td>'+(y-x)+'</td></tr>'));
  }
  if(Object.keys(b.power||{}).length){
-  html+='<h2>Питание · Power · mm</h2><p>Длина уже цели · Length below target</p>';
-  html+=table(['Net','Min','Target','Before','Now','🔒'],entries(b.power).map(([name,r])=>
+  html+=uiText('<h2>Питание · mm</h2><p>Длина уже цели</p>');
+  html+=table([uiText('Цепь'),'Min',uiText('Цель'),uiText('До'),uiText('Сейчас'),'🔒'],entries(b.power).map(([name,r])=>
    '<tr data-net="'+safe(name)+'"><td>'+safe(name)+'</td><td>'+(r.minimum??'—')+'</td><td>'+r.target+
    '</td><td>'+number(prev?.power?.[name]?.below)+'</td><td>'+number(r.below)+'</td><td>'+number(r.locked)+'</td></tr>'));
   const rail=b.power[net];
-  if(rail?.segments?.length)html+=table(['Layer','X','Y','Width','mm'],rail.segments.map((s,i)=>
+  if(rail?.segments?.length)html+=table([uiText('Слой'),'X','Y',uiText('Ширина'),'mm'],rail.segments.map((s,i)=>
    '<tr data-segment="'+i+'"><td>'+(s.locked?'🔒 ':'')+safe(s.layer)+'</td><td>'+number(s.xy[0])+
    '</td><td>'+number(s.xy[1])+'</td><td>'+s.width+'</td><td>'+number(s.mm)+'</td></tr>'));
  }
- if(b.preplaced?.length)html+='<details><summary>Неподвижные детали · '+b.preplaced.length+'</summary>'+b.preplaced.map(safe).join(' · ')+'</details>';
+ if(b.preplaced?.length)html+=uiText('<details><summary>Неподвижные детали · ')+b.preplaced.length+'</summary>'+b.preplaced.map(safe).join(' · ')+'</details>';
  if(Object.keys(b.decoupling||{}).length){
-  html+='<h2>Развязка · питание</h2><p>По дорожкам без заливок и высоты переходов. * — в цепи есть заливка. «?» — путь неизвестен.</p>';
-  html+=table(['Пара','Прямая','Медь, мм','Перех.'],entries(b.decoupling).sort((a,c)=>(c[1].path?.[0]??-1)-(a[1].path?.[0]??-1)).map(([r,q])=>
+  html+=uiText('<h2>Развязка · питание</h2><p>По дорожкам без заливок и высоты переходов. * — в цепи есть заливка. «?» — путь неизвестен.</p>');
+  html+=table([uiText('Пара'),uiText('Прямая'),uiText('Медь, мм'),uiText('Перех.')],entries(b.decoupling).sort((a,c)=>(c[1].path?.[0]??-1)-(a[1].path?.[0]??-1)).map(([r,q])=>
     '<tr data-id="'+safe(r)+'" class="'+(q.status==='long'?'bad':r===ref?'on':'')+'"><td>'+safe(r+' → '+q.pair[1]+'.'+q.pair[2])+(q.pour?' *':'')+'</td><td>'+number(q.mm)+'</td><td>'+(q.path?number(q.path[0]):'?')+(q.limit?' / '+number(q.limit):'')+'</td><td>'+(q.path?.[1]??'?')+'</td></tr>'));
  }
- if(Object.keys(b.pairs).length)html+='<h2>Между центрами площадок, мм</h2>'+table(['Пара','До','После','Угол'],entries(data.active.pairs).map(([r,q])=>'<tr data-id="'+safe(r)+'" class="'+(ref===r?'on':'')+'"><td>'+safe(r+' → '+q.pair[1]+'.'+q.pair[2])+'</td><td>'+number(prev?.pairs[r]?.mm)+'</td><td>'+number(q.mm)+'</td><td>'+data.active.parts[r].angle+'°</td></tr>'));
- html+='<h2>Длина меди по цепям, мм</h2>'+table(['Цепь','До','После','Переходы'],(data.watch.length?data.watch:Object.keys(data.active.nets).sort()).map(n=>'<tr data-net="'+safe(n)+'" class="'+(net===n?'on':'')+'"><td>'+safe(n)+'</td><td>'+number(prev?.nets[n]?.[0])+'</td><td>'+number(data.active.nets[n]?.[0])+'</td><td>'+(data.active.nets[n]?.[1]??'—')+'</td></tr>'));
+ if(Object.keys(b.pairs).length)html+=uiText('<h2>Между центрами площадок, мм</h2>')+table([uiText('Пара'),uiText('До'),uiText('После'),uiText('Угол')],entries(data.active.pairs).map(([r,q])=>'<tr data-id="'+safe(r)+'" class="'+(ref===r?'on':'')+'"><td>'+safe(r+' → '+q.pair[1]+'.'+q.pair[2])+'</td><td>'+number(prev?.pairs[r]?.mm)+'</td><td>'+number(q.mm)+'</td><td>'+data.active.parts[r].angle+'°</td></tr>'));
+ html+=uiText('<h2>Длина меди по цепям, мм</h2>')+table([uiText('Цепь'),uiText('До'),uiText('После'),uiText('Переходы')],(data.watch.length?data.watch:Object.keys(data.active.nets).sort()).map(n=>'<tr data-net="'+safe(n)+'" class="'+(net===n?'on':'')+'"><td>'+safe(n)+'</td><td>'+number(prev?.nets[n]?.[0])+'</td><td>'+number(data.active.nets[n]?.[0])+'</td><td>'+(data.active.nets[n]?.[1]??'—')+'</td></tr>'));
  $('results').innerHTML=html;$('nets').value=net;draw()
 }
 function choose(n,focus=true){if(!Object.hasOwn(b.parts,n))return;$('group').value='';ref=n;side=b.parts[n].side;net=b.decoupling?.[n]?.net||b.pairs[n]?.net||'';$('search').value=n;show();if(focus)fit(b.parts[n])}
@@ -283,6 +441,6 @@ cv.onpointerup=e=>{if(drag&&Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<4){
  const [x,y]=world(e.offsetX,e.offsetY), hits=entries(b.parts).filter(([n,f])=>{const [l,t,r,u]=f.box;return f.side===side&&l<x&&x<r&&t<y&&y<u});
  const area=([n,f])=>(f.box[2]-f.box[0])*(f.box[3]-f.box[1]);hits.sort((a,c)=>area(a)-area(c));if(hits.length)choose(hits[0][0],false)
 }drag=null};cv.onpointercancel=()=>drag=null;
-new ResizeObserver(()=>{w=cv.clientWidth;h=cv.clientHeight;cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio;fit()}).observe(cv);
+new ResizeObserver(()=>{const first=!w;w=cv.clientWidth;h=cv.clientHeight;cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio;first?fit():draw()}).observe(cv);
 show();
 </script></html>

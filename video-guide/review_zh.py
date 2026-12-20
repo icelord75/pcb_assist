@@ -8,6 +8,9 @@ from pathlib import Path
 
 from pypinyin import Style, lazy_pinyin
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
+from html_ui import page, tr
+
 
 def han(text):
     return re.sub(r"[\s，。？！、,.?!]", "", text)
@@ -29,7 +32,8 @@ def report(folder):
     cues = json.loads((folder / "timeline.json").read_text(encoding="utf-8"))["cues"]
     if [c["shot"] for c in cues] != [r["shot"] for r in lines]:
         raise ValueError("ASR report and cut have different shots")
-    labels = ["Текст совпал", "Совпал пиньинь с тонами", "Сверить тоны", "Сверить речь"]
+    labels = [tr('Текст совпал','Text matches'), tr('Совпал пиньинь с тонами','Pinyin and tones match'),
+              tr('Сверить тоны','Check tones'), tr('Сверить речь','Check speech')]
     counts = [0] * len(labels)
     cards = []
     for row, cue in zip(lines, cues):
@@ -39,12 +43,12 @@ def report(folder):
         cards.append(f"""<article class="r{result}">
 <button data-start="{cue['start']}" data-end="{cue['end']}">▶ {t//60:02}:{t%60:02}</button>
 <strong>{labels[result]}</strong><p>{escape(cue['text']['ru'])}</p>
-<div lang="zh-Hans"><small>Текст</small>{escape(row['script'])}</div>
+<div lang="zh-Hans"><small>{tr('Текст','Script')}</small>{escape(row['script'])}</div>
 <div lang="zh-Hans"><small>ASR</small>{escape(row['recognized'])}</div></article>""")
     summary = " · ".join(f"{label} — {n}" for label, n in zip(labels, counts))
     html = """<!doctype html><html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PCB Assist · Проверка китайской озвучки</title>
+<title>PCB Assist · ASR</title>
 <style>
 body{background:#0b141e;color:#eef5fb;font:16px/1.5 system-ui;margin:24px auto;padding:0 16px;max-width:1280px}
 h1{line-height:1.1}strong,h1{color:#66dfc4}.r1 strong{color:#94ceff}.r2 strong,.r3 strong{color:#ffbd6d}
@@ -53,12 +57,10 @@ video{width:100%;background:#020609;border-radius:12px}article{padding:16px;back
 button{cursor:pointer;background:#66dfc4;color:#09161c;border:none;border-radius:6px;padding:8px 14px;margin-right:12px}
 small{color:#99b7d1;display:inline-block;width:60px;font-size:14px}div[lang]{font-size:19px}p{margin:10px 0;color:#c0d4e5}
 @media(max-width:800px){main{display:block}aside{background:#0b141e;top:0}video{max-height:28vh}aside p{display:none}}
-</style><h1>PCB Assist · Проверка китайской озвучки</h1>
+</style><h1>PCB Assist · """+tr('Проверка китайской озвучки','Chinese voice-over review')+"""</h1>
 <p>SUMMARY</p><main><aside><video controls preload="metadata" src="zh-Hans.mp4"></video>
-<p>Кнопка времени проигрывает выбранную реплику. SenseVoice распознал звук из MKV.
-Для просмотра используется MP4 с тем же монтажом.</p>
-<p>Сравнение пропускает пробелы и знаки препинания. Пиньинь рассчитан по тексту.
-Совпадение не подтверждает правильность произнесённых тонов. Русская строка передаёт смысл сцены.</p>
+<p>"""+tr('Кнопка времени проигрывает выбранную реплику. SenseVoice распознал звук из MKV.\nДля просмотра используется MP4 с тем же монтажом.','Click a timestamp to play a line. SenseVoice analyzed the MKV audio. The MP4 uses the same edit.')+"""</p>
+<p>"""+tr('Сравнение пропускает пробелы и знаки препинания. Пиньинь рассчитан по тексту.\nСовпадение не подтверждает правильность произнесённых тонов. Русская строка передаёт смысл сцены.','Spaces and punctuation are ignored. Pinyin comes from text. A match does not verify spoken tones. Russian lines summarize each scene.')+"""</p>
 </aside><section>CARDS</section></main>
 <script>
 const video = document.querySelector("video")
@@ -76,8 +78,8 @@ video.ontimeupdate = () => {
 }
 </script></html>"""
     with (folder / "review-zh.html").open("x", encoding="utf-8") as f:
-        f.write(html.replace("SUMMARY", summary).replace("CARDS", "\n".join(cards)))
-    print(summary)
+        f.write(page(html.replace("SUMMARY", summary).replace("CARDS", "\n".join(cards))))
+    print(" · ".join(f"{label} — {n}" for label,n in zip(["Текст совпал","Совпал пиньинь с тонами","Сверить тоны","Сверить речь"],counts)))
 
 
 if __name__ == "__main__":

@@ -177,6 +177,7 @@ class ExportDialog(QDialog):
             query=QUrlQuery()
             query.addQueryItem('board',self.html.with_suffix('.js').relative_to(catalog).as_posix())
             url.setQuery(query)
+        url.setFragment(self.owner.lang.lower())
         if not QDesktopServices.openUrl(url):
             self.status.setText(self.status.text()+self.t('\nНе удалось открыть браузер','\nCannot open browser'))
 

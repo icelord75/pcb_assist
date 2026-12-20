@@ -24,7 +24,16 @@ def exclusive(lock):
 
 
 def catalog_root(helper, output):
-    return output/'solder-catalog' if helper.resolve()==BUNDLED else helper
+    if helper.resolve()!=BUNDLED:
+        return helper
+    root=output/'solder-catalog'
+    page=root/'solder.html'
+    if not root.is_symlink() and not page.is_symlink() and page.is_file():
+        template=(BUNDLED/'solder.html').read_bytes()
+        if page.read_bytes()!=template:
+            # Keep old exports and their local progress intact.
+            return output/('solder-catalog-'+hashlib.sha256(template).hexdigest()[:10])
+    return root
 
 
 def instruction_for(board, source):
