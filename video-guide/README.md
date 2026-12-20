@@ -33,12 +33,6 @@ Run `python3 -B video-guide/export.py` from the repository root. It checks chapt
 
 Label each board when switching shots. Capture Micro 8088 separately and check reuse terms before publishing. Review subtitle wrapping for each language.
 
-## 14:00 · 3D и 6/8 слоёв / 3D and 6/8 layers
-
-- **14:00** Повернуть Pro v0.6. Показать условные корпуса и сверку со стойкой. / Rotate Pro v0.6. Identify placeholder models and check clearance to a standoff.
-- **15:00** Перейти к разрезу, выбрать сквозное переходное отверстие, показать медь и диэлектрик. Отметить, откуда взяты толщины. / Switch to a cross-section, pick a through via and identify copper and dielectric layers. Show the source of layer thicknesses.
-- **16:00** Сравнить карту слоёв OpenFC Lite Mini (6) и Zest (8). Показать опорные плоскости и проверку DRC на копии. / Compare the layer maps of OpenFC Lite Mini (6) and Zest (8). Show reference planes and a DRC check on a copy.
-
 ## 35:00 · Помощник по пайке / Soldering assistant
 
 Открыть [учебную плату](../soldering/solder.html) с диска, показать зум и переход к следующей детали, отметить пайку и перезагрузить страницу. Затем в PCB Assist экспортировать автономный HTML и открыть его без подключения к сети. Для записи использовать чистый профиль браузера.
@@ -307,3 +301,45 @@ The iCESIO run records a 0.10 mm trace width, 0.20 mm clearance, 0.50 mm via dia
 Для съёмки использованы копии готовых результатов. Повторили проверку в KiCad с перезаливкой зон и сверкой схемы без новой трассировки. У iCESIO 199 ошибок относятся к паяльной маске, 22 к зазорам, две к расстоянию от меди до края и одна к пересечению зон. У Pro предупреждение касается отличия J1 от библиотечного посадочного места. По двум разным проектам нельзя судить о преимуществе одного числа слоёв над другим.
 
 The chapter uses copies of saved results. We reran KiCad checks with zone refill and schematic parity without rerouting. iCESIO has 199 solder mask bridge errors, 22 clearance errors, two copper-to-edge violations and one zone intersection. The Pro warning concerns a J1 library footprint mismatch. These are different designs, so the counts cannot establish which layer count performs better.
+
+## 14:00–17:00 · 3D, разрез платы и 6/8 слоёв / 3D, board cross-section and 6/8 layers
+
+[Монтажный лист / Cue sheet](depth.tsv) · 03:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+[Просмотрщик / Viewer](../src/viewer3d.py) · [Разрез / Section](../src/board3d.py) · [Карта слоёв / Layer map](../src/multilayer.py)
+
+| Время / Time | Действие | Action |
+|---|---|---|
+| 00:00 | Открыть 3D на Pro v0.6, повернуть плату и приблизить J2 | Open Pro v0.6 in 3D, rotate the board and zoom in on J2 |
+| 00:15 | Скрыть и вернуть оранжевые корпуса, сверить список справа | Toggle orange placeholders and check the list on the right |
+| 00:30 | Открыть «Корпус» и задать учебную стойку | Open Enclosure and define an example post |
+| 00:45 | В режиме «Столкновения» выбрать строку J2 и стойки № 1 | In Collisions select the entry for J2 and post 1 |
+| 01:00 | Открыть разрез без перехода и найти четыре слоя меди | Open the section without a via and locate four copper layers |
+| 01:15 | Выбрать первый переход GND и сверить диаметры | Select the first GND via and check both diameters |
+| 01:30 | Приблизить стенку отверстия и разобрать условную металлизацию | Zoom in on the barrel and identify the assumed plating |
+| 01:45 | Найти пометку о шаблоне стека | Identify the estimated stack label |
+| 02:00 | Найти слои земли на OpenFC Lite Mini | Locate the ground planes on OpenFC Lite Mini |
+| 02:15 | Сравнить GND и зоны на In6.Cu у Zest | Compare GND planes with the zones on In6.Cu on Zest |
+| 02:30 | Сопоставить четыре доступных слоя на каждой плате | Compare the four available routing layers on each board |
+| 02:45 | Сверить обрывы, ошибки и предупреждения KiCad | Review opens, errors and warnings in KiCad |
+
+### Условия съёмки / Capture setup
+
+**Pro v0.6.** Загрузились 137 моделей. Для J4, J6, JP1, JP2, TP1 и U1 показаны условные корпуса. Учебная стойка на стороне F занимает прямоугольник от (6, −46) до (9, −43) мм при Z = 0. Её добавили только в окне просмотра для демонстрации пересечения с J2. Другие строки списка, включая пересечения модели J1, требуют отдельной сверки с реальной сборкой.
+
+**Pro v0.6.** The viewer loaded 137 models and used placeholders for J4, J6, JP1, JP2, TP1 and U1. The demonstration post on side F spans (6, −46) to (9, −43) mm at Z = 0. It was added in the viewer only to show a collision with J2. Other entries, including model crossings involving J1, need separate checks against the physical assembly.
+
+**Разрез.** В файле нет явного стека. Шаблон даёт 1,60 мм без маски, включая четыре слоя меди по 35 мкм. Сквозной переход GND в точке (−14,60, −33,00) мм имеет площадку Ø0,45 мм и сверление Ø0,20 мм. Стенка 25 мкм условна. Толщины, материалы и металлизацию уточняют у производителя.
+
+**Section.** The file has no explicit stack. The estimate is 1.60 mm excluding mask, including four 35 µm copper layers. The GND through via at (−14.60, −33.00) mm has a 0.45 mm pad and a 0.20 mm drill. The drawing assumes 25 µm plating. Confirm thicknesses, materials and plating with the fabricator.
+
+### Проверка копий / Checks on copies
+
+| Проект / Project | Слои трассировки / Routing layers | GND | Другие зоны / Other zones | Обрывы / Opens | Ошибки / Errors | Предупреждения / Warnings |
+|---|---|---|---|---:|---:|---:|
+| [OpenFC Lite Mini](https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/tree/ac645d25b5395089878845c6c40ed2e4f47457b4) | F.Cu, In2.Cu, In3.Cu, B.Cu | In1.Cu, In4.Cu | — | 0 | 2 | 57 |
+| [Zest](https://github.com/BerkeleyLab/Zest/tree/abbbb3610970ca570d49cd2b61e20887058db8e5) | F.Cu, In2.Cu, In4.Cu, B.Cu | In1.Cu, In3.Cu, In5.Cu | In6.Cu · 9 цепей / nets | 0 | 2 | 325 |
+
+Карты в ролике построены по результатам `multilayer.inspect`, виды меди экспортированы из KiCad. Проверены копии исходных разводок из регрессионного набора в KiCad 10.0.9 с перезаливкой зон без перетрассировки и сверки со схемой. У OpenFC обнаружены нарушения `hole_clearance` и `clearance`, у Zest два случая `courtyards_overlap`.
+
+The video maps use `multilayer.inspect` results and copper views exported from KiCad. KiCad 10.0.9 checked copies of the original regression layouts with zone refill, without rerouting or schematic parity checks. OpenFC reported one `hole_clearance` and one `clearance` violation. Zest reported two `courtyards_overlap` violations.
