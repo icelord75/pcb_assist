@@ -55,7 +55,7 @@ def main():
     group.add_argument('--record',action='store_true',help='Operate the wizard yourself')
     group.add_argument('--replay',type=Path,default=GUIDE/'wizard.json')
     parser.add_argument('--out',type=Path)
-    parser.add_argument('--lang',choices=['RU','EN'],default='RU')
+    parser.add_argument('--lang',choices=['RU','EN','DE','ZH'],default='RU')
     parser.add_argument('--headless',action='store_true')
     parser.add_argument('--capture',action='store_true',help='Save PNGs and a widget map')
     parser.add_argument('--delay',type=float,default=2.0,help='Presentation delay after readiness')
@@ -90,7 +90,7 @@ def main():
     settings=QSettings('PCB Assist','Desktop')
     settings.setValue('lang',opt.lang)
     settings.setValue('updates/auto',False)
-    window=gui.Window(board)
+    window=gui.Window(board,scroll_panels=not opt.capture)
     window.resize(1600,1000)
     window.output=out/'runs'
 
@@ -107,7 +107,7 @@ def main():
             self.frames=[]
             self.dialog=None
             self.last_phase=None
-            self.bind('board',dict(wizard=window.wizard_btn,before=window.before,
+            self.bind('board',dict(demos=window.demo_btn,wizard=window.wizard_btn,before=window.before,
                                    after=window.after,report=window.html))
             app.installEventFilter(self)
             self.timer=QTimer(self)

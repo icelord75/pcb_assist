@@ -197,8 +197,8 @@ class Trend(QWidget):
         x=(event.position().x()-5)/max(1,self.width()-10)
         i=round(max(0,min(1,x))*(len(self.rows)-1))
         n,points,nets=self.rows[i]
-        text=self.t(f'Проход {n+1} · точек {points} · цепей {nets}',
-                    f'Pass {n+1} · {points} points · {nets} nets')
+        text=self.t('Проход {count} · точек {points} · цепей {nets}',
+                    'Pass {count} · {points} points · {nets} nets').format(count=n+1,points=points,nets=nets)
         QToolTip.showText(event.globalPosition().toPoint(),text,self)
 
 

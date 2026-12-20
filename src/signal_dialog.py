@@ -105,7 +105,7 @@ class SignalDialog(QDialog):
         cancel.clicked.connect(self.reject)
         def update():
             a,d,g=[len(self.values()[k]) for k in ('analog','digital','ground')]
-            summary.setText(t(f'Чувств. {a} · Цифр. {d} · Земля {g}',f'Sensitive {a} · Digital {d} · Ground {g}'))
+            summary.setText(t('Чувств. {a} · Цифр. {d} · Земля {g}','Sensitive {a} · Digital {d} · Ground {g}').format(a=a,d=d,g=g))
             self.run.setEnabled(bool((a and d) or g))
             via=self.options['via_mm'].value()
             self.add.setEnabled(g==1 and .1<=self.options['drill_mm'].value()<via and

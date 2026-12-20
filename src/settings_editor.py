@@ -244,12 +244,13 @@ class Grid(QWidget):
                 except ValueError:
                     raise ValueError(name+' · ΔX / ΔY') from None
             changed(out,'offsets',offsets,{})
-            if self.t('ru','en')=='ru':
-                v={**DEFAULTS,**out}
-                if v['via_mm']<=v['drill_mm']:
-                    raise ValueError('Диаметр сверла должен быть меньше диаметра переходного отверстия.')
-                if v['contact_retry'] and not v['contact_refs']:
-                    raise ValueError('Выберите хотя бы одно контактное окно для повторного поиска.')
+            v={**DEFAULTS,**out}
+            if v['via_mm']<=v['drill_mm']:
+                raise ValueError(self.t('Диаметр сверла должен быть меньше диаметра переходного отверстия.',
+                                        'The drill must be smaller than the via diameter.'))
+            if v['contact_retry'] and not v['contact_refs']:
+                raise ValueError(self.t('Выберите хотя бы одно контактное окно для повторного поиска.',
+                                        'Select at least one contact window to retry.'))
             settings(out)
         return out
 
@@ -436,7 +437,8 @@ class Settings(QDialog):
         super().__init__(parent)
         self.data=data
         self.lang=lang
-        self.t=t=lambda ru,en: ru if lang=='RU' else en
+        from ui_language import translate
+        self.t=t=lambda ru,en: translate(lang,ru,en)
         self.layers=data['layers']
         if not isinstance(profile,dict) or not isinstance(grid,dict):
             raise ValueError(t('Проверьте профиль и правила сетки','Check the profile and grid rules'))

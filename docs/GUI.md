@@ -1,4 +1,4 @@
-# PCB Assist Desktop · RU / EN
+# PCB Assist Desktop · RU / EN / DE / ZH
 
 [English](#english) · [Конфигурация](REFERENCE.md) · [Первый проект](GETTING_STARTED.md)
 
@@ -22,7 +22,7 @@ python3 -B gui.py
 python3 -B gui.py "/путь к проекту/board.kicad_pcb"
 ```
 
-Проверено с Linux, PyQt6 6.10, KiCad 10, Python с pcbnew, kicad-cli и g++ с C++17. Нужна версия PyQt6 с QProcess.UnixProcessFlag.CreateNewSession. Выбор RU/EN вверху сохраняется в настройках Qt. Системные диалоги, исходные сообщения инструментов, имена цепей и существующие HTML-отчёты сохраняют собственный язык.
+Проверено с Linux, PyQt6 6.10, KiCad 10, Python с pcbnew, kicad-cli и g++ с C++17. Нужна версия PyQt6 с QProcess.UnixProcessFlag.CreateNewSession. Выбор RU/EN/DE/ZH (упрощённый китайский) вверху сохраняется в настройках Qt. Системные диалоги, исходные сообщения инструментов, имена цепей и существующие HTML-отчёты сохраняют собственный язык.
 
 ## Мастер разводки / Routing wizard
 
@@ -244,7 +244,7 @@ Each desktop run, seed race and continuation works in a private `~/tmp/pcb-assis
 
 When you open a board, the GUI checks Edge.Cuts and marks repairable gaps in red. **Close gaps on copy** is enabled by default when the entire outline can be repaired. The limit is 0.05 mm (50 µm) inclusive. Only unambiguous endpoint pairs with a movable straight segment longer than 0.10 mm qualify. Arcs and footprint positions stay fixed. Locked lines do not move. The worker reopens the corrected board in KiCad, verifies geometry and copper, and records the changes in `outline.json`. The original snapshot remains in `input/`. The verified copy is in `corrected/`. If the outline cannot be repaired or you disable the checkbox, run an audit only or fix the outline manually. Review the adjusted edges before fabrication.
 
-Run `python3 -B gui.py` from the repository root. Use the RU/EN selector in the top right. The UI remembers your choice. Tool diagnostics, generated reports and native dialogs retain their own language.
+Run `python3 -B gui.py` from the repository root. Use the RU/EN/DE/ZH (Simplified Chinese) selector in the top right. The UI remembers your choice. Tool diagnostics, generated reports and native dialogs retain their own language.
 
 1. Try the demo first. Enable Placement, Rotations, Pad escape check and Routing, then press Run. The demo writes to ~/tmp/pcb-assist-runs.
 2. Open a saved .kicad_pcb with Ctrl+O or drop it onto the window. Use Files and folder to select the profile, grid configuration and output directory. Each run creates a new folder under `~/tmp/pcb-assist-runs` unless you select another destination. Turn off both Placement and Routing for a KiCad audit only.

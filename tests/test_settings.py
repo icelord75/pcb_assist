@@ -20,14 +20,15 @@ def board(layers=2):
 
 
 @pytest.mark.parametrize('layers',[2,4])
-def test_roundtrip(app,tmp_path,layers):
+@pytest.mark.parametrize("language",["EN","DE","ZH","RU"])
+def test_roundtrip(app,tmp_path,layers,language):
     p={'extra':{'keep':True},'fixed':{'J1':{'xy':[1,1]}},'place':{},'step':.1,'gap':.2}
     g={'origin':[.123456,10.1]}
     if layers==4:
         g.update(power=['VCC'],via_limit=0,partial=[],start=['J'])
     else:
         g.update(offsets={'C1.1':[.125,0]},width_mm=.125)
-    dlg=Settings(None,board(layers),p,g,False,'EN')
+    dlg=Settings(None,board(layers),p,g,False,language)
     assert dlg.tabs.count()==4
     a,b,enabled=dlg.values()
     assert (a,b,enabled)==(p,g,False)

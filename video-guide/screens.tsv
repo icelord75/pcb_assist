@@ -1,0 +1,26 @@
+ru	en	de	zh-Hans
+Разводка в движении	Layout in motion	Layout in Bewegung	实时布局与布线
+Мастер   /   Делитель   ·   2 слоя	Wizard   /   Divider   ·   2 layers	Assistent   /   Spannungsteiler   ·   2 Lagen	向导   /   分压器   ·   双层板
+12,06 м|2 слоя	12.06 m|2 layers	12,06 m|2 Lagen	12.06 米|双层板
+Проверка KiCad|0 ошибок|0 обрывов|154 предупреждения|Без сверки со схемой	KiCad DRC|0 errors|0 opens|154 warnings|Schematic not checked	KiCad-DRC|0 Fehler|0 offen|154 Warnungen|Ohne Schaltplanprüfung	KiCad 检查|0 个错误|0 处未连接|154 条警告|未核对原理图
+Расстановка|Положение и угол	Placement|Position and rotation	Platzierung|Position und Winkel	元件放置|位置和角度
+Загрузка|Каналы · 147 %	Heatmap|Channels · 147%	Auslastung|Kanäle · 147 %	布线热图|通道负载 · 147%
+Трассировка|Конфликты красным	Live routing|Conflicts in red	Live-Routing|Konflikte in Rot	实时布线|红色表示冲突
+Соревнование|Переходные|Длина, мм|Изгибы|Обрывы	Seed race|Vias|Length, mm|Bends|Opens	Seed-Vergleich|Vias|Länge, mm|Knicke|Offen	种子竞赛|过孔|长度，毫米|转角|未连接
+142 прохода|399 переходных	142 passes|399 vias	142 Durchläufe|399 Vias	142 轮布线|399 个过孔
+Мастер|Учебная плата	Wizard|Demo board	Assistent|Demoplatine	向导|演示电路板
+Первая плата|20 × 14 мм|4 детали · 3 цепи	First board|20 × 14 mm|4 parts · 3 nets	Erste Platine|20 × 14 mm|4 Teile · 3 Netze	第一块板|20 × 14 毫米|4 个元件 · 3 个网络
+Демо|Делитель|Дуги и вырез	Demos|Divider|Arcs and cutout	Demos|Spannungsteiler|Bögen und Ausschnitt	演示|分压器|圆弧和缺口
+Детали|J1 · R1 · R2|C1 за контуром	Parts|J1 · R1 · R2|C1 outside the board	Bauteile|J1 · R1 · R2|C1 außerhalb der Platine	元件|J1 · R1 · R2|C1 在板框外
+Мастер|Режим DIY|Я новичок	Wizard|DIY|Beginner mode	Assistent|DIY|Einsteigermodus	向导|DIY|新手模式
+До разводки|5 обрывов|0 ошибок DRC	Before routing|5 open connections|0 DRC errors	Vor dem Routing|5 offen|0 DRC-Fehler	布线前|5 处未连接|0 个 DRC 错误
+Задача|Расстановка|и трассировка	Task|Place by profile|and route	Aufgabe|Nach Profil platzieren|und routen	任务|按配置放置元件|并布线
+Фиксация|J1 · разъём|Место и угол	Lock in place|J1 · connector|Position and angle	Fixieren|J1 · Stecker|Position und Winkel	固定位置|J1 · 连接器|位置和角度
+Узлы|Цвета по назначению|Золото · фиксация	Blocks|Colours by function|Gold · locked	Blöcke|Farben nach Funktion|Gold · fixiert	功能分组|颜色表示功能|金色表示固定
+Правила|Правила проекта|Один вариант	Rules|Project rules|One run	Regeln|Projektregeln|Ein Lauf	规则|项目规则|一个方案
+Запуск|Автосетка|Seed 7	Run on copy|Auto grid|Seed 7	Auf Kopie starten|Auto-Raster|Seed 7	在副本上运行|自动网格|种子 7
+Расчёт|Время сокращено|Проверка меди	Routing|Time compressed|Copper checks	Routing|Zeitraffer|Kupferprüfung	布线|加速回放|检查铜箔
+Результат|0 обрывов|Схема совпадает	Result|0 opens|Schematic matches	Ergebnis|0 offen|Schaltplan stimmt	结果|0 处未连接|与原理图一致
+До|Дорожек нет|J1 · R1 · R2	Before|No tracks|J1 · R1 · R2	Vorher|Keine Leiterbahnen|J1 · R1 · R2	布线前|尚无走线|J1 · R1 · R2
+После|28,94 мм дорожек|1 переход	After|28.94 mm of tracks|1 via	Nachher|28,94 mm Leiterbahnen|1 Via	布线后|28.94 毫米走线|1 个过孔
+HTML-отчёт|Выбор цепи|Путь по плате	HTML report|Pick a net|Follow the path	HTML-Bericht|Netz wählen|Verlauf verfolgen	HTML 报告|选择网络|查看路径

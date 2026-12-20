@@ -122,3 +122,21 @@ done
 Откройте `review-zh.html` рядом с `zh-Hans.mp4`. Можно прослушать отдельные реплики и сверить текст с результатом распознавания из MKV. Различия в иероглифах с одинаковым произношением отмечены отдельно. Перед публикацией проверьте произношение с носителем языка.
 
 Keep `review-zh.html` next to `zh-Hans.mp4`. Play individual lines and compare the script with transcription from the MKV. The report flags homophones separately. Have a native speaker review pronunciation before publication.
+
+### Локализованный видеоряд / Localized picture tracks
+
+Для монтажа с реальным интерфейсом запишите делитель на четырёх языках. Съёмка использует копии и отдельные настройки. В обычном окне боковые панели прокручиваются, а при захвате раскрываются полностью. Нужны Pillow, DejaVu Sans и Noto Sans CJK. В каталоге `source` должны лежать утверждённые `intro-visual.mp4` (1280 × 720, 24 кадра/с) и `report.png` (1600 × 950 с выделенной цепью делителя). Храните исходники вне Git.
+
+Capture the real divider workflow with isolated settings and copies in each language. Capture mode expands both side panels. Install Pillow, DejaVu Sans and Noto Sans CJK. Supply the approved 1280 × 720 opening at 24 fps and the 1600 × 950 divider report screenshot with a net selected. Keep media outside Git.
+
+```bash
+for lang in RU EN DE ZH; do
+  python3 -B video-guide/demo.py --headless --capture --delay 0 --lang "$lang" --out "$work/takes/$lang"
+done
+python3 -B video-guide/catalog_capture.py "$work/takes"
+python3 -B video-guide/local_cut.py "$work/takes" "$work/source/intro-visual.mp4" "$work/source/report.png" "$work/full" "$work/localized"
+```
+
+[Подписи кадров](screens.tsv) привязаны к этому выпуску. Для пересборки одного языка добавьте `--lang zh-Hans`, `--lang de`, `--lang ru` или `--lang en` и задайте новый выходной каталог. Проверьте кадрирование при смене темы, размеров окна или исходного монтажа. Скрипт проверяет длительность, главы и контрольные суммы звука и субтитров относительно первой сборки.
+
+[Screen labels](screens.tsv) and crops are cut-specific. Add `--lang zh-Hans`, `--lang de`, `--lang ru` or `--lang en` to render one version into a fresh directory. Review crops after changing the theme, window size or source material. The renderer checks duration, chapters and audio and subtitle stream hashes against the original build.

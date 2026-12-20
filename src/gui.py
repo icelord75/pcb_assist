@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Local PCB Assist desktop. KiCad is loaded only by gui_worker.py."""
+from ui_language import LANGUAGES, translate
 from project_paths import ASSETS, ROOT, SRC
 import desktop_runtime
 import crash_report
@@ -31,7 +32,7 @@ from PyQt6.QtGui import (QPainter, QPainterPath, QColor, QPen, QIcon, QFont,
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QFrame, QVBoxLayout,
     QHBoxLayout, QGridLayout, QPushButton, QCheckBox, QSpinBox,
     QLineEdit, QProgressBar, QComboBox, QFileDialog, QPlainTextEdit, QMessageBox, QSplitter,
-    QSizePolicy, QDialog, QDialogButtonBox, QListWidget, QMenu)
+    QSizePolicy, QScrollArea, QDialog, QDialogButtonBox, QListWidget, QMenu)
 
 HOME=ROOT
 COLORS={'In3.Cu':'#ee87ba','In4.Cu':'#67dfd1','In5.Cu':'#e5cc62','In6.Cu':'#d69e85','F.Cu':'#f1a663','In1.Cu':'#c59aff','In2.Cu':'#bee075','B.Cu':'#64afff'}
@@ -674,12 +675,21 @@ def row(parent,vertical=False):
     return box
 
 
-def panel(parent, width=None):
+def panel(parent, width=None, scroll=False):
     w=QFrame()
     w.setObjectName('panel')
     if width:
         w.setFixedWidth(width)
-    parent.addWidget(w)
+    if scroll:
+        area=QScrollArea()
+        area.setFrameShape(QFrame.Shape.NoFrame)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        area.setWidgetResizable(True)
+        area.setWidget(w)
+        area.setFixedWidth(width+area.verticalScrollBar().sizeHint().width())
+        parent.addWidget(area)
+    else:
+        parent.addWidget(w)
     box=QVBoxLayout(w)
     box.setContentsMargins(14,14,14,14)
     box.setSpacing(9)
@@ -710,7 +720,7 @@ OPT_STAGES={
 
 
 class Window(QWidget):
-    def __init__(self,board=None):
+    def __init__(self,board=None,*,scroll_panels=True):
         super().__init__()
         self.setWindowTitle('PCB Assist '+desktop_options.VERSION)
         self.setWindowIcon(QIcon(str(ASSETS/'pcb-assist.svg')))
@@ -771,7 +781,7 @@ class Window(QWidget):
         top.setStretchFactor(self.title,1)
         self.status=label(top,'','tag')
         self.language=QComboBox()
-        self.language.addItems(['RU','EN'])
+        self.language.addItems(LANGUAGES)
         self.language.setCurrentText(self.lang)
         self.language.currentTextChanged.connect(self.switch)
         top.addWidget(self.language)
@@ -790,7 +800,7 @@ class Window(QWidget):
         main=row(outer)
         main.setSpacing(10)
         outer.setStretchFactor(main,1)
-        left=panel(main,241)
+        left=panel(main,241,scroll_panels)
         self.heading(left,'Проект','Project')
         self.info=label(left,'','muted')
         self.info.setWordWrap(True)
@@ -909,7 +919,7 @@ class Window(QWidget):
         split.setSizes([560,150])
         split.setStretchFactor(0,1)
         mid.addWidget(split,1)
-        right=panel(main,251)
+        right=panel(main,251,scroll_panels)
         self.summary=label(right,'','value')
         self.stage=label(right,'','muted')
         self.stage.setWordWrap(True)
@@ -960,7 +970,7 @@ class Window(QWidget):
         self.load_board(Path(board) if board else HOME/'examples/contours/divider.kicad_pcb')
 
     def t(self,ru,en):
-        return ru if self.lang=='RU' else en
+        return translate(self.lang,ru,en)
 
     def text(self,w,ru,en):
         self.labels.append((w,ru,en))
@@ -1294,8 +1304,8 @@ class Window(QWidget):
                 x,y,r,b=self.region
                 nets,held=self.region_info
                 self.area_note.setText(f'{r-x:.2f} × {b-y:.2f} mm · '+self.t('все слои','all layers')+
-                    self.t(f'\nЦепей внутри {nets} · защищено отрезков {held}',
-                           f'\nNets inside {nets} · retained segments {held}'))
+                    self.t('\nЦепей внутри {nets} · защищено отрезков {held}',
+                           '\nNets inside {nets} · retained segments {held}').format(nets=nets,held=held))
             else:
                 self.area_note.setText(self.t('Выделите рамку ЛКМ. ПКМ — сброс. Все слои.',
                                               'Drag to select. Right-click to clear. All layers.'))

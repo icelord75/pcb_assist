@@ -9,11 +9,11 @@
 ![KiCad 10](https://img.shields.io/badge/KiCad-10-314CB0)
 ![Linux](https://img.shields.io/badge/Platform-Linux-555555)
 ![Windows x64](https://img.shields.io/badge/Platform-Windows_x64-0078D4)
-![RU / EN](https://img.shields.io/badge/Language-RU%20%2F%20EN-6758A5)
+![RU / EN / DE / ZH](https://img.shields.io/badge/Language-RU%20%2F%20EN%20%2F%20DE%20%2F%20ZH-6758A5)
 
 **English** · [Русский](README.ru.md) · [Desktop guide](docs/GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md) · [Roadmap](ROADMAP.md) · [Nine-board results](docs/REGRESSION.md#девять-плат--nine-boards)
 
-**PCB Assist** helps you place components and route **2, 4, 6 and 8-layer boards** in KiCad 10 on **Linux and Windows x64**. Open a saved board in the RU/EN desktop app or launch it from KiCad. Each run works on a copy and produces an offline HTML report.
+**PCB Assist** helps you place components and route **2, 4, 6 and 8-layer boards** in KiCad 10 on **Linux and Windows x64**. Open a saved board in the desktop app or launch it from KiCad. Each run works on a copy and produces an offline HTML report.
 
 - **Start with the Wizard.** Fix connectors in place, let eligible SMD parts move and rotate, and use the heatmap to spot crowded routing channels.
 - **Compare routes.** Watch tracks appear live or [race several seeds in parallel](docs/GUI.md#parallel-seed-race). Compare vias, length and bends after checking connectivity, DRC and schematic parity.
@@ -51,7 +51,7 @@ g++ --version
 python3 -B gui.py
 ```
 
-The desktop opens a voltage divider with a rounded outline and a cutout. Select **EN** or **RU**, leave placement and rotation enabled, enable pad escape checks and routing, then click **Run**. Use the mouse wheel to zoom, drag to pan and double-click to fit. The language switch covers the desktop controls. KiCad messages and parts of the reports retain their own language.
+The four-language interface is available in the source tree. The original 0.1.0 packages have RU and EN. The desktop opens a voltage divider with a rounded outline and a cutout. Select **EN**, **RU**, **DE** or **ZH** (Simplified Chinese), leave placement and rotation enabled, enable pad escape checks and routing, then click **Run**. Use the mouse wheel to zoom, drag to pan and double-click to fit. The language switch covers the desktop controls. KiCad messages and parts of the reports retain their own language.
 
 For a headless two-layer run from the repository root, use a fresh output directory.
 

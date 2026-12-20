@@ -21,7 +21,7 @@ def test_demo_roundtrip(tmp_path):
     pytest.importorskip('pcbnew')
     pytest.importorskip('PyQt6')
     args = []
-    for lang in ('RU','EN'):
+    for lang in ('RU','EN','DE','ZH'):
         out = tmp_path/lang
         subprocess.run([sys.executable, '-B', GUIDE/'demo.py', '--out', out, '--lang', lang,
                         '--headless', '--delay', '0', *args], check=True, timeout=180,
