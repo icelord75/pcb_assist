@@ -223,3 +223,28 @@ Congestion is estimated before routing. The current map uses the specified load 
 Оба пакета Windows не подписаны. Выбор пакета и установка показаны схематично. Кадры меню KiCad взяты из проверки на Windows 11. В Linux запущен пакет v0.1.0 в отдельном профиле. В релизе доступны RU и EN. Последняя сцена показывает мастер из `main` на четырёх языках.
 
 Both Windows packages are unsigned. Package selection and installation are illustrated. The KiCad menu comes from the Windows 11 test. The Linux capture uses v0.1.0 in an isolated profile. The release supports RU and EN. The final scene shows the four-language wizard from `main`.
+
+## 06:00–09:00 · Расстановка и повороты / Placement and rotation
+
+[Монтажный лист / Cue sheet](placement.tsv) · 03:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+[Учебная плата / Training board](../examples/contours/divider.kicad_pcb) · [Профиль / Placement profile](../examples/contours/profile.json) · [Инструкция / GUI guide](../docs/GUI.md)
+
+| Время / Time | Действие | Action |
+|---|---|---|
+| 00:00 | Открыть исходный делитель без дорожек и переходных | Open the original divider without tracks or vias |
+| 00:15 | Включить «Правку», найти R1 | Enable Edit and locate R1 |
+| 00:30 | Перетащить R1 из (110, 54) в (112, 58) мм | Drag R1 from (110, 54) to (112, 58) mm |
+| 00:45 | Правой кнопкой выбрать ↷ 90° | Right-click and choose ↷ 90° |
+| 01:00 | Сверить угол 270° и счётчик изменённых деталей | Check the 270° orientation and edited part count |
+| 01:15 | Зафиксировать R1 и найти жёлтый замок | Lock R1 and locate the yellow padlock |
+| 01:30 | Снять свой замок на R1 и проверить защиту J1 | Unlock R1 and inspect the profile lock on J1 |
+| 01:45 | Сбросить правку R1 перед автоматическим запуском | Reset R1 before automatic placement |
+| 02:00 | Найти C1 вне контура и пару C1.1 → J1.1 | Locate C1 outside the outline and the C1.1 → J1.1 pair |
+| 02:15 | Сравнить расположение площадки 1 при четырёх углах | Compare pad 1 at the four allowed angles |
+| 02:30 | Включить расстановку, повороты и проверку выходов. Отключить трассировку | Enable placement, rotations and pad escape checks. Disable routing |
+| 02:45 | Сверить положение C1, расстояние между площадками и результат KiCad | Inspect C1, pad distance and the KiCad result |
+
+В четырёх запусках на копиях платы J1 остался в (102, 54) мм. C1 переместился из (124, 60) в (104,9, 53,2) мм с поворотом на 90°. Между центрами C1.1 и J1.1 получилось 2,90 мм. KiCad показал 5 открытых соединений, 0 нарушений и 0 расхождений со схемой. Для изготовления ещё нужна трассировка. Линия между площадками и рисунок четырёх углов добавлены при монтаже.
+
+In all four runs on copies, J1 stayed at (102, 54) mm. C1 moved from (124, 60) to (104.9, 53.2) mm at 90°. The C1.1 to J1.1 centre distance was 2.90 mm. KiCad reported 5 open connections, 0 violations and 0 schematic discrepancies. Routing is still required before fabrication. The pad link and the four orientations are illustrations added during editing.
