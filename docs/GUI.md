@@ -684,7 +684,7 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 
 ### Русский
 
-1. Справа нажмите **Стек и импеданс…**. Выберите сохранённую плату или результат. Окно поддерживает 2 и 4 слоя KiCad 10. Без блока stackup появится пример, рассчитанный на исходную толщину платы. Проверьте значения или нажмите **Импорт стека…** и выберите другую плату с тем же порядком слоёв. Импорт включает весь блок стека донора, в том числе сведения о финишном покрытии.
+1. Справа нажмите **Стек и импеданс…**. Выберите сохранённую плату или результат. Окно поддерживает 2, 4, 6 и 8 слоёв KiCad 10. Без блока stackup появится пример, рассчитанный на исходную толщину платы. Проверьте значения или нажмите **Импорт стека…** и выберите другую плату с тем же порядком слоёв. Импорт включает весь блок стека донора, в том числе сведения о финишном покрытии.
 2. Задайте толщины в мкм и Dk. Укажите готовую толщину меди после металлизации. Звёздочка показывает допущение или шаблон. Разрез схематический. Сумма меди и диэлектриков без маски определяет новую толщину платы.
 3. Выберите F.Cu или B.Cu. Соседняя медь показана как предполагаемая опора. Проверьте её непрерывность вручную. Задайте ширину одной дорожки, зазор между краями и цель в омах. Выберите расчёт, подбор ширины или зазора. Нажмите **Рассчитать**. Выводятся оценка, отклонение от цели и размеры в порядке ширина / зазор. **Стоп** прерывает подбор после текущей точки.
 4. **Взять размеры в расчёт** переносит найденные числа в поля окна. Маршрут остаётся прежним. Для новой трассировки введите размеры в диалоге **Пара…** в миллиметрах. Например, 150 и 160 мкм соответствуют 0,150 и 0,160 мм. Проверьте технологические ограничения и допустимое отклонение.
@@ -692,7 +692,7 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 
 ### English
 
-1. Select **Stackup & impedance…** on the right and choose the saved source or result. Supports 2- and 4-layer KiCad 10 boards. A missing stack opens an illustrative template based on nominal thickness. Check all values or **Import stackup…** from a board with matching layers. The whole donor stack is imported, including finish metadata.
+1. Select **Stackup & impedance…** on the right and choose the saved source or result. Supports 2-, 4-, 6- and 8-layer KiCad 10 boards. A missing stack opens an illustrative template based on nominal thickness. Check all values or **Import stackup…** from a board with matching layers. The whole donor stack is imported, including finish metadata.
 2. Enter thicknesses in µm and Dk. Use finished copper thickness. An asterisk flags assumptions or template values. The section is schematic. Nominal board thickness is the sum of copper and dielectrics excluding mask.
 3. Choose F.Cu or B.Cu and verify that the adjacent copper forms a continuous reference plane. Enter trace width, edge gap and target in ohms. Select calculation, width search or gap search and click **Calculate**. The result shows estimated impedance, signed error and width / gap. **Stop** ends a search after the current sample.
 4. **Use suggested values** copies the dimensions into the calculator. Routing stays unchanged. For new routing enter the values in **Pair…** in mm. For example, 150 and 160 µm correspond to 0.150 and 0.160 mm. Verify manufacturing limits and tolerances.
@@ -887,3 +887,28 @@ Click **Load profile…**, choose a file, review the changes and click **Load**.
 5. Compare **Before** and **After**. **Report** shows original straight segments as dashed lines and replacements in green. Review DRC, opens and schematic parity. A dash indicates an unavailable check. **Result folder** opens the verified copy. Failure on any selected net rejects the whole group.
 
 Example on the Micro 8088 test route — select /QS0 and /QS1, uncheck the automatic target and enter 22 mm. This is a geometric test. Choose electrical targets independently. Different layers and via counts can produce unequal delays even with matched track lengths.
+
+<a id="grid68"></a>
+## Grid 6 / 8 · Сигнальные слои / Signal layers
+
+**RU**
+
+1. Сохраните проект в KiCad 10. Откройте плату и нажмите **Сигнальные слои…**. F.Cu и B.Cu обязательны. Программа по умолчанию исключает внутренний слой с заливкой без дорожек. Проверьте выбор по стеку до запуска, особенно для смешанных слоёв. Переименованные слои показаны по физическим номерам KiCad.
+2. Включите **Трассировка**. Если осталась незакреплённая медь, выберите **Переразвести копию**. Для полностью закреплённых цепей нужен снимок `critical.json`. Для отдельных закреплённых переходов земли задайте `"partial": ["GND"]` в `grid.json`. Дорожки на исключённых слоях нужно проверить до запуска. Движок отклоняет закреплённые отрезки на таких слоях.
+3. Нажмите **Запустить**. Начальное значение seed — 42. В окне просмотра можно выбрать любой физический слой. Сверьте `route/layer-map.json` и отчёт DRC после перезаливки. Для проверки соответствия схеме нужен одноимённый файл схемы. Не отправляйте пробный результат в производство без проверки цепей, возвратных путей и специальных правил проекта.
+
+На 6 и 8 слоях доступен одиночный запуск с готовой расстановкой. Мастер, соревнование, автоматическая расстановка и оптимизация меди остаются для 2 и 4 слоёв. Только сквозные переходы. Полигоны сохраняются и перезаливаются. Если на исключённом слое есть единственный полигон GND с одним внешним контуром, движок использует первый такой слой с учётом вырезов. При отсутствии такого слоя GND трассируется дорожками. Реальную связность заливки проверяет KiCad. Прямоугольники вокруг запретных зон могут перекрыть часть свободного пространства.
+
+Пример для восьми слоёв / Eight-layer `grid.json` example
+
+```json
+{"signal_layers": ["F.Cu", "In2.Cu", "In4.Cu", "In5.Cu", "B.Cu"]}
+```
+
+**EN**
+
+1. Save the project in KiCad 10. Open the PCB and select **Signal layers…**. F.Cu and B.Cu are mandatory. Inner layers containing pours but no tracks are excluded by default. Review mixed layers against the actual stack. Renamed layers use physical KiCad IDs.
+2. Enable **Routing**. Choose **Reroute copy** to remove unlocked copper on a working copy. Supply a `critical.json` snapshot for fully locked nets. For individual locked ground vias set `"partial": ["GND"]` in `grid.json`. The router rejects locked traces on excluded layers.
+3. Press **Run**. The default seed is 42. Inspect each physical layer, `route/layer-map.json` and the KiCad DRC report after refill. Schematic parity requires a matching schematic. Review connectivity, return paths and project-specific constraints before fabrication.
+
+Grid 6/8 runs one seed on fixed placement with through vias only. Wizard, races, automatic placement and copper optimization remain limited to 2/4 layers. Existing pours are kept and refilled. The first excluded layer containing just one GND zone with one outer ring supplies ground terminations, accounting for holes. Otherwise GND uses traces. KiCad checks actual fill connectivity. Conservative keepout bounding boxes may block usable space.

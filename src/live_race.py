@@ -8,15 +8,16 @@ from PyQt6.QtCore import Qt, QRectF, QPointF, QTimer, QLineF
 from PyQt6.QtGui import QColor, QPen, QPainter, QPixmap, QPolygonF
 
 
-def heat_frame(text,origin):
+def heat_frame(text,origin,layers=None):
+    layers=layers or ('F.Cu','In2.Cu','B.Cu')
     head,*lines=text.splitlines()
     step,total=map(int,head.split())
     cells=[]
     for line in lines:
         x,y,z,count=map(int,line.split())
-        if not 0<=z<=3 or count<=0:
+        if not 0<=z<=len(layers) or count<=0:
             raise ValueError('Invalid heat cell')
-        cells.append((origin[0]+x,origin[1]+y,('F.Cu','In2.Cu','B.Cu','via')[z],count))
+        cells.append((origin[0]+x,origin[1]+y,(*layers,'via')[z],count))
     if step<1 or sum(c[3] for c in cells)!=total:
         raise ValueError('Incomplete heat frame')
     return dict(step=step,total=total,cells=cells)

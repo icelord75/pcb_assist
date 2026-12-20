@@ -202,7 +202,7 @@ def prepare(src,folder):
         thickness=k.ToMM(b.GetDesignSettings().GetBoardThickness())
         n=b.GetCopperLayerCount()
         info['explicit']=False
-        if n in (2,4) and thickness*1000>n*35:
+        if n in (2,4,6,8) and thickness*1000>n*35:
             info['rows']=[[s,20 if s.endswith('.Mask') else 35 if s.endswith('.Cu')
                           else (thickness*1000-n*35)/(n-1)] for s in stackup.names(n)]
         else:

@@ -183,3 +183,21 @@ Checked six assembly copies in 3D. The first two numeric columns count part pair
 Для 18 учебных вариантов убрали дорожки и переходы только на отдельных копиях. Вынесли C1 за контур. На двух выводных платах вместо C1 добавили учебный C9001. Использовали шаг 0,25 мм, зазор 0,12 мм и доступную высоту 20 или 0,01 мм на каждой стороне. Проверили сохранённые стороны, цепи и позы остальных деталей. DRC показывает число ошибок после перезаливки без обрывов и сверки схемы. Для каждого проекта оно одинаково во всех трёх вариантах. На Sensor Hub остаются термобарьеры. На iCESIO большую часть ошибок даёт общая маска U$1. Перетрассировка шести плат не проводилась. На отдельном делителе через GUI проверили переворот C1, трассировку и соответствие схеме. Все четыре счётчика KiCad равны нулю.
 
 For 18 placement scenarios we removed tracks and vias on separate training copies only. C1 was moved outside the outline. On the two through-hole boards we added a synthetic C9001 instead. The grid step was 0.25 mm, clearance 0.12 mm and free height 20 or 0.01 mm per side. Saved sides, net assignments and other part poses were verified. DRC counts errors after refill excluding opens and schematic parity. Each board had the same count across all three variants. Sensor Hub retains thermal relief issues and the common U$1 mask accounts for most iCESIO errors. The six boards were not rerouted. A separate divider GUI test flipped C1, routed the board and verified schematic parity with all four KiCad counts at zero.
+
+## Grid 6 / 8 · 2026-12-20
+
+Пробы на отдельных копиях / Independent working copies, KiCad 10, 0.05 mm, seed 42, `--trial`.
+
+| Проект / Project | Слоёв / Cu | Деталей / Parts | Исключены / Reserved In*.Cu | Конфликтные точки / Conflict points | Цепей с конфликтами в конце / Final conflicting nets |
+|---|---:|---:|---|---|---:|
+| [OpenFC Lite Mini](https://github.com/OpenDrone-hw/OpenFC-Lite-Mini/tree/ac645d25b5395089878845c6c40ed2e4f47457b4) | 6 | 131 | 1, 4 | 1238 → 795 → 472 | 35 |
+| [Zest](https://github.com/BerkeleyLab/Zest/tree/abbbb3610970ca570d49cd2b61e20887058db8e5) | 8 | 441 | 1, 3, 5, 6 | 55950 → 19262 → 13128 | 267 |
+| [Marble Mini](https://github.com/BerkeleyLab/Marble-Mini/tree/fd0d18ece617ad60b4d7705a722e69548a63c6da) | 8 | 931 | 1, 3, 6 | 114747 → 58677 → 41252 | 622 |
+
+**RU.** Без исходной меди OpenFC остановилась на U18.2, Zest на U701.HTAB. Для трёх проходов на OpenFC закреплены все шесть цепей U18 и /OSD/OSD_SYNC (410 объектов). На Zest сохранены 32 перехода GND внутри площадок HTAB. На Marble Mini вся разводка снята. Ни одна проба не дала готовой платы, число конфликтных точек не измеряет связность или ошибки DRC. Во время работы над поддержкой слоёв менялась обработка фигурных площадок и порядок подключения GND. Приведены наблюдения отдельных запусков.
+
+**EN.** With all copper removed, OpenFC stopped at U18.2 and Zest at U701.HTAB. The three-pass runs retained the six U18 nets plus /OSD/OSD_SYNC on OpenFC (410 items), and 32 original GND vias inside HTAB pads on Zest. Marble Mini started without tracks or vias. All trials ended with conflicts. These counts measure solver contention, not connectivity or DRC errors. Custom pad handling and GND ordering evolved during the trials. Numbers are observations from individual runs.
+
+**Контроль / Controls.** `python3 -B -m pytest -q tests/test_multilayer.py` проверяет карту, запреты и сохранение. На копиях делителя запреты вынуждают провести дорожки через In4.Cu и In6.Cu. Оба полных запуска через GUI прошли с нулём обрывов, ошибок и предупреждений DRC и расхождений со схемой. Отдельное замечание профиля о положении C1 остаётся.
+
+The controls force tracks through In4.Cu and In6.Cu on divider copies. Both full GUI runs had zero opens, KiCad errors, warnings and schematic mismatches. A separate C1 placement advisory remains.

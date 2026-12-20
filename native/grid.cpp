@@ -4,7 +4,9 @@
 #include "area.h"
 using namespace field;
 using namespace std;
-// Coordinates in 50 um ticks. 0..2 trace layers, 3 through vias.
+// Indices [0,S) are signal layers. S is the common through-via state.
+int S=3;
+bool useGround=true, multi=false;
 int X(int p){return p%W;} int Y(int p){return p%N/W;}
 int at(int x,int y,int z){return x+W*y+z*N;}
 int oct(int p,int q){int x=abs(X(p)-X(q)),y=abs(Y(p)-Y(q));return 10*max(x,y)+4*min(x,y);}
@@ -38,28 +40,28 @@ void shape(int id,int kind,int layer,double x,double y,double u,double v,double 
   double d=hypot(a-i,b-j)*.05-r;
   if(d>reach)continue;
   int p=at(i,j,0);
-  if(((rect || (x==u && y==v)) && d<drillRadius+.085-1e-6)||(!rect && layer==3 && d<viaRadius-1e-6)) viaMask[p]=1;
+  if(((rect || (x==u && y==v)) && d<drillRadius+.085-1e-6)||(!rect && layer==S && d<viaRadius-1e-6)) viaMask[p]=1;
   for(int k=0;k<3;k++){
    double g=max(gap[k],gap[kind]);
    if(k==2 && special==1)g=max(g,.45);
    if(special==2&&!rect)g=max(g,.18);
-   if(d<max(g,layer==1||layer==3?.125:0.)+viaRadius-1e-6)forbid(map0[k][p+3*N],id);
-   if(d<max(g,layer==3?.125:0.)+radius[k]-1e-6)for(int l=0;l<3;l++)if(l==layer||layer==3)forbid(map0[k][p+l*N],id);
+   if(d<max(g,layer!=0&&layer!=S-1?.125:0.)+viaRadius-1e-6)forbid(map0[k][p+S*N],id);
+   if(d<max(g,layer==S?.125:0.)+radius[k]-1e-6)for(int l=0;l<S;l++)if(l==layer||layer==S)forbid(map0[k][p+l*N],id);
   }
  }
 }
-vector<int> stencil[3][4][3];
+vector<int> stencil[3][9][3];
 void init(){
- for(int a=0;a<3;a++)for(int b=0;b<3;b++)for(int l=0;l<4;l++)
- for(int h=0;h<4;h++)if(h==3||l==3||h==l)
+ for(int a=0;a<3;a++)for(int b=0;b<3;b++)for(int l=0;l<=S;l++)
+ for(int h=0;h<=S;h++)if(h==S||l==S||h==l)
  for(int j=-span;j<=span;j++)for(int i=-span;i<=span;i++){
-  double d=(l==3?viaRadius:radius[a])+(h==3?viaRadius:radius[b])+max({gap[a],gap[b],(l==3&&h!=0&&h!=2)||(h==3&&l==1)?.125:0.});
+  double d=(l==S?viaRadius:radius[a])+(h==S?viaRadius:radius[b])+max({gap[a],gap[b],(l==S&&h!=0&&h!=S-1)||(h==S&&l>0&&l<S-1)?.125:0.});
   if(hypot(i,j)*.05<d-1e-6)stencil[a][l][b].push_back(i+W*j+N*(h-l));
  }
  for(int i=0;i<N;i++){
   double d=min({(X(i)+originX)*.05-leftEdge,rightEdge-(X(i)+originX)*.05,(Y(i)+originY)*.05-topEdge,bottomEdge-(Y(i)+originY)*.05});
-  for(int k=0;k<3;k++)for(int l=0;l<4;l++)
-   if(d<edge+(l==3?viaRadius:radius[k])-1e-6 ||(l==3&&viaMask[i])) map0[k][i+l*N].stop=-1;
+  for(int k=0;k<3;k++)for(int l=0;l<=S;l++)
+   if(d<edge+(l==S?viaRadius:radius[k])-1e-6 ||(l==S&&viaMask[i])) map0[k][i+l*N].stop=-1;
  }
 }
 void paint(Net &n,int val){
@@ -87,7 +89,7 @@ bool overlapsVia(int a,int b){
 }
 int crowdedVia(const Net &n){
  vector<int> vias;
- for(int p:n.painted)if(p/N==3){
+ for(int p:n.painted)if(p/N==S){
   for(int v:vias)if(overlapsVia(v,p))return p;
   vias.push_back(p);
  }
@@ -95,12 +97,12 @@ int crowdedVia(const Net &n){
 }
 bool route(Net &n,bool strict=true){
  n.tree.clear();n.paths.clear();n.painted.clear();
- Cell *grid=map0[n.kind].data();bool ground=n.name=="GND";
+ Cell *grid=map0[n.kind].data();bool ground=useGround&&n.name=="GND";
  vector<int> vias;
  vector<Pad> pads=n.pads;
  vector<int> nearest(pads.size(),INT_MAX);
  size_t scanned=0;
- auto add=[&](Pad a){if(a.thru)for(int l=0;l<3;l++)n.tree.push_back(a.p%N+l*N);else n.tree.push_back(a.p);};
+ auto add=[&](Pad a){if(a.thru)for(int l=0;l<S;l++)n.tree.push_back(a.p%N+l*N);else n.tree.push_back(a.p);};
  if(!ground){add(pads.back());pads.pop_back();}
  while(!pads.empty()){
   int ix=0,dd=INT_MAX;
@@ -131,13 +133,13 @@ bool route(Net &n,bool strict=true){
    for(int p:n.tree)goal[p]=stamp;
    // A plated ground pad outside the plane can escape on any signal layer.
    if(a.thru){
-    for(int l=0;l<3;l++){
+    for(int l=0;l<S;l++){
      int p=a.p%N+l*N;
      if(ok(grid[p],n.id))push(p,-1,0);
     }
    }else push(a.p,-1,0);
   }else{
-   if(a.thru)for(int l=0;l<3;l++)goal[a.p%N+l*N]=stamp;else goal[a.p]=stamp;
+   if(a.thru)for(int l=0;l<S;l++)goal[a.p%N+l*N]=stamp;else goal[a.p]=stamp;
    for(int p:n.tree)push(p,-1,0);
   }
   int end=-1,best=INT_MAX;bool newvia=false;
@@ -151,29 +153,29 @@ bool route(Net &n,bool strict=true){
     int u=p+dirs[j];Cell c=grid[u];
     if(!ok(c,n.id)||!contour::permitted(n.kind,p,j))continue;
     int w=(j%2?14:10)+(last&&last!=dirs[j]?24:0)+cost(c,penalty);
-    if(p/N==1)w+=1;
+    if(p/N>0&&p/N<S-1)w+=1;
     push(u,p,g+w);
    }
-   int vp=p%N+3*N;
+   int vp=p%N+S*N;
    auto close=[vp](int v){return overlapsVia(v,vp);};
    if(ok(grid[vp],n.id)&&(!strict||none_of(vias.begin(),vias.end(),close))){
     int vc=g+cost(grid[vp],penalty*6)+(ground?260:470);
     if(ground){if(onPlane(p)&&vc<best){end=p;best=vc;newvia=true;}}
-    else for(int u=p%N;u<3*N;u+=N)if(u!=p&&ok(grid[u],n.id))push(u,p,vc);
+    else for(int u=p%N;u<S*N;u+=N)if(u!=p&&ok(grid[u],n.id))push(u,p,vc);
    }
   }
   if(end<0){conflict("unreachable",n.name,a.p,1,a.ref);cerr<<"unreachable "<<n.name<<" "<<a.ref<<"\n";return false;}
   vector<int> path;
-  if(newvia)path.push_back(end%N+3*N);
+  if(newvia)path.push_back(end%N+S*N);
   for(int p=end;p!=-1;p=pre[p]){
    path.push_back(p);
-   if(pre[p]!=-1&&p/N!=pre[p]/N)path.push_back(p%N+3*N);
+   if(pre[p]!=-1&&p/N!=pre[p]/N)path.push_back(p%N+S*N);
   }
   for(int p:path){
    n.painted.push_back(p);
-   if(p/N==3){
+   if(p/N==S){
     vias.push_back(p);
-    for(int l=0;l<3;l++)n.tree.push_back(p%N+l*N);
+    for(int l=0;l<S;l++)n.tree.push_back(p%N+l*N);
    }else n.tree.push_back(p);
   }
   if(path.size()>1)n.paths.push_back(path);
@@ -186,7 +188,7 @@ void output(string file){
  for(auto &n:nets)for(auto &v:n.paths){
   out<<n.name<<" "<<int(radius[n.kind]*2000+.5);
   for(int i=0;i<int(v.size());i++){
-   int p=v[i];if(i&&i+1<int(v.size())&&p/N!=3&&2*p==v[i-1]+v[i+1]&&p/N==v[i-1]/N)continue;
+   int p=v[i];if(i&&i+1<int(v.size())&&p/N!=S&&2*p==v[i-1]+v[i+1]&&p/N==v[i-1]/N)continue;
    out<<" "<<X(p)+originX<<" "<<Y(p)+originY<<" "<<p/N;
   }out<<"\n";
  }
@@ -198,6 +200,12 @@ int run(int argc,char**argv){
     trialMode=string(argv[1])=="--trial";
     diagnostics=trialMode||getenv("PCB_ASSIST_DIAG");
     cin>>ws;
+    if(cin.peek()=='!'){
+        string tag; int mode;
+        if(!(cin>>tag>>S>>mode)||tag!="!stack"||S<2||S>8||(mode!=0&&mode!=1))return 3;
+        multi=true; useGround=mode;
+        cin>>ws;
+    }
     if(cin.peek()=='@'){
         string tag;
         double width,via,drill;
@@ -210,7 +218,7 @@ int run(int argc,char**argv){
         drillRadius=drill/2;
         span=ceil(20*(2*max(radius[1],viaRadius)+max({gap[0],gap[1],gap[2]})));
     }
-    field::setup(leftEdge,rightEdge,topEdge,bottomEdge,span+2,4*(3*sizeof(Cell)+4*sizeof(int))+sizeof(int));
+    field::setup(leftEdge,rightEdge,topEdge,bottomEdge,span+2,(S+1)*(3*sizeof(Cell)+4*sizeof(int))+sizeof(int),S+1);
     for(auto &cells:map0)cells.resize(M);
     viaMask.resize(N);
     dist0.resize(M); pre.resize(M); goal.resize(M); mark.resize(M);
@@ -221,9 +229,9 @@ int run(int argc,char**argv){
             if(!readDrill(cin,max(viaRadius,radius[1]),[](int p,int net,double d,double g,double sep){
                 if(d<sep+drillRadius-1e-6)viaMask[p]=1;
                 for(int k=0;k<3;k++){
-                    if(d<g+viaRadius-1e-6)forbid(map0[k][p+3*N],net);
+                    if(d<g+viaRadius-1e-6)forbid(map0[k][p+S*N],net);
                     if(d<std::hypot(g+radius[k],.05/std::sqrt(2.))-1e-6)
-                        for(int z=0;z<3;z++)forbid(map0[k][p+z*N],net);
+                        for(int z=0;z<S;z++)forbid(map0[k][p+z*N],net);
                 }
             }))return 3;
             continue;
@@ -234,29 +242,44 @@ int run(int argc,char**argv){
             nets.back().priority=rank;
             continue;
         }
+        if(cmd=="keep"){
+            int tracks,vias;
+            if(!(cin>>l>>tracks>>vias>>x>>y>>u>>v)||l<0||l>=S||x>u||y>v||!field::localize(x,y,u,v)) return 3;
+            int margin=1+ceil(20*max(viaRadius,radius[1]));
+            for(int j=max(0,int(y)-margin);j<=min(H-1,int(v)+margin);++j)
+            for(int i=max(0,int(x)-margin);i<=min(W-1,int(u)+margin);++i){
+                double d=hypot(i-clamp(double(i),x,u),j-clamp(double(j),y,v))*.05;
+                for(int c=0;c<3;++c){
+                    if(tracks&&d<=radius[c])map0[c][at(i,j,l)].stop=-1;
+                    if(vias&&d<=viaRadius)map0[c][at(i,j,S)].stop=-1;
+                }
+            }
+            continue;
+        }
         if(cmd=="area"){if(!region.read(cin))return 3;continue;}
   if(cmd=="ring"){if(!contour::read(cin))return 3;}
-        else if(cmd=="plane" && (trialMode||string(argv[1])=="--escape")){
-            if(!contour::read(cin))return 3;
+        else if(cmd=="plane" && (multi||trialMode||string(argv[1])=="--escape")){
+            if(!contour::read(cin,multi))return 3;
             plane.push_back(move(contour::rings.back()));
             contour::rings.pop_back();
         }
         else if(cmd=="s"){cin>>id>>k>>l>>x>>y>>u>>v>>r>>rect>>special;
-   if(!cin||k<0||k>2||l<0||l>3||!(r>=0&&r<=5)||!field::localize(x,y,u,v))return 3;
+   if(!cin||k<0||k>2||l<0||l>S||!(r>=0&&r<=5)||!field::localize(x,y,u,v))return 3;
    shape(id,k,l,x,y,u,v,r,rect,special);}
   else if(cmd=="n"){Net n;cin>>n.id>>n.kind>>n.name;if(!cin||n.kind<0||n.kind>2||n.id<=0)return 3;nets.push_back(n);}
-  else if(cmd=="p"){int i,j;string ref;cin>>i>>j>>l>>ref;if(!cin||nets.empty()||!field::anchor(i,j)||l<0||l>3)return 3;nets.back().pads.push_back({at(i,j,l%3),l==3,ref});}
+  else if(cmd=="p"){int i,j;string ref;cin>>i>>j>>l>>ref;if(!cin||nets.empty()||!field::anchor(i,j)||l<0||l>S)return 3;nets.back().pads.push_back({at(i,j,l%S),l==S,ref});}
   else return 3;
  }
+ if(multi&&useGround&&plane.empty())return 3;
  for(auto &n:nets)if(n.pads.empty())return 3;
  init();
     contour::apply({edge+radius[0],edge+radius[1],edge+radius[2]},edge+viaRadius,[](int k,int p,bool via){
-        if(via)map0[k][p+3*N].stop=-1;
-        else for(int l:{0,1,2})map0[k][p+l*N].stop=-1;
+        if(via)map0[k][p+S*N].stop=-1;
+        else for(int l=0;l<S;l++)map0[k][p+l*N].stop=-1;
     });
     region.mask({radius[0],radius[1],radius[2]},viaRadius,[](int k,int p,bool via){
-        if(via)map0[k][p+3*N].stop=-1;
-        else for(int l:{0,1,2})map0[k][p+l*N].stop=-1;
+        if(via)map0[k][p+S*N].stop=-1;
+        else for(int l=0;l<S;l++)map0[k][p+l*N].stop=-1;
     });
     // Check nets independently. Never paint, negotiate or save copper.
     if(string(argv[1])=="--escape"){
@@ -282,6 +305,8 @@ int run(int argc,char**argv){
             cerr<<"Blocked pad anchor "<<a.ref<<" on "<<n.name<<"\n";
             return 2;
         }
+    if(multi&&useGround)for(auto &n:nets)if(n.name=="GND")
+        stable_partition(n.pads.begin(),n.pads.end(),[](Pad a){return a.thru && onPlane(a.p);});
     mt19937 rng(atoi(argv[2]));
  const int limit=trialMode?3:550;
  LiveFrame live(trialMode);
@@ -311,7 +336,7 @@ int run(int argc,char**argv){
    paint(n,-1);n.score=0;
    for(int p:n.painted)if(map0[n.kind][p].used){
     if(!n.score && pass+1==limit)conflict("congestion",n.name,p,1);
-    live.hit(p);n.score++;for(int j=0;j<3;j++)map0[j][p].hist+=p/N==3?280:45;for(int off:dirs)if(p+off<M)map0[n.kind][p+off].hist+=p/N==3?45:9;
+    live.hit(p);n.score++;for(int j=0;j<3;j++)map0[j][p].hist+=p/N==S?280:45;for(int off:dirs)if(p+off<M)map0[n.kind][p+off].hist+=p/N==S?45:9;
    }
    tot+=n.score;cnt+=n.score>0;paint(n,1);
   }

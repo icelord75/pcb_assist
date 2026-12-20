@@ -33,7 +33,7 @@ from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QFrame, QVBoxLayout,
     QSizePolicy, QDialog, QDialogButtonBox, QListWidget, QMenu)
 
 HOME=ROOT
-COLORS={'F.Cu':'#f1a663','In1.Cu':'#c59aff','In2.Cu':'#bee075','B.Cu':'#64afff'}
+COLORS={'In3.Cu':'#ee87ba','In4.Cu':'#67dfd1','In5.Cu':'#e5cc62','In6.Cu':'#d69e85','F.Cu':'#f1a663','In1.Cu':'#c59aff','In2.Cu':'#bee075','B.Cu':'#64afff'}
 STYLE="""
 QWidget {background:#0c141e;color:#dce6ee;font:13px 'DejaVu Sans'}
 QFrame#panel {background:#131f2c;border:1px solid #263848;border-radius:12px}
@@ -65,7 +65,8 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def paths_frame(text,origin,via_mm=.45,drill_mm=.20):
+def paths_frame(text,origin,via_mm=.45,drill_mm=.20,layers=None):
+    layers=layers or ('F.Cu','In2.Cu','B.Cu')
     traces,vias=[],[]
     length=0.
     live=None
@@ -79,18 +80,18 @@ def paths_frame(text,origin,via_mm=.45,drill_mm=.20):
             if live is None:
                 raise ValueError('Missing live frame header')
             x,y,z=map(int,coords)
-            live['hits'].append((origin[0]+x*.05,origin[1]+y*.05,('F.Cu','In2.Cu','B.Cu','via')[z]))
+            live['hits'].append((origin[0]+x*.05,origin[1]+y*.05,(*layers,'via')[z]))
             continue
         prev=None
         for i in range(0,len(coords),3):
             x,y,z=map(int,coords[i:i+3])
             x,y=origin[0]+x*.05,origin[1]+y*.05
-            if z==3:
+            if z==len(layers):
                 vias.append([net,x,y])
                 prev=None
             else:
                 if prev:
-                    traces.append([net,('F.Cu','In2.Cu','B.Cu')[z],*prev,x,y,int(w)/1000])
+                    traces.append([net,layers[z],*prev,x,y,int(w)/1000])
                     length+=math.dist(prev,(x,y))
                 prev=x,y
     data=dict(traces=traces,vias=vias,via_sizes=[[via_mm,drill_mm] for _ in vias],length=round(length,2))
@@ -822,6 +823,7 @@ class Window(QWidget):
         self.escape=self.checkbox(left,'Проверка выходов','Pad escape check')
         self.adaptive=self.checkbox(left,'Пробная трассировка','Trial routing')
         self.route=self.checkbox(left,'Трассировка','Routing')
+        self.layer_btn=self.button(left,'Сигнальные слои…','Signal layers…',self.pick_layers)
         self.live_view=self.checkbox(left,'Живая трассировка','Live routing')
         self.live_view.setChecked(True)
         self.live_view.toggled.connect(self.live_changed)
@@ -1002,8 +1004,8 @@ class Window(QWidget):
         self.side.clear()
         self.side.addItem(self.t('Все слои','All layers'),'*')
         self.side.addItem(self.t('Верх','Top'),'F.Cu')
-        if self.layers==4:
-            for layer in ('In1.Cu','In2.Cu'):
+        if self.layers in (4,6,8):
+            for layer in self.inner_layers():
                 self.side.addItem(layer,layer)
         self.side.addItem(self.t('Низ ↔','Bottom ↔'),'B.Cu')
         self.side.setCurrentIndex(max(0,self.side.findData(current)))
@@ -1042,7 +1044,7 @@ class Window(QWidget):
         self.info.setText(f'{w:.2f} × {h:.2f} mm   ·   {self.layers} '+self.t('сл.','layers')+
                           '\n'+str(len(self.base['parts']))+self.t(' деталей',' parts')+
                           '   ·   '+str(self.base['net_count'])+self.t(' цепей',' nets'))
-        self.config_note.setText(('Grid 2' if self.layers==2 else 'Grid 4' if self.layers==4 else 'KiCad')+
+        self.config_note.setText((f'Grid {self.layers}' if self.layers in (2,4,6,8) else 'KiCad')+
                                  '   ·   '+self.t('Файлов','Files')+f"   {sum(bool(v) for v in self.files.values())}")
         a=self.active
         drc=a.get('drc',{})
@@ -1159,7 +1161,7 @@ class Window(QWidget):
         self.demo_btn.setEnabled(idle)
         self.art_btn.setEnabled(bool(ready and self.canvas.data))
         self.view3d.setEnabled(bool(ready and self.src))
-        self.wizard_btn.setEnabled(idle)
+        self.wizard_btn.setEnabled(idle and self.layers not in (6,8))
         for button,featured in ((self.wizard_btn,ready),(self.open_btn,idle and not self.base)):
             style='primary' if featured else ''
             if button.objectName()!=style:
@@ -1212,7 +1214,7 @@ class Window(QWidget):
         has_profile=has_profile or bool(self.access.get('ports') or self.decoupling.get('pairs'))
         staged=bool(copper and self.layers==4 and
                     self.base['locked']==len(self.base['traces'])+len(self.base['vias']))
-        self.place.setEnabled(ready and (not copper or staged) and has_profile)
+        self.place.setEnabled(ready and self.layers in (2,4) and (not copper or staged) and has_profile)
         self.adaptive.setVisible(self.layers in (2,4))
         self.adaptive.setEnabled(self.place.isEnabled() and self.place.isChecked() and not staged)
         self.adaptive.setToolTip(self.t('Пробные проходы и до трёх корректировок расстановки.',
@@ -1223,12 +1225,16 @@ class Window(QWidget):
         self.rotate.setEnabled(self.place.isEnabled() and self.place.isChecked())
         self.auto_sides.setEnabled(self.rotate.isEnabled() and not copper)
         self.escape.setEnabled(self.rotate.isEnabled() and not staged and self.layers in (2,4))
-        self.route.setEnabled(ready and self.layers in (2,4))
-        need_copy=copper and (self.layers==2 or (self.layers==4 and
+        self.route.setEnabled(ready and self.layers in (2,4,6,8))
+        self.layer_btn.setVisible(self.layers in (6,8))
+        self.layer_btn.setEnabled(ready)
+        self.layer_btn.setToolTip(self.t('Проверьте опорные слои. Только сквозные переходы.',
+                                         'Check reference planes. Through vias only.'))
+        need_copy=copper and (self.layers==2 or (self.layers in (4,6,8) and
                   len(self.base['traces'])+len(self.base['vias'])>self.base['locked']))
         self.reroute.setVisible(need_copy)
         self.reroute.setEnabled(ready and self.route.isChecked() and need_copy and
-                                (self.layers==4 or not self.base['locked']))
+                                (self.layers in (4,6,8) or not self.base['locked']))
         self.reroute.setToolTip(self.t('На копии снимаются только незакреплённые дорожки и переходные.',
                                        'Only unlocked tracks and vias are removed on the copy.'))
         self.optimize.setVisible(self.layers in (2,4))
@@ -1250,7 +1256,7 @@ class Window(QWidget):
             self.optimize.setEnabled(False)
         self.optimize.setToolTip(self.t('После трассировки или отдельно для готовой платы. Сравнение в HTML.',
                                         'After routing or on an existing layout. Compare in HTML.'))
-        self.race_btn.setEnabled(self.route.isEnabled())
+        self.race_btn.setEnabled(self.route.isEnabled() and self.layers in (2,4))
         self.results_btn.setVisible(bool(self.standings))
         self.race_btn.setText(self.t('Соревнование','Seed race')+
                               (' · '+str(len(self.race['seeds'].split(','))) if self.race else '…'))
@@ -1263,7 +1269,7 @@ class Window(QWidget):
         self.go.setEnabled(ready and (outline_ok or audit_only) and not (self.route.isChecked() and need_copy and not (self.reroute.isEnabled() and self.reroute.isChecked())))
         local=self.zone.isChecked()
         self.zone.setVisible(copper and self.layers in (2,4))
-        self.zone.setEnabled(bool(ready and copper and not self.edits and status=='ok' and
+        self.zone.setEnabled(bool(ready and self.layers in (2,4) and copper and not self.edits and status=='ok' and
                                   self.src.with_suffix('.kicad_sch').is_file()))
         self.zone.setToolTip(self.t('Требуется схема, замкнутый контур и отсутствие ручных правок.',
                                     'Requires a schematic, closed outline and no pending manual edits.'))
@@ -1271,7 +1277,7 @@ class Window(QWidget):
                                        and not self.base.get('has_arcs') and not local))
         self.length_btn.setEnabled(bool(ready and (copper or self.result) and self.layers in (2,4) and not self.edits and not local))
         self.smooth_btn.setVisible(copper and self.layers in (2,4))
-        self.smooth_btn.setEnabled(bool(ready and copper and not self.edits and status=='ok'
+        self.smooth_btn.setEnabled(bool(ready and self.layers in (2,4) and copper and not self.edits and status=='ok'
                                         and (not local or self.region)))
         self.clear_zone.setVisible(local)
         self.clear_zone.setEnabled(ready and bool(self.region))
@@ -1301,8 +1307,32 @@ class Window(QWidget):
         self.html.setEnabled(bool(self.result))
         self.assembly_btn.setEnabled(bool(ready and self.src))
         self.solder.setEnabled(bool(ready and self.src))
-        self.stack_btn.setEnabled(bool(ready and self.src and self.layers in (2,4)))
+        self.stack_btn.setEnabled(bool(ready and self.src and self.layers in (2,4,6,8)))
         self.fab.setEnabled(bool(ready and self.src))
+
+    def inner_layers(self):
+        return [f'In{i}.Cu' for i in range(1,self.layers-1)]
+
+    def pick_layers(self):
+        dialog=QDialog(self)
+        dialog.setWindowTitle(self.layer_btn.text())
+        layout=QVBoxLayout(dialog)
+        layout.addWidget(QLabel(self.t('F.Cu и B.Cu всегда включены. Снимите галочки с опорных слоёв.',
+                                       'F.Cu and B.Cu are always on. Uncheck reference planes.')))
+        checks={}
+        for name in self.inner_layers():
+            nets=self.base['multilayer']['planes'].get(name,[])
+            box=QCheckBox(name+'   '+', '.join(nets))
+            box.setChecked(name in self.signal_layers)
+            layout.addWidget(box)
+            checks[name]=box
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        if dialog.exec():
+            self.signal_layers=['F.Cu',*[n for n,c in checks.items() if c.isChecked()],'B.Cu']
+            self.log.appendPlainText('Grid · '+', '.join(self.signal_layers))
 
     def side_change(self):
         self.canvas.layer=self.side.currentData() or '*'
@@ -1428,6 +1458,18 @@ class Window(QWidget):
             self.enable()
 
     def read_locks(self):
+        if self.layers in (6,8):
+            self.signal_layers=self.base['multilayer']['signal_layers']
+            if self.files.get('grid'):
+                try:
+                    names=read(Path(self.files['grid'])).get('signal_layers',self.signal_layers)
+                    if not isinstance(names,list) or not all(isinstance(n,str) for n in names):
+                        raise ValueError('Invalid signal_layers')
+                    self.signal_layers=names
+                except (ValueError,OSError,AttributeError) as exc:
+                    self.log.appendPlainText(str(exc))
+            self.log.appendPlainText('Grid · '+', '.join(self.signal_layers))
+
         self.access={}
         self.decoupling={}
         self.signal_settings=None
@@ -1552,7 +1594,7 @@ class Window(QWidget):
         inputs={}
         for key,title in [('profile',self.t('Профиль','Profile')),('grid',self.t('Правила сетки','Grid rules')),
                           ('critical','critical.json'),('routing','routing.json'),('output',self.t('Каталог запусков','Runs directory'))]:
-            if self.layers!=4 and key in ('routing','critical'):
+            if (self.layers!=4 and key=='routing') or (self.layers not in (4,6,8) and key=='critical'):
                 continue
             r=row(layout)
             label(r,title).setFixedWidth(150)
@@ -1674,7 +1716,7 @@ class Window(QWidget):
         for key in ['profile','grid','critical','routing']:
             name='grid2' if key=='grid' and self.layers==2 else key
             f=self.src.with_name(name+'.json')
-            self.files[key]=str(f) if f.is_file() and (self.layers==4 or key in ('profile','grid')) else ''
+            self.files[key]=str(f) if f.is_file() and (self.layers==4 or key in ('profile','grid') or (self.layers in (6,8) and key=='critical')) else ''
         if not self.files['grid'] and self.layers==2 and (
                 data.get('sha256')=='52eb29fc377892dded0f40131e0fa043a0f4de0000e1c5daeded3670ab2782d6'
                 or self.src==(HOME/'icesio/original/icesio_V2.kicad_pcb').resolve()):
@@ -1703,7 +1745,7 @@ class Window(QWidget):
             self.escape.setChecked(False)
         self.read_locks()
         self.seed_key='route-seeds/'+hashlib.sha256(str(self.src).encode()).hexdigest()
-        default=42 if self.layers==4 else 7 if self.layers==2 else 61
+        default=42 if self.layers in (4,6,8) else 7 if self.layers==2 else 61
         self.seed.setValue(self.settings.value(self.seed_key,default,type=int))
         self.side.setCurrentIndex(0)
         self.show_board(False)
@@ -1761,6 +1803,8 @@ class Window(QWidget):
         if not button.isEnabled():
             return
         self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
+        if self.layers in (6,8):
+            self.job['signal_layers']=self.signal_layers
         if self.rule_set:
             self.job['settings']=copy.deepcopy(self.rule_set)
         if self.decoupling:
@@ -2248,7 +2292,7 @@ class Window(QWidget):
                 dimensions=folder/'route'/'routing-rules.json'
                 if dimensions.is_file():
                     cfg.update(read(dimensions)['effective'])
-                data=paths_frame(paths.read_text(),cfg['origin'],cfg.get('via_mm',.45),cfg.get('drill_mm',.20))
+                data=paths_frame(paths.read_text(),cfg['origin'],cfg.get('via_mm',.45),cfg.get('drill_mm',.20),cfg.get('signal_layers'))
                 for field in self.initial_copper:
                     data[field]=self.initial_copper[field]+data[field]
                 self.active.update(data)
@@ -2257,7 +2301,7 @@ class Window(QWidget):
             heat=folder/'live.paths.heat'
             if heat.exists() and (hstamp:=heat.stat().st_mtime_ns)!=self.heat_stamp:
                 cfg=read(folder/'route'/('grid2.json' if self.layers==2 else 'grid.json'))
-                self.heat=live_race.heat_frame(heat.read_text(),cfg['origin'])
+                self.heat=live_race.heat_frame(heat.read_text(),cfg['origin'],cfg.get('signal_layers'))
                 self.heat_stamp=hstamp
                 self.canvas.update()
         if not self.standings and (folder/'route/paths').exists() and not self.stopping:

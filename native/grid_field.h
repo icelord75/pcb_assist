@@ -36,7 +36,7 @@ inline std::uint64_t available_bytes() {
 }
 
 inline void setup(double left, double right, double top, double bottom,
-                  int halo, std::uint64_t bytes_per_point) {
+                  int halo, std::uint64_t bytes_per_point, int states=4) {
     // KiCad uses integer nm. Avoid rounding a boundary to the wrong tick.
     for (double mm : {left, right, top, bottom})
         if (!std::isfinite(mm) || std::abs(mm * 20) > INT32_MAX / 4)
@@ -50,8 +50,8 @@ inline void setup(double left, double right, double top, double bottom,
     const auto count = std::uint64_t(W) * H;
     std::cerr << "grid " << W << " x " << H << " ticks, board "
               << right-left << " x " << bottom-top << " mm, halo " << halo << "\n";
-    // Path compression doubles a flat index, offsets can span three layers.
-    if (count > INT32_MAX / 8)
+    // Path compression doubles a flat index, offsets can span all layers.
+    if (states<2 || states>9 || count > std::uint64_t(INT32_MAX)/(2*states))
         throw std::runtime_error("Grid index overflow for this outline at 0.05 mm");
     const auto bytes = count * bytes_per_point;
     const auto available = available_bytes();
@@ -59,7 +59,7 @@ inline void setup(double left, double right, double top, double bottom,
     if (bytes > available - available/4)
         throw std::runtime_error("Not enough available memory for grid arrays and search");
     N = int(count);
-    M = 4*N;
+    M = states*N;
     dirs = {1,W+1,W,W-1,-1,-W-1,-W,1-W};
 }
 

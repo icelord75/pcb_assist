@@ -85,7 +85,7 @@ def display_refs(board):
     for fp in board.GetFootprints():
         ref=fp.GetReference()
         if counts[ref]>1:
-            if not ref.endswith('***') or len(fp.Pads()):
+            if (not ref.endswith('***') and ref!='REF**') or len(fp.Pads()):
                 raise ValueError(f'Duplicate reference {ref}')
             ref+='@'+fp.m_Uuid.AsString()
         yield ref,fp

@@ -136,7 +136,7 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-29"></a>29 | ✓ | Переразводить только выделенную область | Reroute a selected area | 🔴 |
 | <a id="item-30"></a>30 | ✓ | Улучшать готовую разводку с сохранением удачных участков | Improve an existing layout while preserving good routes | 🔴 |
 | <a id="item-31"></a>31 | ✓ | Учитывать приоритеты групп цепей при трассировке | Route net groups in priority order | 🟡 |
-| <a id="item-32"></a>32 | ☐ | Поддержать шести- и восьмислойные платы | Support six- and eight-layer boards | 🔴 |
+| <a id="item-32"></a>32 | ✓ | [Трассировка 6 и 8 слоёв со сквозными переходами](docs/GUI.md#grid68) | [Six- and eight-layer routing with through vias](docs/GUI.md#grid68) | 🔴 |
 | <a id="item-33"></a>33 | ✓ | Автоматически подбирать параметры сетки | Automatically tune routing grid settings | 🟡 |
 | <a id="item-34"></a>34 | ✓ | Приостанавливать расчёт, сохранять состояние и продолжать позже | Pause routing, save progress and resume later | 🟡 |
 

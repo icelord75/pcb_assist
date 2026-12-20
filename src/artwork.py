@@ -3,7 +3,7 @@ from datetime import datetime
 import math
 from pathlib import Path
 
-LAYERS={'B.Cu':'#6dacf9','In2.Cu':'#b3d978','In1.Cu':'#c39aef','F.Cu':'#f2a462'}
+LAYERS={'In3.Cu':'#ee87ba','In4.Cu':'#67dfd1','In5.Cu':'#e5cc62','In6.Cu':'#d69e85','B.Cu':'#6dacf9','In2.Cu':'#b3d978','In1.Cu':'#c39aef','F.Cu':'#f2a462'}
 
 
 def color(c,hexcode):

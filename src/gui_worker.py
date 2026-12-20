@@ -52,6 +52,9 @@ def preview_data(src):
         b=load(copy)
         data=view(b,{})
         data['stack']=[k.LayerName(l) for l in b.GetEnabledLayers().CuStack()]
+        if b.GetCopperLayerCount() in (6,8):
+            import multilayer
+            data['multilayer']=multilayer.inspect(b)
         from layout_diff import arc_points
         paths=[]
         locked=[]
@@ -396,7 +399,17 @@ def execute(root):
     profile=root/'profile.json'
     save(profile,cfg)
     grid=root/('grid2.json' if layers==2 else 'grid.json')
-    if (spec['route'] or adaptive) and layers==4:
+    if layers in (6,8) and spec['route']:
+        import multilayer
+        multilayer.check_vias(b)
+        if optimize or adaptive or any(spec.get(key) for key in ('place','race','area','auto_grid','escape')):
+            raise ValueError('Grid 6/8 requires fixed placement and a single routing run')
+        if 'signal_layers' in rules:
+            multilayer.layer_map(b,rules)
+        if 'signal_layers' in spec:
+            rules['signal_layers']=spec['signal_layers']
+        multilayer.layer_map(b,rules)
+    if (spec['route'] or adaptive) and layers in (4,6,8):
         from freeze import capture,verify
         from grid import export
         from io import StringIO
@@ -507,15 +520,15 @@ def execute(root):
             args+=['--profile',profile,'--config',grid]
             if spec['reroute']:
                 args+=['--reroute']
-        elif layers==4:
+        elif layers in (4,6,8):
             script='grid.py'
             export(load(pcb),rules,StringIO())
             for key,value in [('grid',rules),('profile',cfg),('critical',frozen),('routing',routing)]:
                 save(pcb.parent/(key+'.json'),value)
-            if reuse or 'pour' not in routing:
+            if layers!=4 or reuse or 'pour' not in routing:
                 args+=['--no-pour']
         else:
-            raise ValueError('Only 2 or 4 layers supported')
+            raise ValueError('Expected 2, 4, 6 or 8 layers')
         limit=rules.get('passes',350) if layers==2 else 550
         env['PCB_PAUSE']=str(root/'pause.request')
         restart=resume_root if iteration==first_round else None

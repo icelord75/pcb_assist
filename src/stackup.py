@@ -43,7 +43,7 @@ def names(n):
 
 
 def template(n, nominal):
-    core = nominal-35*n-(200 if n==4 else 0)
+    core = nominal-35*n-100*(n-2)
     require(core>0, 'Нужен более тонкий стек / Board too thin for template')
     parts = ['(stackup']
     for name in names(n):
@@ -51,7 +51,7 @@ def template(n, nominal):
             kind,um = 'copper',35
         elif name.endswith('.Mask'):
             kind,um = ('Top' if name[0]=='F' else 'Bottom')+' Solder Mask',20
-        elif n==2 or name=='dielectric 2':
+        elif name==f'dielectric {n//2}':
             kind,um = 'core',core
         else:
             kind,um = 'prepreg',100
@@ -81,8 +81,8 @@ class Board:
         a,b = section('layers')
         cu = re.findall(r'\(\d+ "([^"]+\.Cu)"',text[a:b])
         self.n = len(cu)
-        require(self.n in (2,4) and cu==[x for x in names(self.n) if x.endswith('.Cu')],
-                'Только 2 или 4 слоя / Only 2 or 4 layers')
+        require(self.n in (2,4,6,8) and cu==[x for x in names(self.n) if x.endswith('.Cu')],
+                'Слои 2, 4, 6, 8 / Expected 2, 4, 6 or 8 layers')
         a,b = section('setup')
         start = a+len('(setup')
         blocks = list(re.finditer(r'\(stackup(?=\s)',text[start:b]))

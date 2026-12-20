@@ -10,7 +10,7 @@ using namespace field;
 struct Point { double x,y; };
 inline std::vector<std::vector<Point>> rings;
 inline double tolerance=0;
-inline bool read(std::istream &in) {
+inline bool read(std::istream &in,bool plane=false) {
     int n;
     double err;
     if(!(in>>err>>n)||!(err>=0&&err<=5)||n<3)return false;
@@ -20,7 +20,8 @@ inline bool read(std::istream &in) {
         double x,y;
         if(!(in>>x>>y))return false;
         x-=originX; y-=originY;
-        if(!(x>=0&&x<W&&y>=0&&y<H))return false;
+        if(!std::isfinite(x)||!std::isfinite(y))return false;
+        if(!plane&&!(x>=0&&x<W&&y>=0&&y<H))return false;
         rings.back().push_back({x,y});
     }
     return true;
