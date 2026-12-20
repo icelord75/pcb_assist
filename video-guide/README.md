@@ -248,3 +248,28 @@ Both Windows packages are unsigned. Package selection and installation are illus
 В четырёх запусках на копиях платы J1 остался в (102, 54) мм. C1 переместился из (124, 60) в (104,9, 53,2) мм с поворотом на 90°. Между центрами C1.1 и J1.1 получилось 2,90 мм. KiCad показал 5 открытых соединений, 0 нарушений и 0 расхождений со схемой. Для изготовления ещё нужна трассировка. Линия между площадками и рисунок четырёх углов добавлены при монтаже.
 
 In all four runs on copies, J1 stayed at (102, 54) mm. C1 moved from (124, 60) to (104.9, 53.2) mm at 90°. The C1.1 to J1.1 centre distance was 2.90 mm. KiCad reported 5 open connections, 0 violations and 0 schematic discrepancies. Routing is still required before fabrication. The pad link and the four orientations are illustrations added during editing.
+
+## 09:00–11:00 · Тепловая карта загруженности / Routing congestion heatmap
+
+[Монтажный лист / Cue sheet](heatmap.tsv) · 02:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+[Карта в мастере / Wizard map](../docs/GUI.md#карта-и-автосетка--map-and-auto-grid) · [Расчёт / Calculation](../src/congestion.py)
+
+| Время / Time | Действие | Action |
+|---|---|---|
+| 00:00 | Открыть «Мастер → Карта…» на копии Pro v0.6 | Open Wizard → Map… on a copy of Pro v0.6 |
+| 00:15 | Прочитать шкалу загрузки каналов | Read the channel demand scale |
+| 00:30 | Выбрать первую строку списка и найти белую рамку возле J3 | Select the top row and locate the white frame near J3 |
+| 00:45 | Сравнить расчётную потребность и доступное место | Compare projected demand with available space |
+| 01:00 | Перейти в соседнюю ячейку и сравнить вклад цепей | Select the adjacent cell and compare the leading nets |
+| 01:15 | Переключиться с загрузки каналов на плотность сверху | Switch from channel demand to top density |
+| 01:30 | Сравнить одну точку сверху и снизу в одинаковой ориентации | Compare the two faces at the same point, both viewed from above |
+| 01:45 | Сопоставить прогноз с проверкой уже разведённой платы | Compare the forecast with KiCad checks on the existing layout |
+
+В примере 987 ячеек с шагом 1,4 мм. В пяти из них расчётная потребность достигла или превысила доступную ёмкость. В двух соседних ячейках у J3 получилось 147 % и 119 %. В отдельной точке X = −5,54 мм, Y = −7,82 мм габариты компонентов занимают 100 % площади сверху и 78 % снизу. Прогноз помогает выбрать места для осмотра. Фактическую связность и соблюдение правил проверяет KiCad.
+
+The example has 987 cells on a 1.4 mm grid. Five reach or exceed estimated capacity. Two adjacent cells near J3 show 147% and 119% demand. At a different point, X = −5.54 mm and Y = −7.82 mm, component bounding boxes cover 100% of the top and 78% of the bottom. Use the forecast to select areas to inspect. Check actual connectivity and design rules in KiCad.
+
+Копию Pro v0.6 проверили с перезаливкой зон и сверкой схемы без повторной трассировки. Ошибок, обрывов и расхождений нет. Одно предупреждение касается отличия посадочного места J1 от библиотечного DIP-28_W15.24mm.
+
+The Pro v0.6 copy was checked with zone refill and schematic parity, without rerouting. KiCad reported zero errors, opens or schematic discrepancies. One warning flags a difference between J1 and the library footprint DIP-28_W15.24mm.
