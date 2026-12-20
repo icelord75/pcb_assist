@@ -1,10 +1,12 @@
 # PCB Assist Video Guide
 
+**[YouTube · Плейлист / Playlist](https://www.youtube.com/playlist?list=PLPI3tn-B4AdE)** · [Русский](https://youtu.be/7cOzL9xGvRI) · [English](https://youtu.be/qaHU3awlMLg) · [Deutsch](https://youtu.be/5PxOMhJqsL0) · [简体中文](https://youtu.be/lwwNzAFbDik)
+
 [План / Roadmap №77–82](ROADMAP.md) · [Оглавление / Chapters](chapters.tsv) · [Вступление / Opening](opening.tsv)
 
 ## Русский
 
-Отдельный подпроект для видеоруководства на YouTube. Цель — один монтаж с главами, озвучкой и субтитрами на русском, английском, немецком и упрощённом китайском. В первом выпуске две главы. Полное оглавление пока черновое. [Сборка и проверка ↓](#build)
+В каждой из четырёх версий 18 глав общей длительностью 41 минута. Интерфейс, озвучка и субтитры соответствуют выбранному языку. [Сборка и проверка ↓](#build)
 
 Из корня репозитория запустите `python3 -B video-guide/export.py`. Скрипт проверяет порядок глав, наличие переводов и пересечения реплик. В новой папке `~/tmp/pcb-assist-video/<время запуска>/` появятся четыре оглавления TXT и четыре файла SRT для первых 45 секунд. Приложение и KiCad запускать не нужно.
 
@@ -12,7 +14,7 @@
 
 ## English
 
-A separate workstream for a chaptered YouTube tutorial with Russian, English, German and Simplified Chinese captions and narration. The first cut contains the opening and the wizard chapter. The full chapter list is provisional. [Build and verify ↓](#build)
+Each of the four versions runs for 41 minutes and includes 18 chapters. Choose a language above for matching interface text, narration and subtitles. [Build and verify ↓](#build)
 
 Run `python3 -B video-guide/export.py` from the repository root. It checks chapter order, missing translations and cue overlap. Each run creates four TXT chapter lists and four opening SRT files in a new directory under `~/tmp/pcb-assist-video/`. Python alone is sufficient. Edit the UTF-8 tab-separated tables using MM:SS. Align cues to recorded speech and chapter starts to the final cut. Keep recordings and builds outside Nextcloud.
 

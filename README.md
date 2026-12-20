@@ -8,6 +8,8 @@
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
 ![Python 3](https://img.shields.io/badge/Python-3-3776AB)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)
+**[YouTube video guide](https://www.youtube.com/playlist?list=PLPI3tn-B4AdE)** · 18 chapters, 41 minutes · [Русский](https://youtu.be/7cOzL9xGvRI) · [English](https://youtu.be/qaHU3awlMLg) · [Deutsch](https://youtu.be/5PxOMhJqsL0) · [简体中文](https://youtu.be/lwwNzAFbDik)
+
 ![KiCad 10](https://img.shields.io/badge/KiCad-10-314CB0)
 ![Linux](https://img.shields.io/badge/Platform-Linux-555555)
 ![Windows x64](https://img.shields.io/badge/Platform-Windows_x64-0078D4)

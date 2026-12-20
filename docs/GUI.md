@@ -2,6 +2,8 @@
 
 [English](#english) · [Конфигурация](REFERENCE.md) · [Первый проект](GETTING_STARTED.md)
 
+**[Видеоруководство на YouTube](https://www.youtube.com/playlist?list=PLPI3tn-B4AdE)** · 18 глав, 41 минута · [Русский](https://youtu.be/7cOzL9xGvRI) · [English](https://youtu.be/qaHU3awlMLg) · [Deutsch](https://youtu.be/5PxOMhJqsL0) · [简体中文](https://youtu.be/lwwNzAFbDik)
+
 ## Установка, демо и запуск из KiCad
 
 Из корня репозитория выполните `python3 -B tools/install.py`. Для установки в профиль Linux нужны KiCad 10 с Python-модулями pcbnew и wx, kicad-cli, NumPy, PyCairo (`import cairo`), PyQt6 с CreateNewSession и g++ с C++17. Установщик проверяет зависимости. Он работает без sudo и загрузки пакетов.
@@ -230,6 +232,8 @@ GUI показывает снимки после проходов. На быст
 
 <a id="english"></a>
 ## English
+
+**[YouTube video guide](https://www.youtube.com/playlist?list=PLPI3tn-B4AdE)** · 18 chapters, 41 minutes · [Русский](https://youtu.be/7cOzL9xGvRI) · [English](https://youtu.be/qaHU3awlMLg) · [Deutsch](https://youtu.be/5PxOMhJqsL0) · [简体中文](https://youtu.be/lwwNzAFbDik)
 
 ### Installation, demos and KiCad integration
 
