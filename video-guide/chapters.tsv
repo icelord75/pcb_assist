@@ -7,12 +7,13 @@ start	ru	en	de	zh-Hans
 06:00	Расстановка и повороты	Placement and rotation	Platzierung und Drehung	元件布局与旋转
 09:00	Тепловая карта загруженности	Routing congestion heatmap	Heatmap der Routing-Auslastung	布线拥堵热力图
 11:00	Два и четыре слоя	Two and four layers	Zwei und vier Lagen	双层板与四层板
-14:00	Соревнование seed на нескольких ядрах	Parallel seed race	Paralleler Vergleich von Startwerten	多核并行比较随机种子
-17:00	Дорожки и переходные	Track and via optimization	Leiterbahnen und Durchkontaktierungen optimieren	优化走线与过孔
-20:00	Дифференциальные пары и выравнивание длин	Differential pairs and length matching	Differenzpaare und Längenabgleich	差分对与等长布线
-23:00	Питание, развязка, кварцы и сигналы	Power, decoupling, crystals and signals	Versorgung, Entkopplung, Quarze und Signale	电源、去耦、晶振与信号
-26:00	DRC и исправление термобарьеров	DRC and thermal relief repair	DRC und Korrektur von Wärmefallen	设计规则检查与热焊盘修复
-29:00	Gerber, сверловка и BOM	Gerbers, drill files and BOM	Gerber, Bohrdaten und Stückliste	光绘文件、钻孔文件与物料清单
-32:00	Помощник по пайке	Soldering assistant	Lötassistent	焊接助手
-34:00	Результаты на шести платах	Six-board benchmark	Vergleich auf sechs Platinen	六块电路板的测试结果
-36:00	GitHub, документация и планы	GitHub, documentation and roadmap	GitHub, Dokumentation und Ausblick	GitHub、文档与开发计划
+14:00	3D, разрез платы и 6/8 слоёв	3D, board cross-section and 6/8 layers	3D, Platinenquerschnitt und 6/8 Lagen	三维视图、电路板剖面与六层及八层板
+17:00	Соревнование seed на нескольких ядрах	Parallel seed race	Paralleler Vergleich von Startwerten	多核并行比较随机种子
+20:00	Дорожки и переходные	Track and via optimization	Leiterbahnen und Durchkontaktierungen optimieren	优化走线与过孔
+23:00	Дифференциальные пары и выравнивание длин	Differential pairs and length matching	Differenzpaare und Längenabgleich	差分对与等长布线
+26:00	Питание, развязка, кварцы и сигналы	Power, decoupling, crystals and signals	Versorgung, Entkopplung, Quarze und Signale	电源、去耦、晶振与信号
+29:00	DRC и исправление термобарьеров	DRC and thermal relief repair	DRC und Korrektur von Wärmefallen	设计规则检查与热焊盘修复
+32:00	Gerber, сверловка и BOM	Gerbers, drill files and BOM	Gerber, Bohrdaten und Stückliste	光绘文件、钻孔文件与物料清单
+35:00	Помощник по пайке	Soldering assistant	Lötassistent	焊接助手
+37:00	Результаты на шести платах	Six-board benchmark	Vergleich auf sechs Platinen	六块电路板的测试结果
+39:00	GitHub, документация и планы	GitHub, documentation and roadmap	GitHub, Dokumentation und Ausblick	GitHub、文档与开发计划

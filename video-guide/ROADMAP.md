@@ -12,7 +12,7 @@ This workstream tracks its own progress separately from the 76 application featu
 | 79 | ✓ | Сборка видео по главам и экспорт оглавления из итоговых длительностей | Render chapters and derive the chapter list from final durations |
 | 80 | ✓ | Четыре проверенные звуковые дорожки и синхронные субтитры | Review four audio tracks and their synchronized captions |
 | 81 | ☐ | Ссылка из GUI открывает нужную главу опубликованной версии | Open the matching published chapter from the GUI |
-| 82 | ☐ | Самостоятельный ролик на 60–90 секунд с демонстрацией и результатом DRC | Standalone 60–90 second trailer with a demo and DRC result |
+| 82 | ✓ | Самостоятельный ролик на 60–90 секунд с демонстрацией и результатом DRC | Standalone 60–90 second trailer with a demo and DRC result |
 
 ✓ Проверено для текущего монтажа. ☐ Работа впереди.
 ✓ Verified for the current cut. ☐ Planned.
@@ -31,3 +31,11 @@ This workstream tracks its own progress separately from the 76 application featu
 №79. Tested independent chapter builds and the combined cut. Chapter boundaries come from 4,680 frames. The full guide outline remains separate.
 
 №80. Verified four audio and subtitle pairs with 23 cues each. MKV audio matched the original mixes. SenseVoice matched 17 Chinese lines after punctuation removal. The other six matched in dictionary pinyin including tones. Native-speaker review is still recommended before publication.
+
+### №82 · Трейлер / Trailer
+
+[Монтажный лист / Cue sheet](trailer.tsv) · 01:30 · 1920 × 1080 · 24 fps · 2 160 frames
+
+Четыре локальных MP4 с музыкой, диктором и переключаемыми субтитрами. На делителе число обрывов снизилось с пяти до нуля. Результат Micro 8088 показан отдельно, включая 154 предупреждения. Проверены длительность, декодирование и совпадение с SRT. Из 13 китайских реплик 9 совпали с текстом, 4 с пиньинем и тонами по словарю. Перед публикацией нужна проверка носителем языка.
+
+Four local MP4 files with music, narration and selectable subtitles. The divider goes from five opens to zero. The Micro 8088 result separately shows 154 warnings. Duration, decoding and SRT parity verified. Nine Chinese lines matched the text and four matched dictionary pinyin with tones. Native-speaker review remains pending before publication.
