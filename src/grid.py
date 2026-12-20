@@ -8,6 +8,7 @@ from datetime import date
 import shutil
 from pathlib import Path
 import subprocess
+import desktop_runtime
 import sys
 from collections import defaultdict
 
@@ -241,7 +242,7 @@ def main():
         mapping['via_type']='through'
         (out/'layer-map.json').write_text(json.dumps(mapping,indent=2)+'\n')
     binary=out/'router'
-    subprocess.run(['g++','-O3','-std=c++17',NATIVE/'grid.cpp','-o',binary],check=True)
+    binary=desktop_runtime.program(NATIVE/'grid.cpp',binary)
     from run_state import engine
     result=engine([binary,out/'paths',str(args.seed)],out)
     if result.returncode:

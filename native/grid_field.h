@@ -10,7 +10,15 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
 #include <sys/resource.h>
+#endif
 
 namespace field {
 inline int W, H, N, M, originX, originY;
@@ -19,6 +27,12 @@ inline std::array<int, 8> dirs;
 inline std::uint64_t available_bytes() {
     using Size = std::uint64_t;
     Size available = std::numeric_limits<Size>::max();
+#ifdef _WIN32
+    MEMORYSTATUSEX status{};
+    status.dwLength=sizeof(status);
+    if(!GlobalMemoryStatusEx(&status))throw std::runtime_error("Cannot read available memory");
+    available=std::min(status.ullAvailPhys,status.ullAvailVirtual);
+#else
     std::ifstream mem("/proc/meminfo");
     std::string key, unit;
     Size kb;
@@ -32,6 +46,7 @@ inline std::uint64_t available_bytes() {
     rlimit bound{};
     if (getrlimit(RLIMIT_AS, &bound) == 0 && bound.rlim_cur != RLIM_INFINITY)
         available = std::min(available, Size(bound.rlim_cur));
+#endif
     return available;
 }
 

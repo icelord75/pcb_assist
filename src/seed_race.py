@@ -1,5 +1,6 @@
 """Run independent router processes on one prepared layout. KiCad stays on the main thread."""
 from collections import defaultdict
+import desktop_runtime
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 import json
 import math
@@ -27,6 +28,13 @@ def parse_seeds(text):
 
 
 def available():
+    if desktop_runtime.WINDOWS:
+        import ctypes
+        status=(ctypes.c_uint64*8)()
+        status[0]=ctypes.sizeof(status)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            raise ctypes.WinError()
+        return status[2]
     mem=Path('/proc/meminfo').read_text()
     amount=int(re.search(r'MemAvailable:\s+(\d+)',mem)[1])*1024
     cg=Path('/sys/fs/cgroup')
@@ -41,7 +49,7 @@ def workers(requested,count,bounds,layers,cpus=None,memory=None):
     if type(requested)!=int or not 0<=requested<=64:
         raise ValueError('Invalid worker count')
     if cpus is None:
-        cpus=len(os.sched_getaffinity(0))
+        cpus=desktop_runtime.cpu_count()
     if memory is None:
         memory=available()
     # Upper bound on grid arrays including halo, search headroom and per-process tooling.

@@ -1,5 +1,6 @@
 """Keep live writes off the destination filesystem, including seed races."""
 import errno
+import desktop_runtime
 from pathlib import Path
 import shutil
 import subprocess
@@ -30,7 +31,7 @@ def start(destination):
         if exc.errno not in (errno.EACCES,errno.EPERM,errno.EROFS):
             raise
         # Restricted launchers may expose a read-only home directory.
-        private = Path(tempfile.mkdtemp(prefix='pcb-assist-',dir='/tmp'))
+        private = Path(tempfile.mkdtemp(prefix='pcb-assist-',dir=None if desktop_runtime.WINDOWS else '/tmp'))
         warnings.warn(f'Cannot write ~/tmp. Working in {private}')
     work = private / destination.name
     work.mkdir()
@@ -80,6 +81,6 @@ def publish(work, destination, *, regression=False):
             info = private.lstat()
             if (info.st_dev,info.st_ino)!=(identity.st_dev,identity.st_ino):
                 raise ValueError('Working directory changed')
-            subprocess.run(['gio','trash','--',str(private)],check=True,timeout=30)
+            desktop_runtime.recycle([private],timeout=30)
         except (ValueError,OSError,subprocess.SubprocessError) as exc:
             warnings.warn(f'Saved result, temporary files remain at {private}: {exc}')

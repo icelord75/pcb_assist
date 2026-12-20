@@ -1,6 +1,5 @@
 """Bridge to an installed solder-helper. Run KiCad only in the worker."""
 from datetime import datetime
-import fcntl
 import hashlib
 import importlib.util
 import json
@@ -12,6 +11,16 @@ from uuid import uuid4
 
 
 BUNDLED = Path(__file__).resolve().parents[1]/'soldering'
+
+
+def exclusive(lock):
+    if os.name=='nt':
+        import msvcrt
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(),msvcrt.LK_LOCK,1)
+    else:
+        import fcntl
+        fcntl.flock(lock,fcntl.LOCK_EX)
 
 
 def catalog_root(helper, output):
@@ -29,7 +38,7 @@ def register(helper, root, directory, stem, title):
     # Build the replacement on the same filesystem. Serialize PCB Assist writers.
     index=root/helper.LIST
     with (directory.parent/'.catalog.lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
+        exclusive(lock)
         if index.is_symlink():
             raise ValueError(f'Symlink: {index}')
         staged=directory/helper.LIST
@@ -70,7 +79,7 @@ def export_board(root, board, output, instruction, shared):
         root.mkdir(parents=True,exist_ok=True)
         page=root/'solder.html'
         with (root/'.page.lock').open('a') as lock:
-            fcntl.flock(lock,fcntl.LOCK_EX)
+            exclusive(lock)
             if page.is_symlink():
                 raise ValueError(f'Symlink: {page}')
             if not page.exists():

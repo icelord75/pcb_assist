@@ -1,5 +1,6 @@
 """Desktop 3D inspection of saved boards. KiCad stays in a child process."""
 import ctypes as ct
+import desktop_runtime
 import json
 import math
 import os
@@ -204,10 +205,10 @@ class Viewer(QDialog):
         self.timer.setInterval(40)
         self.timer.timeout.connect(self.tick)
         self.spin.toggled.connect(self.animate)
-        self.workspace=tempfile.TemporaryDirectory(prefix='pcb-assist-3d-',dir='/tmp')
+        self.workspace=tempfile.TemporaryDirectory(prefix='pcb-assist-3d-',dir=None if desktop_runtime.WINDOWS else '/tmp')
         self.temp=Path(self.workspace.name)
         self.proc=QProcess(self)
-        self.proc.setUnixProcessParameters(QProcess.UnixProcessFlag.CreateNewSession)
+        desktop_runtime.session(self.proc)
         self.proc.finished.connect(self.loaded)
         self.proc.errorOccurred.connect(self.error)
         self.finished.connect(self.stop)
@@ -221,7 +222,7 @@ class Viewer(QDialog):
         pid=self.proc.processId()
         if pid:
             try:
-                os.killpg(pid,signal.SIGKILL)
+                desktop_runtime.stop(pid,force=True)
             except ProcessLookupError:
                 pass
             self.proc.waitForFinished(3000)
@@ -236,7 +237,7 @@ class Viewer(QDialog):
         try:
             if code or exit_status!=QProcess.ExitStatus.NormalExit:
                 raise RuntimeError(bytes(self.proc.readAllStandardError()).decode(errors='replace')[-550:])
-            self.canvas.load(self.temp/'draw.so')
+            self.canvas.load(desktop_runtime.renderer(self.temp))
             self.meshes=[np.load(self.temp/f'{i}.npy',allow_pickle=False) for i in range(3)]
             self.scene=json.loads((self.temp/'scene.json').read_text())
             self.hide_part.addItem(self.t('Показать все','Show all'),None)

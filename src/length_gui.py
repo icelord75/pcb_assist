@@ -1,5 +1,6 @@
 """Pick a group and run guarded length matching outside the Qt process."""
 from datetime import datetime
+import desktop_runtime
 import json
 import os
 from pathlib import Path
@@ -75,7 +76,7 @@ class LengthDialog(QDialog):
         for btn in (self.go,self.stop,self.report,self.folder):
             actions.addWidget(btn)
         self.proc=QProcess(self)
-        self.proc.setUnixProcessParameters(QProcess.UnixProcessFlag.CreateNewSession)
+        desktop_runtime.session(self.proc)
         self.proc.finished.connect(self.finished_run)
         self.proc.errorOccurred.connect(self.error)
         self.go.clicked.connect(lambda:self.start(False))
@@ -217,7 +218,7 @@ class LengthDialog(QDialog):
         pid=self.proc.processId()
         if pid:
             try:
-                os.killpg(pid,signal.SIGTERM)
+                desktop_runtime.stop(pid)
             except ProcessLookupError:
                 pass
 

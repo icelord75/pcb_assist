@@ -1,5 +1,6 @@
 """Local desktop history. Cleanup never walks arbitrary directories."""
 from datetime import datetime
+import desktop_runtime
 import json
 from pathlib import Path
 import subprocess
@@ -59,7 +60,7 @@ def candidates(root,state):
 def trash(root,state,preview):
     if not preview or candidates(root,state)!=preview:
         raise ValueError('File list changed')
-    subprocess.run(['gio','trash','--',*[str(root/p) for p in preview]],check=True)
+    desktop_runtime.recycle([root/p for p in preview])
 
 
 def show(window):

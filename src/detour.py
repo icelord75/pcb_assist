@@ -7,6 +7,7 @@ from io import StringIO
 import json
 from pathlib import Path
 import subprocess
+import desktop_runtime
 import sys
 import shutil
 
@@ -239,7 +240,7 @@ def repair(src,out,base,cfg,profile,frozen,limit):
         winner=pcb
     else:
         exe=out/'local-router'
-        subprocess.run(['g++','-O3','-std=c++17',NATIVE/'grid2.cpp','-o',exe],check=True)
+        exe=desktop_runtime.program(NATIVE/'grid2.cpp',exe)
         plans=list(candidates(b,old,cfg))
         for planar in (True,False):
             if not planar and start['vias']>=limit:

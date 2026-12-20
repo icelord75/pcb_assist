@@ -1,5 +1,6 @@
 """Seed race setup and live comparison, with no KiCad imports."""
 import os
+import desktop_runtime
 from PyQt6.QtCore import QTimer,Qt
 from live_race import Previews, ranking
 from PyQt6.QtWidgets import (QAbstractItemView, QDialog, QFormLayout, QVBoxLayout, QHBoxLayout,
@@ -27,7 +28,7 @@ class Setup(QDialog):
         self.seeds=QLineEdit(cfg.get('seeds',', '.join(map(str,default))))
         form.addRow(t('Список seed','Seed list'),self.seeds)
         self.workers=QSpinBox()
-        self.workers.setRange(0,min(64,len(os.sched_getaffinity(0))))
+        self.workers.setRange(0,min(64,desktop_runtime.cpu_count()))
         self.workers.setSpecialValueText(t('Авто · до 4','Auto · up to 4'))
         self.workers.setValue(cfg.get('workers',0))
         form.addRow(t('Параллельные процессы','Parallel workers'),self.workers)

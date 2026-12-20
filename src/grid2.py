@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 import shutil
 import subprocess
+import desktop_runtime
 import sys
 
 from board_outline import Outline
@@ -233,8 +234,7 @@ def route(args):
     (out/'seed.txt').write_text(str(args.seed)+'\n')
     (out/'grid2.json').write_text(json.dumps(cfg, indent=2, ensure_ascii=False)+'\n')
     binary = out/'router'
-    subprocess.run(['g++', '-O3', '-std=c++17', NATIVE/'grid2.cpp',
-                    '-o', binary], check=True)
+    binary=desktop_runtime.program(NATIVE/'grid2.cpp',binary)
     command = [binary, out/'paths', str(args.seed), str(round(cfg['width_mm']*1000)),
                *[str(cfg[key]) for key in ('gap_mm','via_mm','drill_mm','edge_mm','passes')]]
     if getattr(args,'smooth',False):

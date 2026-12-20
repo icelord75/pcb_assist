@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 import subprocess
+import desktop_runtime
 import sys
 
 import pcbnew as k
@@ -308,7 +309,7 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
         return snapshot(src,folder)
     base=header(separate('obstacles'),cfg,rect,four)
     exe=out/'router'
-    subprocess.run(['g++','-O3','-std=c++17',NATIVE/('grid.cpp' if four else 'grid2.cpp'),'-o',exe],check=True)
+    exe=desktop_runtime.program(NATIVE/('grid.cpp' if four else 'grid2.cpp'),exe)
     changes=[]
     for i,plan in enumerate(items):
         notify('area',step=i+1,total=len(items),net=plan['net'])

@@ -1,4 +1,17 @@
 // Included after output(). Extra metadata belongs only to the viewer snapshot.
+inline int publishFrame(const char* from,const char* to) {
+#ifdef _WIN32
+    // A viewer may briefly hold the old frame open. Drop only that refresh.
+    for (int i=0;i<10;i++) {
+        if(MoveFileExA(from,to,MOVEFILE_REPLACE_EXISTING)) return 0;
+        if(GetLastError()!=ERROR_SHARING_VIOLATION && GetLastError()!=ERROR_ACCESS_DENIED) return -1;
+        Sleep(2);
+    }
+    return 0;
+#else
+    return rename(from,to);
+#endif
+}
 struct LiveFrame {
     const char *dest;
     chrono::steady_clock::time_point last=chrono::steady_clock::now();
@@ -24,7 +37,7 @@ struct LiveFrame {
         for(const auto &pt:points)
             file<<"!live hit "<<pt[0]<<" "<<pt[1]<<" "<<pt[2]<<"\n";
         file.close();
-        if(rename(tmp.c_str(),dest)!=0)throw runtime_error("Cannot publish live paths");
+        if(publishFrame(tmp.c_str(),dest)!=0)throw runtime_error("Cannot publish live paths");
         if(total>=0){
             // Preserve the last completed pass during partial routing frames.
             string heat=string(dest)+".heat";
@@ -33,7 +46,7 @@ struct LiveFrame {
             for(const auto &[q,count]:density)
                 cells<<q[0]<<" "<<q[1]<<" "<<q[2]<<" "<<count<<"\n";
             cells.close();
-            if(cells)rename(tmp.c_str(),heat.c_str());
+            if(cells)publishFrame(tmp.c_str(),heat.c_str());
         }
         last=chrono::steady_clock::now();
     }

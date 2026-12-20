@@ -4,6 +4,7 @@ from functools import wraps
 from io import StringIO
 from pathlib import Path
 import subprocess
+import desktop_runtime
 from tempfile import TemporaryDirectory
 
 
@@ -42,8 +43,7 @@ def checked(func):
             raise ValueError('escape does not support no_vias keepouts')
         with TemporaryDirectory(prefix='pcb-escape-') as tmp:
             exe = Path(tmp)/'probe'
-            subprocess.run(['g++','-O3','-std=c++17',NATIVE/engine,
-                            '-o',exe],check=True)
+            exe=desktop_runtime.program(NATIVE/engine,exe)
             def probe(pending=()):
                 data = StringIO()
                 export(board, rules, data, pending=pending)

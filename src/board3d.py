@@ -263,6 +263,8 @@ def prepare(src,folder):
             raise ValueError('Invalid geometry')
         np.save(folder/f'{i}.npy',mesh)
     (folder/'scene.json').write_text(json.dumps(info))
+    if os.name=='nt':
+        return
     subprocess.run(['g++','-std=c++17','-O3','-shared','-fPIC',str(NATIVE/'view3d.cpp'),
                     '-o',str(folder/'draw.so')],check=True)
 

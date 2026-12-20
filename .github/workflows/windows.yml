@@ -30,7 +30,7 @@ jobs:
           }
           if ((Get-FileHash $installer).Hash -ne '57fbbddd41a2a5b9d12d7c650bb159033d508396088582be2e79ac9c1286130a') { throw 'KiCad checksum' }
           $root = 'C:\Program Files\KiCad\10.0'
-          7z x $installer "-o$root" bin etc lib share/kicad/resources -y -bso0
+          7z x $installer "-o$root" bin etc lib share/kicad/resources share/kicad/schemas share/kicad/template -y -bso0
           if ($LASTEXITCODE) { throw 'KiCad extraction' }
           Get-ChildItem $root -Name
           Get-ChildItem "$root\bin" -Name 'python*'
@@ -43,3 +43,33 @@ jobs:
           & "$bin\python.exe" -m pip --version
           g++ --version
 
+      - name: Package portable ZIP and installer
+        run: ./windows/build.ps1
+      - name: Test both packages
+        shell: pwsh
+        run: |
+          function Check-Desktop($dir) {
+            $proc = Start-Process "$dir\PCB Assist.exe" -ArgumentList '--check' -PassThru
+            if (!$proc.WaitForExit(480000)) { throw "Timeout $dir" }
+            Get-Content "$env:TEMP\pcb-assist-check.log" -Encoding UTF8
+            if ($proc.ExitCode) { throw "Check failed $dir $($proc.ExitCode)" }
+          }
+          $portable = "$env:RUNNER_TEMP\Платы тест"
+          7z x build\PCB-Assist-Portable-x64.zip "-o$portable" -y -bso0
+          Check-Desktop $portable
+          $setup = Start-Process build\PCB-Assist-Setup-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+          if ($setup.ExitCode) { throw "Install failed" }
+          $dir = "$env:LOCALAPPDATA\Programs\PCB Assist"
+          $plugin = "$env:APPDATA\kicad\10.0\scripting\plugins\pcb_assist_action.py"
+          if (!(Test-Path $plugin)) { throw 'Missing plugin' }
+          Check-Desktop $dir
+          $un = Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+          if ($un.ExitCode -or (Test-Path $plugin)) { throw "Uninstall failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PCB-Assist-Windows-x64
+          path: |
+            build/PCB-Assist-Portable-x64.zip
+            build/PCB-Assist-Setup-x64.exe
+          if-no-files-found: error
+          retention-days: 14

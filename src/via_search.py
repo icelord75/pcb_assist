@@ -3,6 +3,7 @@ from project_paths import NATIVE
 from pathlib import Path
 import shutil
 import subprocess
+import desktop_runtime
 
 
 class Planar:
@@ -10,7 +11,7 @@ class Planar:
         self.folder=folder
         self.cache={}
         self.exe=None
-        self.disabled=not shutil.which('g++')
+        self.disabled=not desktop_runtime.WINDOWS and not shutil.which('g++')
 
     def __call__(self,space,t,layer,start,end):
         from optimize import cells
@@ -32,8 +33,7 @@ class Planar:
         if not self.exe:
             self.folder.mkdir()
             self.exe=self.folder/'planar'
-            subprocess.run(['g++','-O2','-std=c++17',NATIVE/'grid2.cpp',
-                            '-o',self.exe],check=True)
+            self.exe=desktop_runtime.program(NATIVE/'grid2.cpp',self.exe,opt='-O2')
         dest=self.folder/str(len(self.cache))
         self.cache[key]=[]
         gap=max(1,space.floor,round(space.classes.get(t.GetNetClassName(),{}).get('clearance',0)*1e6))

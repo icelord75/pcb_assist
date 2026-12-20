@@ -7,6 +7,7 @@ import math
 import os
 import re
 import subprocess
+import desktop_runtime
 from board_outline import Outline
 from place import publish_pose, k, box, pad, position, xy, overlap
 
@@ -162,7 +163,7 @@ def engine(board,raw,out,seed,escape=None):
         args=[]
     exe=out/'trial-router'
     src=NATIVE/('grid2.cpp' if layers==2 else 'grid.cpp')
-    subprocess.run(['g++','-O3','-std=c++17',src,'-o',exe],check=True)
+    exe=desktop_runtime.program(src,exe)
 
     def probe():
         stream=StringIO()

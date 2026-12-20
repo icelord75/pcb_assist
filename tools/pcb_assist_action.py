@@ -1,6 +1,7 @@
 """PCB Assist launcher for the KiCad 10 PCB Editor."""
 from pathlib import Path
 import subprocess
+import os
 
 import pcbnew
 import wx
@@ -24,8 +25,12 @@ class PCBAssistAction(pcbnew.ActionPlugin):
                          self.name,wx.YES_NO | wx.ICON_QUESTION)!=wx.YES:
             return
         try:
-            subprocess.Popen([str(Path.home()/'.local/bin/pcb-assist'),str(path.resolve())],
-                             start_new_session=True)
+            if os.name=='nt':
+                exe=Path(os.environ['LOCALAPPDATA'])/'Programs'/'PCB Assist'/'PCB Assist.exe'
+                subprocess.Popen([str(exe),str(path.resolve())])
+            else:
+                subprocess.Popen([str(Path.home()/'.local/bin/pcb-assist'),str(path.resolve())],
+                                 start_new_session=True)
         except OSError as exc:
             wx.MessageBox(str(exc),self.name,wx.OK | wx.ICON_ERROR)
 

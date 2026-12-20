@@ -3,6 +3,7 @@ from copy import deepcopy
 from io import StringIO
 import math
 import subprocess
+import desktop_runtime
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
@@ -73,8 +74,7 @@ def tune(board,rules,seed,reroute=False):
         return report
     with TemporaryDirectory(prefix='pcb-phase-') as tmp:
         binary=Path(tmp)/'probe'
-        subprocess.run(['g++','-O3','-std=c++17',NATIVE/engine,'-o',binary],
-                       check=True,timeout=120,capture_output=True)
+        binary=desktop_runtime.program(NATIVE/engine,binary,timeout=120,capture_output=True)
         for phase in phases[:5]:
             origin=phase['origin']
             stream=StringIO()

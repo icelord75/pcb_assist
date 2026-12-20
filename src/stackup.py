@@ -6,6 +6,7 @@ import math
 import re
 import shutil
 import subprocess
+import desktop_runtime
 import sys
 import tempfile
 
@@ -189,8 +190,7 @@ def calculate(job, cancelled=lambda: False):
             'Недостаточное разрешение сетки / Insufficient grid resolution')
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp)/'pair'
-        subprocess.run(['g++','-O3','-std=c++17',NATIVE/'microstrip.cpp','-o',exe],
-                       check=True,timeout=60)
+        exe=desktop_runtime.program(NATIVE/'microstrip.cpp',exe,timeout=60)
         cache = {}
         def solve(x,y):
             if cancelled():
@@ -252,10 +252,16 @@ def save(job):
 
 if __name__=='__main__':
     import select
+    def cancelled():
+        if desktop_runtime.WINDOWS:
+            import ctypes,msvcrt
+            handle=ctypes.c_void_p(msvcrt.get_osfhandle(sys.stdin.fileno()))
+            return not ctypes.windll.kernel32.PeekNamedPipe(handle,None,0,None,None,None)
+        return bool(select.select([sys.stdin],[],[],0)[0])
     job = json.loads(sys.stdin.readline())
     try:
         result = save(job) if job['mode']=='save' else calculate(
-            job, lambda: bool(select.select([sys.stdin],[],[],0)[0]))
+            job, cancelled)
         print(json.dumps(result))
     except InterruptedError:
         print(json.dumps({'cancelled': True}))

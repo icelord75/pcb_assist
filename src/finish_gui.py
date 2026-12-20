@@ -1,5 +1,6 @@
 """Desktop front end. KiCad runs only in the child process."""
 from datetime import datetime
+import desktop_runtime
 import json
 import os
 from pathlib import Path
@@ -133,7 +134,7 @@ class FinishDialog(QDialog):
             bar.addWidget(btn)
             btn.setEnabled(btn==self.go)
         self.proc=QProcess(self)
-        self.proc.setUnixProcessParameters(QProcess.UnixProcessFlag.CreateNewSession)
+        desktop_runtime.session(self.proc)
         self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.proc.readyReadStandardOutput.connect(self.receive)
         self.proc.finished.connect(self.finished_run)
@@ -209,7 +210,7 @@ class FinishDialog(QDialog):
         pid=self.proc.processId()
         if pid:
             try:
-                os.killpg(pid,signal.SIGTERM)
+                desktop_runtime.stop(pid)
             except ProcessLookupError:
                 pass
 

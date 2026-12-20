@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local PCB Assist desktop. KiCad is loaded only by gui_worker.py."""
 from project_paths import ASSETS, ROOT, SRC
+import desktop_runtime
 import crash_report
 import live_race
 import demos
@@ -1876,7 +1877,7 @@ class Window(QWidget):
         self.previewing=cmd=='preview'
         self.buffer=b''
         self.proc=QProcess(self)
-        self.proc.setUnixProcessParameters(QProcess.UnixProcessFlag.CreateNewSession)
+        desktop_runtime.session(self.proc)
         self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.proc.readyReadStandardOutput.connect(self.consume)
         self.proc.finished.connect(self.finished)
@@ -2375,7 +2376,7 @@ class Window(QWidget):
         pid=int(self.proc.processId())
         if pid>1:
             try:
-                os.killpg(pid,signal.SIGTERM)
+                desktop_runtime.stop(pid)
             except ProcessLookupError:
                 self.proc.terminate()
         else:

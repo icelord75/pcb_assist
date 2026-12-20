@@ -1,4 +1,5 @@
 """Case editor and collision overlay for the 3D viewer."""
+import desktop_runtime
 from PyQt6.QtWidgets import (QDialog,QDialogButtonBox,QCheckBox,QComboBox,QDoubleSpinBox,
     QFormLayout,QHBoxLayout,QLabel,QMessageBox,QPushButton,QTableWidget,QVBoxLayout,QHeaderView)
 import numpy as np
@@ -112,7 +113,7 @@ def inspect(view):
             lo,hi=limits(geometry(view.meshes,data['ranges'][ref]))
             heights[ref]=round(float(max(-lo[2],hi[2]-data['surface'],0)),4)
         owner.model_heights=heights
-    view.hits=evaluate(data,view.meshes,view.temp/'draw.so',owner.enclosure)
+    view.hits=evaluate(data,view.meshes,desktop_runtime.renderer(view.temp),owner.enclosure)
     view.hits.sort(key=lambda hit:hit[2]!='cross')
 
 
