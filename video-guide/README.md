@@ -395,3 +395,36 @@ The second example uses a saved race with copper optimization and a 328-via limi
 В папке запуска `race.json` хранит сводку, а `route-seed.json` — номер победителя, если он есть. Для учебной платы откройте `trials/7/route/report/index.html`. В показанном прогоне Pro итоговый отчёт находится в `trials/7/optimized/report/index.html`.
 
 In the run directory, `race.json` holds the summary and `route-seed.json` identifies the winner when one exists. Open `trials/7/route/report/index.html` for the demo. The saved Pro run uses `trials/7/optimized/report/index.html`.
+
+## 20:00–23:00 · Дорожки и переходные / Tracks and vias
+
+[Монтажный лист / Cue sheet](copper.tsv) · 03:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+| В главе / Offset | Действие | Action |
+|---|---|---|
+| 00:00 | Найдите два соседних перехода на `/FUEL_ADC`. | Spot the two nearby vias on `/FUEL_ADC`. |
+| 00:15 | Откройте плату из `trials/7/route/report/`, проверьте профиль и файл защищённых цепей. | Open the board in `trials/7/route/report/` and check the board profile and protected-net file. |
+| 00:30 | Отключите трассировку, включите оптимизацию меди и запустите расчёт на копии. | Turn routing off, enable copper optimization and run on a copy. |
+| 00:45 | Сравните один участок в `trials/7/optimized/report/index.html`. Здесь «До» показывает вход оптимизатора. | Compare the same area in `trials/7/optimized/report/index.html`. Before here means the optimizer input. |
+| 01:00 | Щёлкните по дорожке и приблизьте `/ECU_TX`. На экране фрагмент, счётчик учитывает всю цепь. | Click a track and zoom into `/ECU_TX`. The view shows a detail. Counts cover the whole net. |
+| 01:30 | Проследите путь через два перехода. После оптимизации весь фрагмент остаётся на B.Cu. | Follow the path through both vias. The optimized section stays on B.Cu. |
+| 02:00 | На отдельной исходной копии выделите рамку левой кнопкой мыши и выберите «Сгладить…» для `/ECU_TX`. | On a separate copy of the routed input, drag a box with the left mouse button and smooth `/ECU_TX`. |
+| 02:30 | Сверьте итоги оптимизации всей платы и предупреждение KiCad. | Review the whole-board results and the KiCad warning. |
+
+**Pro v0.6 · seed 7**
+
+| Показатель / Metric | Вход / Input | Вся плата / Whole board | Только рамка / Box only |
+|---|---:|---:|---:|
+| Длина / Length (mm) | 2877.04 | 2830.47 | 2876.79 |
+| Сегменты / Segments | 2860 | 2180 | 2839 |
+| Незакреплённые сегменты / Unlocked segments ≤ 0.15 mm | 513 | 115 | 500 |
+| Изгибы / Bends | 2310 | 1376 | 2289 |
+| Переходы / Vias | 318 | 316 | 318 |
+
+Для сравнения взяли сохранённый прогон из прошлой главы. Повторной трассировки не было. На `/ECU_TX` число изгибов уменьшилось с 61 до 18, на `/FUEL_ADC` осталось 5 переходов из 7. Увеличенные схемы построены по геометрии дорожек из отчёта. Изгибы считаются в точках, где два сегмента одной цепи на одном слое соединяются под углом.
+
+Сглаживание в рамке проверили отдельно на входной плате (X от −5 до 1 мм, Y от −1,5 до 1,5 мм). Изменились только сегменты `/ECU_TX` внутри рамки. Во всех трёх копиях совпали расстановка и 222 закреплённых элемента меди. KiCad не нашёл ошибок DRC, обрывов или расхождений со схемой. Осталось одно предупреждение о несовпадении посадочного места J1 с библиотекой.
+
+The comparison uses the saved race from the previous chapter without rerouting. Optimization reduced bends on `/ECU_TX` from 61 to 18 and vias on `/FUEL_ADC` from 7 to 5. The close-ups use trace geometry from the reports. A bend is a junction of exactly two non-collinear segments on the same layer and net.
+
+We tested box smoothing separately on the input board (X −5 to 1 mm, Y −1.5 to 1.5 mm). Only `/ECU_TX` segments inside the box changed. Placement and all 222 locked copper items matched across the three copies. KiCad reported no DRC errors, opens or schematic discrepancies. One warning remained about the difference between J1 and its library footprint.
