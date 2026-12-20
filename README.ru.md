@@ -1,5 +1,7 @@
 # PCB Assist
 
+![PCB Assist для KiCad](assets/pcb-assist-banner.jpg)
+
 [![v0.1.0](https://img.shields.io/badge/release-v0.1.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
 
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
