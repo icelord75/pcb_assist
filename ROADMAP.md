@@ -213,8 +213,8 @@ An independent toggle for every preset. Explain each question in plain language,
 
 ## Проверка Windows / Windows verification
 
-[GitHub Actions · f416d1b](https://github.com/icelord75/pcb_assist/actions/runs/50610617424) · Windows Server 2022 x64 · KiCad 10.0.9 · Qt offscreen
+[GitHub Actions · fd117bd](https://github.com/icelord75/pcb_assist/actions/runs/50626003590) · Windows Server 2022 x64 · KiCad 10.0.9 · Qt offscreen
 
-Обе поставки прошли трассировку контрольного делителя на 2, 4, 6 и 8 слоях без ошибок DRC, обрывов и расхождений со схемой. Остались предупреждения о библиотеках посадочных мест и изолированной меди в тестовой четырёхслойной заливке. Проверены остановка, пауза, возобновление, соревнование, экспорт, 3D-сцена, установка и удаление. Диалоги плагина в тесте имитировались. Ручная проверка рабочего стола Windows 10/11 остаётся отдельным шагом.
+Обе поставки прошли трассировку контрольного делителя на 2, 4, 6 и 8 слоях без ошибок DRC, обрывов и расхождений со схемой. Остались предупреждения о библиотеках посадочных мест и изолированной меди в тестовой четырёхслойной заливке. Проверены остановка, пауза, возобновление, соревнование, экспорт, 3D-сцена, установка и удаление. В CI ответы в диалоге плагина имитировались. [В Windows 11](docs/WINDOWS.md#win11) проверили обе сборки и открыли шестислойную плату через меню KiCad 10. В Windows 10 интерфейс пока не проверяли.
 
-Both packages routed the 2/4/6/8-layer divider with zero DRC errors, opens or schematic mismatches. Footprint library warnings remain, plus isolated copper in the four-layer test pour. Checks covered stop, pause, resume, seed race, exports, 3D scene generation, install and uninstall. The plugin test simulated dialog responses. Interactive Windows 10/11 desktop testing is separate.
+Both packages routed the 2/4/6/8-layer divider with zero DRC errors, opens or schematic mismatches. Footprint library warnings remain, plus isolated copper in the four-layer test pour. Checks covered stop, pause, resume, seed race, exports, 3D scene generation, install and uninstall. CI simulated the plugin dialog responses. [On Windows 11](docs/WINDOWS.md#win11), both packages passed the self-check and the KiCad 10 menu opened the six-layer board in PCB Assist. Windows 10 desktop testing is still pending.

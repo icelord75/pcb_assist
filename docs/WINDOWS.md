@@ -34,6 +34,23 @@ Download PCB-Assist-Windows-x64 from a successful [Windows x64 workflow](https:/
 4. **Diagnostics.** Run the PowerShell commands above from the app directory. The headless checks use demo projects. Expect exit code 0 and PASS at the end of the log.
 5. **Rollback.** Close both applications. Use Windows Installed apps to uninstall Setup, or remove the portable folder. Reinstall your previous build and restore the plugin from its adjacent backup if necessary. Keep the results directory.
 
+<a id="win11"></a>
+## Проверка в Windows 11 / Windows 11 verification
+
+**20.12.2026 · [fd117bd](https://github.com/icelord75/pcb_assist/actions/runs/50626003590) · Windows 11 x64 · VirtualBox · KiCad 10**
+
+**RU.** Переносимая и установленная версии прошли `--check`. После обновления через установщик в редакторе плат выбрали **Инструменты → Внешние плагины → PCB Assist** и подтвердили открытие сохранённой платы. В новом окне сверили результат для шести слоёв — 28,03 мм дорожек и 4 переходных отверстия. KiCad использовал программную отрисовку. В Windows 10 интерфейс пока не проверяли.
+
+Отдельно проверили мастер и соревнования на контрольном делителе. На 6 слоях победил seed 7, на 8 слоях — seed 42 (27,22 мм, 4 переходных). Для обоих seed на каждой плате KiCad сообщил о нуле обрывов, ошибок DRC и расхождений со схемой.
+
+**EN.** Both portable and installed packages passed `--check`. After upgrading with the installer, we selected **Tools → External Plugins → PCB Assist** in PCB Editor and confirmed the saved board. The new window showed the six-layer result with 28.03 mm of tracks and four vias. KiCad used software rendering. Windows 10 desktop testing is still pending.
+
+Separate wizard and seed race checks used the sample divider. Seed 7 won on six layers and seed 42 won on eight layers (27.22 mm, four vias). Both seeds on each board had zero opens, DRC errors and schematic mismatches.
+
 ### Build / Сборка
 
-On a clean Windows x64 checkout with KiCad 10 installed in Program Files, use PowerShell 7, MinGW-w64 GCC with windres, 7-Zip and Inno Setup 6. Run `./windows/build.ps1`. The workflow records the exact input compiler and KiCad versions. The installer and ZIP share a payload. The workflow tests both packages with the Qt offscreen platform. Plugin registration and launch arguments are tested using a loaded board and simulated dialog responses. A visual check in the real editor is still useful.
+[Windows x64](https://github.com/icelord75/pcb_assist/actions/workflows/windows.yml) запускается при каждом push в `main` и вручную через **Run workflow**. Оба пакета проверяются автоматически без графического рабочего стола. Проверку меню редактора повторяйте на установленной версии.
+
+The workflow runs on pushes to `main` and can also be started with **Run workflow**. Check the editor menu separately with the installed package.
+
+On a clean Windows x64 checkout with KiCad 10 installed in Program Files, use PowerShell 7, MinGW-w64 GCC with windres, 7-Zip and Inno Setup 6. Run `./windows/build.ps1`. The workflow records the exact input compiler and KiCad versions. The installer and ZIP share a payload. The workflow tests both packages with the Qt offscreen platform. Plugin registration and launch arguments are tested using a loaded board and simulated dialog responses.

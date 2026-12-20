@@ -6,17 +6,33 @@
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)
 ![KiCad 10](https://img.shields.io/badge/KiCad-10-314CB0)
 ![Linux](https://img.shields.io/badge/Platform-Linux-555555)
+![Windows x64](https://img.shields.io/badge/Platform-Windows_x64-0078D4)
 ![RU / EN](https://img.shields.io/badge/Language-RU%20%2F%20EN-6758A5)
 
-**English** · [Русский](README.ru.md) · [Desktop guide](docs/GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md) · [Roadmap](ROADMAP.md) · [Six-board regression](docs/REGRESSION.md#english)
+**English** · [Русский](README.ru.md) · [Desktop guide](docs/GUI.md#english) · [Benchmark notes](docs/BENCHMARKS.md) · [Experimental routing](docs/DETOUR.md) · [Roadmap](ROADMAP.md) · [Nine-board results](docs/REGRESSION.md#девять-плат--nine-boards)
 
-PCB Assist is a local placement and routing tool for **KiCad 10 on Linux**. Open a board, choose the stages to run, and compare the result with the original. Each run gets its own directory with a KiCad project copy, DRC findings and an offline HTML report.
+**PCB Assist** helps you place components and route **2, 4, 6 and 8-layer boards** in KiCad 10 on **Linux and Windows x64**. Open a saved board in the RU/EN desktop app or launch it from KiCad. Each run works on a copy and produces an offline HTML report.
+
+- **Start with the Wizard.** Fix connectors in place, let eligible SMD parts move and rotate, and use the heatmap to spot crowded routing channels.
+- **Compare routes.** Watch tracks appear live or [race several seeds in parallel](docs/GUI.md#parallel-seed-race). Compare vias, length and bends after checking connectivity, DRC and schematic parity.
+- **Check the fit and prepare for assembly.** Inspect the board in 3D, [check fabrication rules and export Gerber X2 and Excellon](docs/FAB_PROFILES.md#english), then follow the [offline soldering guide](soldering/README.md) one part at a time.
 
 ![PCB Assist on Pro v0.6 showing placement, a copper comparison and the checked layout](docs/screenshots/pro-tour.gif)
 
 *An illustrated sequence on part of Pro v0.6. Components appear in their saved positions, then the A/B slider reveals the finished routing over locked copper. [View a still image](docs/screenshots/pro-en.png).*
 
-## Try it
+## Quick start
+
+### Windows 10/11 x64
+
+Install KiCad 10 x64. Download the **PCB-Assist-Windows-x64** artifact from a successful [Windows build](https://github.com/icelord75/pcb_assist/actions/workflows/windows.yml). The unsigned test packages are available for 14 days.
+
+- **Portable ZIP** — extract the inner ZIP and run `PCB Assist.exe`.
+- **Installer** — select the optional KiCad plugin, restart PCB Editor and save your board. Choose **Tools → External Plugins → PCB Assist** to open the last saved version.
+
+[Windows setup and troubleshooting](docs/WINDOWS.md#english) · [Windows 11 test build](https://github.com/icelord75/pcb_assist/actions/runs/50626003590)
+
+### Linux
 
 Use a Python interpreter that can import KiCad’s `pcbnew` bindings. The desktop uses PyQt6 with `QProcess.UnixProcessFlag.CreateNewSession` (tested with PyQt6 6.10). The built-in routers need g++ with C++17. Java is only needed for the optional Freerouting workflow.
 
@@ -72,9 +88,15 @@ Enable **Flow ▶**. White markers follow the calculated current direction in co
 
 [DC analysis](docs/GUI.md#dc) uses NumPy and, for large networks, SciPy or SuiteSparse UMFPACK. It includes filled zones.
 
+## Inspect the assembly in 3D
+
+Rotate the assembly, check clearances around enclosure posts and inspect vias in a stack section. Parts without models use marked placeholders. Treat their collision results as estimates.
+
+[![PCB Assist showing an enclosure check](docs/screenshots/3d-enclosure-en.png)](docs/GUI.md#3d-assembly-and-stack-section)
+
 ## What it does
 
-- **[Live routing](docs/GUI.md#live-routing)**. Watch nets take shape and see conflicts on two- and four-layer boards. [iCESIO run recording](docs/screenshots/live-icesio.gif).
+- **[Live routing](docs/GUI.md#live-routing)**. Watch nets take shape and see conflicts as the router works. [iCESIO run recording](docs/screenshots/live-icesio.gif).
 - **Placement.** Keep connectors and other fixed parts in place. Specify movable parts, candidate angles, admissible areas and proximity targets in a JSON profile. Probe pad escape paths before committing to a position.
 - [Trial routing and placement retries](docs/GUI.md#adaptive-placement) test competing paths, then try moving eligible SMD parts before repeating a single run or a whole seed race.
 - **[Reroute a selection](docs/GUI.md#area-routing).** Drag a rectangle on a routed two- or four-layer board. Crossing segments stay whole and exterior fills are verified after saving.
@@ -88,7 +110,7 @@ Enable **Flow ▶**. White markers follow the calculated current direction in co
 - **[Power decoupling](docs/GUI.md#decoupling).** Review schematic supply pins, place loose capacitors and compare pad distance with routed length and via count.
 - **[Mechanics](docs/GUI.md#mechanics).** Draw placement keepouts, reserve mating space and orient loose SMD connectors toward accessible edges.
 - **[Soldering assistant](docs/GUI.md#solder-export).** Export a saved source or result as a standalone assembly guide and board configuration. Includes the [offline assistant and sample board](soldering/README.md).
-- **Routing.** Grid 2 routes both copper layers including ground. Grid 4 expects a ground plane on In1.Cu and routes on F.Cu, In2.Cu and B.Cu. Both use a 0.05 mm grid and derive the work area from Edge.Cuts, including arcs and cutouts.
+- **Routing.** On 6/8-layer boards, select the inner signal layers and review the plane assignments before routing. These modes use through vias only. Grid 2 routes both copper layers including ground. Grid 4 expects a ground plane on In1.Cu and routes on F.Cu, In2.Cu and B.Cu. Both use a 0.05 mm grid and derive the work area from Edge.Cuts, including arcs and cutouts.
 - **Review.** Inspect live routing passes, compare before and after, and check opens, DRC and schematic parity. Temporary routing frames may still contain conflicts. Validate power paths, return currents, matching, clearances and mechanics before fabrication.
 - **Experimental GUI and CLI (Grid 2).** [Single runs and seed races](docs/GUI.md#contact-windows). Protect shared contact windows and try a local clearance repair with a via budget. [Commands and limitations](docs/DETOUR.md).
 
@@ -130,7 +152,7 @@ Copyright © 2026 icelord75.
 
 ## Project layout
 
-Run `gui.py`, `assist.py`, `grid2.py` (2 layers) or `grid.py` (4 layers) from the root. For other commands add `src/` before the script name, e.g. `python3 -B src/compare.py --help`. Relative board paths are resolved from your working directory.
+Run `gui.py`, `assist.py`, `grid2.py` (2 layers) or `grid.py` (4, 6 or 8 layers) from the root. For other commands add `src/` before the script name, e.g. `python3 -B src/compare.py --help`. Relative board paths are resolved from your working directory.
 
 - [src](src/) contains Python modules and auxiliary commands. [native](native/) holds C++ sources and headers.
 - [assets](assets/) contains icons, the report template and fabrication profiles.
