@@ -9,14 +9,25 @@ This workstream tracks its own progress separately from the 76 application featu
 |---|---|---|---|
 | 77 | ✓ | Деморежим проходит путь от открытия учебной платы до отчёта без изменения оригинала | Demo mode opens a sample, runs it and shows the report without modifying the source |
 | 78 | ✓ | Запись и повтор действий по элементам GUI с ожиданием завершения этапов | Record and replay actions by widget, waiting for each stage to finish |
-| 79 | ◐ | Сборка видео по главам и экспорт оглавления из итоговых длительностей | Render chapters and derive the chapter list from final durations |
-| 80 | ◐ | Четыре проверенные звуковые дорожки и синхронные субтитры | Review four audio tracks and their synchronized captions |
+| 79 | ✓ | Сборка видео по главам и экспорт оглавления из итоговых длительностей | Render chapters and derive the chapter list from final durations |
+| 80 | ✓ | Четыре проверенные звуковые дорожки и синхронные субтитры | Review four audio tracks and their synchronized captions |
 | 81 | ☐ | Ссылка из GUI открывает нужную главу опубликованной версии | Open the matching published chapter from the GUI |
 | 82 | ☐ | Самостоятельный ролик на 60–90 секунд с демонстрацией и результатом DRC | Standalone 60–90 second trailer with a demo and DRC result |
 
-✓ Проверено на делителе с вырезом в RU и EN. ◐ Подготовлены черновые материалы. ☐ Работа впереди.
-✓ Tested on the divider with a cutout in RU and EN. ◐ Draft materials available. ☐ Planned.
+✓ Проверено для текущего монтажа. ☐ Работа впереди.
+✓ Verified for the current cut. ☐ Planned.
 
-Первый контрольный показ — 45 секунд вступления. Затем записать одну полную главу о мастере на учебной плате и проверить повторную сборку только этой главы.
+### Первый монтаж / First cut
 
-First review the 45-second opening. Then record the wizard chapter on the demo board and verify that it can be rebuilt independently.
+[Сборка и проверка / Build and verification](README.md#build) · 1920 × 1080 · 24 fps · 03:15
+
+- 00:00 — Разводка в движении / Watch the board come together
+- 00:45 — Первая плата с мастером / First board with the wizard
+
+№79. Проверены отдельные главы и общий монтаж. Оглавления рассчитаны по 4 680 кадрам. План полного выпуска остаётся отдельным документом.
+
+№80. Проверены четыре комплекта звука и субтитров по 23 реплики. В MKV звук совпал с исходными миксами. SenseVoice распознал 17 китайских реплик с совпадением текста без пунктуации. В остальных шести совпал пиньинь с тонами по словарю. Проверка носителем языка остаётся частью подготовки к публикации.
+
+№79. Tested independent chapter builds and the combined cut. Chapter boundaries come from 4,680 frames. The full guide outline remains separate.
+
+№80. Verified four audio and subtitle pairs with 23 cues each. MKV audio matched the original mixes. SenseVoice matched 17 Chinese lines after punctuation removal. The other six matched in dictionary pinyin including tones. Native-speaker review is still recommended before publication.

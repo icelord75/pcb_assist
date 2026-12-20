@@ -1,0 +1,24 @@
+shot	en	de	zh-Hans
+micro-result	This board has over twelve metres of tracks.	Auf dieser Platine liegen über zwölf Meter Leiterbahnen.	这块电路板上的走线总长超过十二米。
+micro-drc	154 warnings. No errors or open connections.	154 Warnungen. Keine Fehler, keine offenen Verbindungen.	一百五十四条警告，没有错误，也没有断路。
+placement	Lock the connectors. The other parts can move.	Wir fixieren die Stecker. Die anderen Teile bleiben beweglich.	固定连接器，其他元件可以移动。
+heatmap	Here, the tracks might run out of space.	Hier könnte der Platz für die Leiterbahnen knapp werden.	这里的布线空间可能不够。
+live	Red marks conflicts from the last pass.	Rot zeigt die Konflikte aus dem letzten Durchlauf.	红色表示上一轮的布线冲突。
+race	Let’s run two options in parallel and compare the results.	Wir starten zwei Varianten gleichzeitig und vergleichen die Ergebnisse.	同时运行两个方案，然后比较结果。
+micro-metrics	142 passes and 399 vias.	142 Durchläufe und 399 Durchkontaktierungen.	一百四十二轮布线，三百九十九个过孔。
+wizard	We’ll start with a simple board and go from the wizard to the fabrication files.	An einer einfachen Platine gehen wir vom Assistenten bis zu den Fertigungsdaten.	我们从一块简单的电路板开始，用向导完成布线，再导出生产文件。
+overview	Here’s our first board. It has four components. We'll route it with the wizard.	Unsere erste Platine hat vier Bauteile. Wir legen die Leiterbahnen mit dem Assistenten.	这是第一块电路板，上面有四个元件。我们用向导来布线。
+demo	Click Demos at the top. Choose the voltage divider with arcs and a cutout, then open a copy.	Oben auf Demos klicken. Den Spannungsteiler mit Bögen und Ausschnitt auswählen und eine Kopie öffnen.	点击上方的演示，选择带圆弧和缺口的分压器，打开副本。
+parts	A connector on the left, two resistors on the right. Where’s the fourth part? The capacitor is still outside the board.	Links der Stecker, rechts zwei Widerstände. Wo ist das vierte Teil? Der Kondensator liegt noch außerhalb der Platine.	左边是连接器，右边是两个电阻。第四个元件呢？电容还在板框外。
+open	Click Wizard. It checks the board and shows us where we’re starting from.	Wir öffnen den Assistenten. Er prüft die Platine und zeigt uns den Ausgangszustand.	点击向导。程序会检查电路板，显示初始状态。
+baseline	We have five open connections at the top. That's normal, because no tracks connect the pads yet.	Oben sehen wir fünf offene Verbindungen. Das ist normal. Zwischen den Pads fehlen noch die Leiterbahnen.	上方的数字是五，表示还有五个连接没有完成。这很正常，焊盘之间还没有走线。
+task	Leave Beginner mode on. The first field says “Place by profile and route”.	Der Einsteigermodus bleibt an. Als Aufgabe ist das Platzieren nach Profil mit anschließender Verdrahtung ausgewählt.	保留新手模式。第一步，按配置放置元件，再进行自动布线。
+lock	The connector is already locked. Look for the gold outline on the right. You don’t need to enter its reference again.	Der Stecker ist bereits fixiert. Rechts sieht man den goldenen Rahmen. Die Eingabe der Bauteilnummer entfällt.	连接器已经固定。右边的金色边框就是标志。不用再输入编号。
+colors	Turn on Functional blocks. The colours show which part of the circuit each component belongs to.	Wir blenden die Funktionsblöcke ein. Die Farben zeigen, zu welchem Teil der Schaltung ein Bauteil gehört.	打开功能分组。颜色可以帮助我们看出元件属于哪一部分电路。
+goal	For now, skip the manufacturer and keep the project rules. One run is enough for our first try.	Wir wählen noch keinen Hersteller und behalten die Projektregeln bei. Für den ersten Versuch reicht eine Variante.	暂时不用选择厂家，保留项目规则。第一次只运行一个方案就够了。
+run	Keep the automatic grid enabled and click Run on copy.	Das automatische Raster bleibt an. Jetzt starten wir den Lauf auf der Kopie.	保持自动网格开启。现在点击在副本上运行。
+progress	The program finds a position for the capacitor, routes the tracks and checks the result.	Das Programm sucht einen Platz für den Kondensator, verlegt die Leiterbahnen und prüft das Ergebnis.	程序会给电容选择位置，完成布线，再检查结果。
+result	Compare the columns. We started with five open connections. Now there are none. No errors, and the schematic matches.	Vergleichen wir die Spalten. Vorher waren fünf Verbindungen offen, jetzt keine mehr. Keine Fehler, der Schaltplan stimmt.	对比这两列。原来有五处未连接，现在全部连通。没有错误，和原理图一致。
+before	Click Back to board, then Before. Here’s where we started, with a connector and two resistors.	Zurück zur Platine, dann auf Vorher. So sah der Anfang aus. Ein Stecker und zwei Widerstände.	点击返回电路板，再看布线前。最初只有一个连接器和两个电阻。
+after	Now click After. See the capacitor next to the connector? The connector itself hasn’t moved.	Jetzt auf Nachher. Seht ihr den Kondensator neben dem Stecker? Der Stecker selbst ist an seinem Platz geblieben.	再看布线后。连接器旁边多了一个电容。连接器的位置没有变。
+report	Open the report on the right. Pick a net to follow its entire path across the board.	Rechts öffnen wir den Bericht. Hier können wir ein Netz auswählen und seinen Verlauf auf der Platine verfolgen.	打开右侧的报告。选择一个网络，就能查看它在板上的完整路径。

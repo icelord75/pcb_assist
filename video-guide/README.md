@@ -4,7 +4,7 @@
 
 ## Русский
 
-Отдельный подпроект для видеоруководства на YouTube. Цель — один монтаж с главами, озвучкой и субтитрами на русском, английском, немецком и упрощённом китайском. Порядок глав и время пока черновые. Готовы локальные русские черновики вступления и главы про мастер.
+Отдельный подпроект для видеоруководства на YouTube. Цель — один монтаж с главами, озвучкой и субтитрами на русском, английском, немецком и упрощённом китайском. В первом выпуске две главы. Полное оглавление пока черновое. [Сборка и проверка ↓](#build)
 
 Из корня репозитория запустите `python3 -B video-guide/export.py`. Скрипт проверяет порядок глав, наличие переводов и пересечения реплик. В новой папке `~/tmp/pcb-assist-video/<время запуска>/` появятся четыре оглавления TXT и четыре файла SRT для первых 45 секунд. Приложение и KiCad запускать не нужно.
 
@@ -12,7 +12,7 @@
 
 ## English
 
-A separate workstream for a chaptered YouTube tutorial with Russian, English, German and Simplified Chinese captions and narration. Timings and translations are drafts. Local Russian previews cover the introduction and the wizard chapter.
+A separate workstream for a chaptered YouTube tutorial with Russian, English, German and Simplified Chinese captions and narration. The first cut contains the opening and the wizard chapter. The full chapter list is provisional. [Build and verify ↓](#build)
 
 Run `python3 -B video-guide/export.py` from the repository root. It checks chapter order, missing translations and cue overlap. Each run creates four TXT chapter lists and four opening SRT files in a new directory under `~/tmp/pcb-assist-video/`. Python alone is sufficient. Edit the UTF-8 tab-separated tables using MM:SS. Align cues to recorded speech and chapter starts to the final cut. Keep recordings and builds outside Nextcloud.
 
@@ -73,3 +73,52 @@ The recorder handles these buttons, beginner mode, preset, task, goal, functiona
 [Вступление](opening-ru.tsv) и [глава о мастере](wizard-ru.tsv) содержат отдельные поля для обычных субтитров и произношения. В тексте диктора ставьте U+0301 после ударной гласной, сохраняйте «ё», числа произносите словами. Утверждённый русский голос канала используется только в локальной сборке. Голосовые профили, адреса, аудио и результаты прогонов в Git не включаются. Перед публикацией просмотрите кадры на наличие локальных путей.
 
 The Russian cue sheets separate captions from stress-marked speech. Timings are relative to each clip. Keep voice profiles, server settings, audio and session files outside Git. Check screenshots for local paths before publishing.
+
+<a id="build"></a>
+## №79–80 · Сборка и проверка / Build and verify
+
+[Монтаж](cut.tsv) задаёт порядок клипов и названия глав. Для каждой строки нужен файл `<chapter>-ru.tsv` с таймкодами от начала клипа и уникальными идентификаторами `shot`. В [переводах](translations.tsv) по одной строке на идентификатор. Время начала глав считает сборщик по кадрам. Время из плана полного выпуска сюда не переносится.
+
+[The cut list](cut.tsv) defines clip order and chapter titles. Each entry needs a `<chapter>-ru.tsv` sheet with chapter-relative timestamps and unique shot IDs. Supply one [translation row](translations.tsv) per shot. Chapter starts come from actual frame counts. The full guide's estimated timestamps are independent.
+
+**Входные файлы / Inputs** · Python 3.10+, FFmpeg (libx264, AAC, FLAC), ffprobe. Видео без вшитых титров, 16∶9, 24 кадра/с. Подготовьте проверенные WAV с одним дублем на файл. / Use caption-free 16∶9 video at 24 fps and one reviewed WAV per take.
+
+```text
+source/intro-visual.mp4
+source/pictures.mp4
+audio/ru/micro-result.wav
+audio/en/micro-result.wav
+audio/de/micro-result.wav
+audio/zh-Hans/micro-result.wav
+… <language>/<shot>.wav
+```
+
+```bash
+python3 -B video-guide/test_assemble.py
+work="$HOME/tmp/pcb-assist-video"
+python3 -B video-guide/assemble.py "$work/source" "$work/audio" "$work/full"
+python3 -B video-guide/assemble.py "$work/source" "$work/audio" "$work/wizard" --chapter wizard
+```
+
+Указывайте новую выходную папку. В `PCB-Assist.mkv` четыре звуковые дорожки и четыре отключаемых дорожки субтитров. Переключайте звук и субтитры отдельно. В MP4 каждого языка своё оглавление и один комплект звука и субтитров. Запись экрана общая. Файлы SRT и TXT можно использовать отдельно. Сборщик проверяет метаданные глав, извлекает субтитры для сравнения и сверяет звук MKV с миксом побайтно. При нехватке времени речь ускоряется максимум на 15 %. Более длинный дубль нужно перезаписать. Успешную сборку завершает запись `timeline.json` с интервалами речи, титров и коэффициентами темпа.
+
+Choose a fresh destination. In `PCB-Assist.mkv`, select audio and subtitles independently. Each MP4 has localized chapters, audio and selectable captions over the same screen recording. SRT and TXT are also exported. The builder checks chapters, extracts and compares captions, and verifies lossless MKV audio against the mix. Speech can speed up by at most 15%. Re-record longer takes. The last file written on success is `timeline.json`, with speech and caption intervals and tempo factors.
+
+### Обратная проверка / Local transcription
+
+Для проверки установите в отдельном окружении `sherpa-onnx`, `numpy` и `pypinyin`. Поместите `model.int8.onnx` и `tokens.txt` из [SenseVoice](https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17) в папку моделей. Для остальных языков нужны `small-encoder.int8.onnx`, `small-decoder.int8.onnx` и `small-tokens.txt` из [Whisper Small](https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small).
+
+Install `sherpa-onnx`, `numpy` and `pypinyin` in an isolated environment. Put the SenseVoice files listed above in the model directory. Add the three Whisper Small files for the optional RU, EN and DE checks.
+
+```bash
+python3 -B video-guide/transcribe.py "$work/full" "$work/models"
+python3 -B video-guide/review_zh.py "$work/full"
+# Optional
+for lang in ru en de; do
+  python3 -B video-guide/transcribe.py "$work/full" "$work/models" --lang "$lang"
+done
+```
+
+Откройте `review-zh.html` рядом с `zh-Hans.mp4`. Можно прослушать отдельные реплики и сверить текст с результатом распознавания из MKV. Различия в иероглифах с одинаковым произношением отмечены отдельно. Перед публикацией проверьте произношение с носителем языка.
+
+Keep `review-zh.html` next to `zh-Hans.mp4`. Play individual lines and compare the script with transcription from the MKV. The report flags homophones separately. Have a native speaker review pronunciation before publication.
