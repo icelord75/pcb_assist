@@ -529,3 +529,30 @@ Copy the two KiCad 10 practice boards to separate working folders. Both intentio
 Крупные планы построены по геометрии заливки KiCad. При проверке четырёх языковых версий Thermal сохранились координаты площадок, дорожка A0 и общие настройки зоны. Переходных отверстий не добавилось. Файлы `finish/baseline/drc.json`, `finish/stages.json` и `finish/result/reopened.json` содержат исходную проверку, решения и результат после повторного открытия. Обе платы без схемы, размеры выбраны для демонстрации.
 
 The close-ups use KiCad's filled polygons. All four localized Thermal runs preserved pad coordinates, the A0 track and the zone defaults. No vias were added. See `finish/baseline/drc.json`, `finish/stages.json` and `finish/result/reopened.json` for the baseline, decisions and reopened result. Both examples are standalone boards without schematics. Dimensions are illustrative.
+
+## 15 · Gerber, сверловка и BOM / Gerbers, drill files and BOM
+
+[Монтажный лист / Cue sheet](fabrication.tsv) · [Разведённый делитель / Routed divider](boards/fabrication/divider.kicad_pcb) · 03:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+Скопируйте в одну пустую папку [плату](boards/fabrication/divider.kicad_pcb), [проект](../examples/divider/divider.kicad_pro) и [схему](../examples/divider/divider.kicad_sch). Откройте эту копию в PCB Assist. Это сохранённый результат трассировки из урока про мастер. Повторная трассировка может изменить число переходных отверстий.
+
+Copy the [board](boards/fabrication/divider.kicad_pcb), [project](../examples/divider/divider.kicad_pro) and [schematic](../examples/divider/divider.kicad_sch) into one empty directory. Open this copy in PCB Assist. This is a saved routing result from the wizard lesson. Routing it again may change the via count.
+
+| Время / Time | Что проверить | What to check |
+|---|---|---|
+| 00:00 | Два комплекта для одной ревизии платы. | Prepare separate fabrication and assembly packages from one revision. |
+| 00:15 | Откройте «Производство» для `divider.kicad_pcb`. | Open Fabrication for `divider.kicad_pcb`. |
+| 00:30 | В примере выбран JLCPCB · 2L · 1 oz. | The example uses JLCPCB · 2L · 1 oz. |
+| 00:45 | Нажмите «Проверить и собрать ZIP». При ошибках сборка архива блокируется. | Click Check and build ZIP. Errors block the archive. |
+| 01:00 | В отчёте одно предупреждение. На этой плате нижняя шелкография намеренно пустая. | The one warning is expected here. The bottom silkscreen is empty. |
+| 01:15 | В `divider-jlcpcb-2-1.zip` семь Gerber X2 и один Excellon. | Expect seven Gerber X2 files and one Excellon file in `divider-jlcpcb-2-1.zip`. |
+| 01:30 | В `PTH.drl` один переход Ø0,30 мм и два отверстия J1 Ø1,00 мм. Круглый вырез между резисторами описан в `Edge_Cuts.gbr`. | The PTH file contains one 0.30 mm via and two 1.00 mm J1 holes. The round cutout between the resistors belongs to Edge.Cuts. |
+| 01:45 | В главном окне выберите «Сборка», оставьте все файлы и нажмите «Создать комплект». | In the main window select Assembly, keep all files selected and click Export package. |
+| 02:00 | В `BOM.csv` три строки на четыре детали. R1 и R2 объединены по 10 кОм и корпусу 0603. | Three BOM rows cover four parts. R1 and R2 share the 10 kΩ value and 0603 footprint. |
+| 02:15 | В `PickPlace-SMD.csv` три позиции. J1 есть в `PickPlace-All.csv`. Сверьте сторону, угол и начало координат. | The SMD list has three placements. Find J1 in the All file. Verify side, angle and origin. |
+| 02:30 | Сверьте `Assembly.pdf` с BOM. В учебном проекте поля Manufacturer и MPN пусты. | Compare the assembly PDF with the BOM. Manufacturer and MPN are blank in this example. |
+| 02:45 | Наложите сверловку на медь в просмотрщике. Уточните стек, допуски и формат файлов у завода. | Overlay the drills and copper in a viewer. Confirm the stackup, tolerances and file formats with the supplier. |
+
+В четырёх прогонах на KiCad 10 проверены обе ZIP-сборки. Ошибок DRC, обрывов и расхождений со схемой нет. Центры трёх отверстий совпадают с центрами площадок на обеих сторонах. Профиль проверяет только часть требований. Номинальные диаметры в файле сверловки нужно согласовать с изготовителем. Отправка файлов остаётся за пользователем.
+
+Four KiCad 10 runs verified both archives. DRC errors, opens and schematic mismatches were all zero. All three drill centers match the copper pads on both sides. The profile covers only part of the manufacturing requirements. Confirm nominal drill sizes with the fabricator. Sending files is a separate manual step.
