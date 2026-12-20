@@ -273,3 +273,37 @@ The example has 987 cells on a 1.4 mm grid. Five reach or exceed estimated capac
 Копию Pro v0.6 проверили с перезаливкой зон и сверкой схемы без повторной трассировки. Ошибок, обрывов и расхождений нет. Одно предупреждение касается отличия посадочного места J1 от библиотечного DIP-28_W15.24mm.
 
 The Pro v0.6 copy was checked with zone refill and schematic parity, without rerouting. KiCad reported zero errors, opens or schematic discrepancies. One warning flags a difference between J1 and the library footprint DIP-28_W15.24mm.
+
+## 11:00–14:00 · Два и четыре слоя / Two and four layers
+
+[Монтажный лист / Cue sheet](layers.tsv) · 03:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+[Grid 2](../src/grid2.py) · [Grid 4](../src/grid.py) · [Интерфейс / Interface](../docs/GUI.md)
+
+| Время / Time | Действие | Action |
+|---|---|---|
+| 00:00 | Открыть сохранённую плату и проверить выбранный режим | Open a saved board and check the detected mode |
+| 00:15 | Найти Grid 2 на iCESIO и выбрать верхний слой | Find Grid 2 on iCESIO and select the top layer |
+| 00:30 | Посмотреть на плату снизу и вернуться к виду «Все слои» | Inspect the mirrored bottom view and return to All layers |
+| 00:45 | Проследить переход MCLR между F.Cu и B.Cu | Follow MCLR through a via from F.Cu to B.Cu |
+| 01:00 | Сверить ширину дорожки и зазор | Check trace width and clearance |
+| 01:15 | Сравнить внешний диаметр перехода со сверлом | Compare the via outside diameter with the drill size |
+| 01:30 | Открыть Pro v0.6 и найти два внутренних слоя | Open Pro v0.6 and identify the two inner layers |
+| 01:45 | Проверить заливку GND на In1.Cu в KiCad | Check the GND fill on In1.Cu in KiCad |
+| 02:00 | Сравнить дорожки на F.Cu, In2.Cu и B.Cu | Compare traces on F.Cu, In2.Cu and B.Cu |
+| 02:15 | Найти «Трассировка» и «Переразвести копию» | Locate Route and Reroute a copy |
+| 02:30 | Сравнить закреплённую медь, включая пару USB | Compare locked copper, including the USB pair |
+| 02:45 | Отдельно проверить обрывы, DRC и соответствие схеме | Check opens, DRC and schematic parity separately |
+
+В файле `routing-rules.json` для iCESIO в разделе `effective` указаны ширина дорожки 0,10 мм, зазор 0,20 мм, диаметр перехода 0,50 мм и сверло 0,20 мм. Подбирайте эти значения по правилам своего проекта. В показанном режиме Grid 4 слой In1.Cu отведён под землю. Кадр с заливкой получен из KiCad. Для сравнения закреплённой меди показан фрагмент по координатам из файлов платы. Все 222 закреплённых элемента сохранили геометрию.
+
+The iCESIO run records a 0.10 mm trace width, 0.20 mm clearance, 0.50 mm via diameter and 0.20 mm drill under `effective` in `routing-rules.json`. Use your own project's rules when setting these values. The Grid 4 configuration shown reserves In1.Cu for ground. The fill view comes from KiCad. The locked copper detail uses coordinates from the board files. All 222 locked items retained their geometry.
+
+| Сохранённый прогон / Saved run | Обрывы / Opens | Ошибки DRC / Errors | Предупреждения / Warnings | Расхождения со схемой / Schematic discrepancies |
+|---|---:|---:|---:|---:|
+| iCESIO · seed 7 | 0 | 224 | 53 | 236 |
+| Pro v0.6 · seed 42 | 0 | 0 | 1 | 0 |
+
+Для съёмки использованы копии готовых результатов. Повторили проверку в KiCad с перезаливкой зон и сверкой схемы без новой трассировки. У iCESIO 199 ошибок относятся к паяльной маске, 22 к зазорам, две к расстоянию от меди до края и одна к пересечению зон. У Pro предупреждение касается отличия J1 от библиотечного посадочного места. По двум разным проектам нельзя судить о преимуществе одного числа слоёв над другим.
+
+The chapter uses copies of saved results. We reran KiCad checks with zone refill and schematic parity without rerouting. iCESIO has 199 solder mask bridge errors, 22 clearance errors, two copper-to-edge violations and one zone intersection. The Pro warning concerns a J1 library footprint mismatch. These are different designs, so the counts cannot establish which layer count performs better.
