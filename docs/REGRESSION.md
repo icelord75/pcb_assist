@@ -147,3 +147,20 @@ The comparison below uses the **previous full reroute** as its baseline. All six
 Micro 8088 completed 142 passes. Local detours resolved two thermal failures, three verified GND vias resolved three more and local spoke changes resolved six. The legacy schematic was unavailable for parity checks. On iCESIO 111 mask markers disappeared and 111 appeared elsewhere. Review the contact windows before use. Increased length, bends or via counts still trigger the strict regression comparison.
 
 На Micro 8088 за 142 прохода получена полная связность. Два нарушения термобарьеров устранены обходом дорожками, три — тремя переходными GND, шесть — настройкой мостиков. Проверка соответствия старой схеме недоступна. На iCESIO исчезли 111 отметок маски и появились 111 других. Перед использованием проверьте контактные окна. Увеличение длины, числа изгибов или переходных по-прежнему отмечается как ухудшение при строгом сравнении.
+
+## 2026-12-20 · 3D · № 56, 71, 72
+
+Проверены копии исходных плат из манифеста без перетрассировки. Для каждой открыли сборку, запустили вращение, осмотрели разрезы первого и последнего переходов. Контрольные суммы исходников не изменились. Считаются позиции с геометрией в GLB и условные корпуса, без графики вроде LOGO1. Числа зависят от локальной библиотеки KiCad. На Pro дополнительно проверили скрытие J1, чтобы увидеть U1.
+
+Tested copies of the manifest inputs without rerouting. Each assembly was opened and rotated, and the first and last via sections were selected. The original checksums stayed unchanged. Counts cover references with GLB geometry and approximate bodies, excluding artwork such as LOGO1. Results depend on the local KiCad model library. On Pro we also hid J1 to inspect U1.
+
+| Плата / Board | С моделью / Modeled | Условные / Approximate | Переходы / Vias | Стек / Stack |
+|---|---:|---:|---:|---|
+| P13Live Pro v0.6 | 137 | 6 | 307 | Шаблон / Estimated |
+| 16Ch Sensor Hub | 139 | 31 | 236 | KiCad |
+| Micro 8088 | 0 | 71 | 139 | Шаблон / Estimated |
+| iCESIO | 0 | 38 | 98 | Шаблон / Estimated |
+| THAT Mic Pre | 73 | 12 | 21 | Шаблон / Estimated |
+| Trellis Core | 83 | 5 | 80 | KiCad |
+
+[Управление и ограничения](GUI.md#3d-просмотр-сборки-и-разреза) · [Controls and limitations](GUI.md#3d-assembly-and-stack-section)

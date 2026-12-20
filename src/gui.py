@@ -6,6 +6,7 @@ import live_race
 import demos
 import desktop_options
 import artwork
+import viewer3d
 import copy
 from manual import draft, pose
 from net_pick import candidates as net_hits, pad_path
@@ -878,6 +879,7 @@ class Window(QWidget):
         self.button(nav,'+','+',lambda:self.canvas.magnify(1.28))
         self.button(nav,'Вписать','Fit',lambda:self.canvas.fit())
         self.art_btn=self.button(nav,'Постер…','Artwork…',lambda:artwork.dialog(self))
+        self.view3d=self.button(nav,"3D","3D",lambda:viewer3d.show(self))
         split=QSplitter(Qt.Orientation.Vertical)
         self.canvas=Board(self)
         self.motion=live_race.Motion(self.canvas)
@@ -1153,6 +1155,7 @@ class Window(QWidget):
         self.open_btn.setEnabled(idle)
         self.demo_btn.setEnabled(idle)
         self.art_btn.setEnabled(bool(ready and self.canvas.data))
+        self.view3d.setEnabled(bool(ready and self.src))
         self.wizard_btn.setEnabled(idle)
         for button,featured in ((self.wizard_btn,ready),(self.open_btn,idle and not self.base)):
             style='primary' if featured else ''

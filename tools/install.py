@@ -22,7 +22,7 @@ PATTERNS = ('soldering/solder.html','soldering/solder-projects.js','soldering/de
 def check():
     if not sys.platform.startswith('linux'):
         raise SystemExit('Linux required')
-    import pcbnew, wx, cairo
+    import pcbnew, wx, cairo, numpy
     from PyQt6 import QtWidgets
     from PyQt6.QtCore import QProcess
     if not hasattr(QProcess.UnixProcessFlag,'CreateNewSession'):

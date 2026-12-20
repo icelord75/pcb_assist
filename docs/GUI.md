@@ -4,7 +4,7 @@
 
 ## Установка, демо и запуск из KiCad
 
-Из корня репозитория выполните `python3 -B tools/install.py`. Для установки в профиль Linux нужны KiCad 10 с Python-модулями pcbnew и wx, kicad-cli, PyCairo (`import cairo`), PyQt6 с CreateNewSession и g++ с C++17. Установщик проверяет зависимости. Он работает без sudo и загрузки пакетов.
+Из корня репозитория выполните `python3 -B tools/install.py`. Для установки в профиль Linux нужны KiCad 10 с Python-модулями pcbnew и wx, kicad-cli, NumPy, PyCairo (`import cairo`), PyQt6 с CreateNewSession и g++ с C++17. Установщик проверяет зависимости. Он работает без sudo и загрузки пакетов.
 
 - Запустите **PCB Assist** из меню приложений или командой `~/.local/bin/pcb-assist`. Для обновления повторите установку из обновлённого репозитория с прежними параметрами.
 - Выберите **Демо → Открыть копию**. Обычный делитель подходит для расстановки. На второй плате можно проверить дуги и вырез. Каждый выбор создаёт проект в `~/tmp/pcb-assist-demos`. Исходные примеры сохраняются. После загрузки нажмите **Мастер**.
@@ -124,6 +124,19 @@ PCB Assist recognizes the original iCESIO V2 with MODE and PRGM by file digest i
 
 Экспортируется вся плата независимо от масштаба. Нижняя сторона зеркальная. Иллюстрации показывают дорожки, площадки, отверстия и вырезы без заливок зон, шелкографии и служебных отметок. Для заказа платы используйте **Производство**.
 
+## 3D-просмотр сборки и разреза
+
+1. Откройте плату и нажмите **3D** рядом с **Постер…**. После расчёта выберите **До** для исходного файла или **После** для сохранённого результата. До первого расчёта открывается исходник. Несохранённые правки и кадры живой трассировки в этот вид не входят.
+2. Вращайте сборку левой кнопкой мыши, сдвигайте правой и меняйте масштаб колесом. Кнопка **Вращать** запускает и останавливает анимацию. **Верх**, **Низ** и **Сброс** возвращают стандартные ракурсы. Закрытие окна отменяет загрузку.
+3. Модели KiCad и условные корпуса можно выключать отдельно. В списке **Показать все** выберите одну деталь, чтобы скрыть её. Например, на Pro модель J1 перекрывает U1. В списке справа указаны позиции без загруженной геометрии. Оранжевые объёмы показывают примерные габариты по посадочному месту. Самые крупные из них показаны рамкой. Наличие объёма не подтверждает высоту детали или её установку.
+4. Переключитесь на **Разрез стека** и выберите переход по номеру, цепи и координатам в мм. Доступен и разрез без отверстия. Зелёный цвет обозначает маску, синий — диэлектрик, медный — проводящие слои, золотой — стенку и площадки перехода. Разрез можно вращать и увеличивать.
+
+![Pro с временно скрытым J1](screenshots/3d-assembly-ru.png)
+
+**Как читать размеры.** Толщина платы указана без масок. Если описание стека отсутствует или его не удалось прочитать, появится надпись **Шаблон стека**. Для него программа берёт общую толщину и число слоёв платы и оценивает толщины материалов. В разрезе показаны диаметр сверления, размер площадки верхнего слоя перехода и диапазон слоёв. Толщина стенки условно принята за 25 мкм. Медные слои показаны сплошными, соединения с заливками, антипады и закрытие отверстий маской не моделируются. Для проверки механики нужны реальные модели и размеры.
+
+KiCad 10 экспортирует GLB на временной копии в `/tmp`. Используются локальные 3D-модели, площадки и шелкография. Для старых ссылок WRL в библиотеке KiCad программа ищет STEP с тем же путём и именем без расширения. Число подстановок видно в окне. Если экспорт не удался, программа отмечает упрощённый вид по габаритам платы. Наведите курсор на пояснение для диагностики. Для отрисовки нужен g++ с C++17. Открытие 3D не меняет файлы платы.
+
 ## Первый запуск
 
 1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/tmp/pcb-assist-runs.
@@ -200,7 +213,7 @@ GUI показывает снимки после проходов. На быст
 
 ### Installation, demos and KiCad integration
 
-Run `python3 -B tools/install.py` from the repository root. The installer checks for Linux, KiCad 10 with pcbnew and wx, kicad-cli, PyCairo (`import cairo`), PyQt6 with CreateNewSession and a C++17 g++ compiler. It installs for the current user without sudo or package downloads.
+Run `python3 -B tools/install.py` from the repository root. The installer checks for Linux, KiCad 10 with pcbnew and wx, kicad-cli, NumPy, PyCairo (`import cairo`), PyQt6 with CreateNewSession and a C++17 g++ compiler. It installs for the current user without sudo or package downloads.
 
 - Launch **PCB Assist** from the application menu or run `~/.local/bin/pcb-assist`. Repeat the command from an updated checkout with the same options to upgrade.
 - Select **Demos → Open copy**. Try placement on the simple divider or inspect the arcs and cutout on the second board. Each selection creates a separate project under `~/tmp/pcb-assist-demos`. Click **Wizard** after loading.
@@ -231,6 +244,19 @@ Click **⚙** in the toolbar to switch to the light theme. Uncheck it to restore
 Open a board or choose **Before** or **After** on a result. Click **Artwork…**, set the title, layer, background, long edge (1200–6000 pixels) and A4 or A3 page size. Select one or more formats and click **Export**. A new `artwork-…` folder opens under the results directory (default `~/tmp/pcb-assist-runs`) with the selected files `board.png`, `board.svg` and/or `poster.pdf`.
 
 The illustration covers the full board at any zoom. The bottom view is mirrored. Traces, pads, holes and cutouts appear without zone fills, silkscreen or review markers. Use the fabrication dialog for manufacturing files.
+
+### 3D assembly and stack section
+
+1. Click **3D** next to **Artwork…**. Select **Before** for the source or **After** for the saved result. Until a result exists both use the source. Unsaved edits and live routing frames are excluded.
+2. Left-drag to rotate, right-drag to pan and scroll to zoom. **Rotate** starts or pauses automatic rotation. **Top**, **Bottom** and **Reset** restore standard views. Closing the dialog cancels loading.
+3. Toggle KiCad models and approximate bodies separately. Use the **Show all** selector to hide one part, for example J1 over U1 on Pro. The list identifies footprints without loaded geometry. Orange bodies approximate footprint bounds. Large placeholders appear as frames. They cannot confirm component height or population.
+4. Choose **Stack section**. Pick a via by index, net and coordinates in mm, or select **No via**. Green represents solder mask, blue dielectric, orange copper layers and gold the barrel and pads. Rotation and zoom work here too.
+
+![Via section on iCESIO](screenshots/3d-section-en.png)
+
+The board thickness excludes masks. **Estimated stack** means the layer definitions were absent or unreadable. Estimates use nominal thickness and layer count. The section uses the via drill, top pad diameter and layer span. Plating is assumed to be 25 µm. Continuous copper sheets are illustrative. Plane connections, antipads and tenting are omitted. Mechanical checks require actual models and dimensions.
+
+KiCad 10 exports GLB from a temporary copy under `/tmp` using local models, pads and silkscreen. Legacy KiCad library WRL references are matched to local STEP files with the same relative path and basename. The dialog reports the number of substitutions. A failed export produces a labeled bounding box preview. Hover over the note for details. The CPU renderer requires g++ with C++17. Opening a 3D view leaves the board unchanged.
 
 ### Project settings
 

@@ -95,5 +95,5 @@ assert 'SECRET' not in crash_report.draft(w.crash)[2]
 w.close()
 """
     subprocess.run([sys.executable,'-B','-c',code,str(tmp_path)],cwd=root,check=True,
-                   timeout=80,env=dict(os.environ,QT_QPA_PLATFORM='offscreen',
+                   timeout=80,env=dict(os.environ,HOME=str(tmp_path),QT_QPA_PLATFORM='offscreen',
                        PYTHONPATH=str(root/'src'),XDG_CONFIG_HOME=str(tmp_path/'config')))
