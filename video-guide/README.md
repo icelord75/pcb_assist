@@ -581,3 +581,32 @@ Continue with the saved divider from chapter 15. The walkthrough uses automatic 
 Прогресс зависит от локального хранилища браузера. Для продолжения используйте тот же файл по тому же пути в том же профиле. При копировании HTML отметки на другое устройство не переносятся. В съёмочной копии для одиночных деталей применён перевод из встроенного словаря. В исходном шаблоне у C1 и J1 может оставаться русская подпись «одна такая».
 
 Progress depends on browser storage. Reopen the same file at the same path in the same browser profile. Copying the HTML to another device does not transfer check marks. The recording copy uses the bundled dictionary for the single-part label. The original template may still show the Russian label “одна такая” for C1 and J1.
+
+## 17 · Результаты на шести платах / Six-board benchmark
+
+[Монтажный лист / Cue sheet](six-boards.tsv) · [Методика и исходные проекты / Method and source boards](../docs/REGRESSION.md#fixtures--состав-набора) · 02:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+Взяли первые шесть проектов набора из [полного прогона 20 декабря 2026](../docs/REGRESSION.md#2026-12-20--kicad-1009--grid-2468) на KiCad 10.0.9, ревизия `09b87ad`. Расстановка фиксирована. Сравниваем исходную и повторно разведённую копии одного проекта. Результаты отдельных соревнований seed в таблицу не входят. В повторной проверке запускали только аудит на копиях, без новой трассировки.
+
+We selected the original six fixtures from the [20 December 2026 full run](../docs/REGRESSION.md#2026-12-20--kicad-1009--grid-2468) with KiCad 10.0.9 at revision `09b87ad`. Each comparison uses the input and rerouted copy of the same project with fixed placement. Separate seed races are excluded. We repeated the audit on copies without rerouting.
+
+| Время / Time | Проект / Project | Слои / Layers | Seed | DRC до → после / Errors before → after | SCH после / Mismatches | Предупреждения после / Warnings | Переходы / Vias |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 00:24 | P13Live Pro v0.6 | 4 | 42 | 0 → 0 | 0 | 1 | 307 → 307 |
+| 00:36 | iCESIO V2 | 2 | 7 | 224 → 224 | 236 | 53 | 98 → 101 |
+| 00:48 | 16Ch Sensor Hub | 4 | 42 | 0 → 0 | 0 | 14 | 236 → 201 |
+| 01:00 | Trellis Core | 4 | 42 | 0 → 0 | 0 | 158 | 80 → 84 |
+| 01:12 | THAT Mic Pre v2 | 2 | 7 | 0 → 0 | 81 | 211 | 21 → 8 |
+| 01:24 | Micro 8088 | 2 | 7 | 502 → 0 | — | 154 | 139 → 399 |
+
+**00:00–00:24.** Слева исходная копия, справа результат. В кадре упрощённый вид дорожек, площадок и переходов по данным KiCad. Заливки скрыты. На Pro совпал хеш геометрии дорожек и переходов. На 16Ch стало на 35 переходов меньше при увеличении длины на 135,74 мм. Для Trellis показан лимит из сравнения с исходной платой, 80 переходов.
+
+**00:00–00:24.** Input on the left, output on the right. The schematic views of tracks, pads and vias use KiCad geometry with zones hidden. The Pro track and via hashes matched. The 16Ch layout saved 35 vias at the cost of 135.74 mm of extra track. The Trellis via budget of 80 comes from its input board.
+
+**iCESIO.** Красные точки показывают позиции объектов на меди из изменившихся записей исходного сравнения. В первом сравнении различались 129 маркеров, в повторном 110. Все они относятся к `solder_mask_bridge`. KiCad может выбрать разные отрезки для описания одного нарушения. Количество изменившихся записей нельзя считать количеством новых дефектов. В обеих проверках до и после было 224 ошибки, включая 199 по маске.
+
+**iCESIO.** Red dots mark copper objects from differing entries in the original comparison. The first comparison found 129 changed markers and the repeat found 110, all of type `solder_mask_bridge`. KiCad can select different representative segments for the same violation. A changed marker need not be a new physical defect. Both audits found 224 errors before and after, including 199 mask errors.
+
+**01:36–02:00.** На шести платах нет обрывов, на пяти нет ошибок DRC. Для трёх из этих пяти подтверждено совпадение со схемой. Прочерк для Micro 8088 означает, что сверка со старым форматом схемы недоступна. Предупреждения и ограничения производства требуют отдельного разбора.
+
+**01:36–02:00.** Six boards have no opens. Five have zero DRC errors. Three of those five also match the schematic. The dash for Micro 8088 means the legacy schematic could not be checked. Review warnings and manufacturing limits separately.

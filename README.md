@@ -61,6 +61,10 @@ python3 -B grid2.py examples/divider/divider.kicad_pcb runs/divider --seed 7
 
 Open `runs/divider/report/index.html` in a browser. For your own board, start with a saved project and keep the matching schematic, project settings, rules and libraries together. Review external library paths and hierarchical sheets separately.
 
+### MCP for Codex and Claude Code
+
+On Linux, inspect saved KiCad boards, run DRC and DFM checks, and route two-layer copies with Grid 2 over local stdio. Install `pcb-assist-mcp` from PyPI and connect to it directly or through the PCB Assist plugin. [Setup guide](docs/MCP.md) · [PyPI](https://pypi.org/project/pcb-assist-mcp/) · [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.icelord75%2Fpcb-assist/versions/0.1.0)
+
 ## From setup to power checks
 
 ![PCB Assist in English showing the routed four-layer P13Live Pro v0.6](docs/screenshots/pro-en.png)

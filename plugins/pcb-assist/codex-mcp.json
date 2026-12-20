@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "pcb-assist": {
+      "type": "stdio",
+      "command": "pcb-assist-mcp",
+      "args": []
+    }
+  }
+}

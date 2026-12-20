@@ -3,5 +3,5 @@
   "version": "0.1.0",
   "description": "Inspect KiCad boards, check DFM and route two-layer copies.",
   "skills": "./skills",
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./codex-mcp.json"
 }

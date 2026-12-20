@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.icelord75/pcb-assist",
+  "title": "PCB Assist",
+  "description": "Inspect KiCad boards, run DFM and route two-layer copies locally. Requires KiCad 10.",
+  "repository": {
+    "url": "https://github.com/icelord75/pcb_assist",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "pcb-assist-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "PCB_ASSIST_KICAD_PYTHON",
+          "description": "Optional absolute path to the Python interpreter with KiCad's pcbnew module.",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

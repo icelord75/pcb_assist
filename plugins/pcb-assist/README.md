@@ -12,6 +12,16 @@ uv tool install pcb-assist-mcp==0.1.0
 
 Restart the client after installing the command. If KiCad uses a different Python interpreter, set `PCB_ASSIST_KICAD_PYTHON` to its absolute path.
 
+In Claude Code, plugin version 0.1.1 starts the installed executable through the bundled `scripts/launch-mcp.sh` entry point.
+
+In a Claude Code session, install the plugin from the PCB Assist marketplace.
+
+```text
+/plugin install pcb-assist --marketplace icelord75/pcb_assist
+```
+
+For Codex, see the [installation guide](https://github.com/icelord75/pcb_assist/blob/main/docs/MCP.md).
+
 ## Use
 
 Give the PCB Assist skill the absolute path of a saved `.kicad_pcb` file and ask it to inspect the board, run DFM with a named fabrication profile, or route a two-layer copy. For example, ask it to inspect the [sample voltage divider](https://github.com/icelord75/pcb_assist/tree/main/examples/divider), check it with the `rezonit-2-18-adv` profile, and route a copy with seed 7.
