@@ -236,6 +236,7 @@ def prepare(src,folder):
     proxies=[]
     info['missing']=[]
     top=float(meshes[0][:,[2,5,8]].max())
+    info["surface"]=top
     for ref,fp in sorted(parts.items()):
         if ref in found or (not fp.GetPadCount() and not len(fp.Models())):
             continue

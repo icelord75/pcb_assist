@@ -115,7 +115,7 @@ An independent toggle for every preset. Explain each question in plain language,
 | <a id="item-13"></a>13 | ✓ | Сопоставлять развязывающие конденсаторы с выводами питания | Match decoupling capacitors to supply pins | 🟡 |
 | <a id="item-14"></a>14 | ✓ | Автоматически ориентировать разъёмы к краю платы | Automatically orient connectors toward the board edge | 🟡 |
 | <a id="item-15"></a>15 | ✓ | Резервировать место для кабелей и подключения разъёмов | Reserve clearance for cables and connector mating | 🟡 |
-| <a id="item-16"></a>16 | ☐ | Подбирать сторону установки каждого компонента | Choose the mounting side for each component | 🔴 |
+| <a id="item-16"></a>16 | ✓ | Подбирать сторону установки каждого компонента | Choose the mounting side for each component | 🔴 |
 | <a id="item-17"></a>17 | ✓ | Показывать тепловую карту плотности размещения | Display a placement density heatmap | 🟡 |
 | <a id="item-18"></a>18 | ✓ | Прогнозировать загруженность каналов трассировки | Predict routing congestion | 🔴 |
 | <a id="item-19"></a>19 | ✓ | Пробовать трассировку сложных участков во время расстановки | Trial-route difficult areas during placement | 🔴 |
@@ -176,7 +176,7 @@ An independent toggle for every preset. Explain each question in plain language,
 | № | Готово / Done | Русский | English | Сложность / Complexity |
 |---:|:---:|---|---|:---:|
 | <a id="item-56"></a>56 | ✓ | Встроить 3D-просмотр платы | Add a built-in 3D board viewer | 🔴 |
-| <a id="item-57"></a>57 | ☐ | Проверять столкновения компонентов между собой и с корпусом | Check for collisions between components and with the enclosure | 🔴 |
+| <a id="item-57"></a>57 | ✓ | Проверять столкновения компонентов между собой и с корпусом | Check for collisions between components and with the enclosure | 🔴 |
 | <a id="item-58"></a>58 | ✓ | Визуально сравнивать две произвольные разводки | Visually compare any two layouts | 🟡 |
 | <a id="item-59"></a>59 | ✓ | Показывать расстановку компонентов в движении | Animate component placement | 🟡 |
 | <a id="item-60"></a>60 | ✓ | Показывать карту конфликтов трассировки в реальном времени | Display a live routing conflict map | 🟡 |

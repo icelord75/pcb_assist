@@ -256,6 +256,15 @@ def main():
         result['via_limit']=cfg['via_limit']
     result['stage']=bool(args.placement_only or (args.place and not args.route))
     if args.place:
+        if cfg.get('auto_sides'):
+            result['side_choices']=cfg.get('side_choices',{})
+            (out/'sides.json').write_text(json.dumps(result['side_choices'],indent=2))
+            for ref,choice in result['side_choices'].items():
+                after=result['parts'][ref]
+                if (after['side']!=choice['selected'] or
+                        any(initial['parts'][ref][key]!=after[key] for key in ('xy','angle','pads')) or
+                        sorted(p[:2] for p in source['parts'][ref]['pads'])!=sorted(p[:2] for p in after['pads'])):
+                    raise ValueError(f'{ref}: side or net mismatch after saving')
         result['preplaced'] = source['preplaced']
         for ref in result['preplaced']:
             if source['parts'][ref] != result['parts'].get(ref):

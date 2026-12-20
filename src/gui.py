@@ -818,6 +818,7 @@ class Window(QWidget):
         self.repair.toggled.connect(self.enable)
         self.place=self.checkbox(left,'Расстановка','Placement')
         self.rotate=self.checkbox(left,'Повороты','Rotations')
+        self.auto_sides=self.checkbox(left,'Автовыбор F/B','Auto side F/B')
         self.escape=self.checkbox(left,'Проверка выходов','Pad escape check')
         self.adaptive=self.checkbox(left,'Пробная трассировка','Trial routing')
         self.route=self.checkbox(left,'Трассировка','Routing')
@@ -990,6 +991,8 @@ class Window(QWidget):
         for w,ru,en in self.labels:
             w.setText(self.t(ru,en))
         self.seed.setToolTip(self.t('Начальное число генератора случайных чисел','Initial random seed'))
+        self.auto_sides.setToolTip(self.t('Для свободных SMD без трассировки. Ограничения в 3D → Корпус.',
+                                          'Loose SMDs on unrouted boards. Constraints in 3D → Enclosure.'))
         self.place.setToolTip(self.t('Нужен профиль с правилами place и плата без дорожек',
                                      'Requires a placement profile and a board without tracks'))
         self.config_btn.setToolTip('\n'.join(v for v in self.files.values() if v))
@@ -1218,6 +1221,7 @@ class Window(QWidget):
             self.adaptive.setChecked(True)
             self.escape.setChecked(False)
         self.rotate.setEnabled(self.place.isEnabled() and self.place.isChecked())
+        self.auto_sides.setEnabled(self.rotate.isEnabled() and not copper)
         self.escape.setEnabled(self.rotate.isEnabled() and not staged and self.layers in (2,4))
         self.route.setEnabled(ready and self.layers in (2,4))
         need_copy=copper and (self.layers==2 or (self.layers==4 and
@@ -1273,7 +1277,7 @@ class Window(QWidget):
         self.clear_zone.setEnabled(ready and bool(self.region))
         self.area_note.setVisible(local)
         if local:
-            for control in (self.route,self.reroute,self.optimize,self.adaptive,self.place,self.rotate,
+            for control in (self.route,self.reroute,self.optimize,self.adaptive,self.place,self.rotate,self.auto_sides,
                             self.escape,self.race_btn,self.edit,self.detour,self.budget):
                 control.setEnabled(False)
             self.reroute.hide()
@@ -1658,6 +1662,9 @@ class Window(QWidget):
         self.launch('preview',self.src)
 
     def loaded(self,data):
+        self.enclosure=None
+        self.model_heights={}
+        self.auto_sides.setChecked(False)
         self.base=data
         if data['contours']:
             xs,ys=zip(*data['contours'][0])
@@ -1768,6 +1775,9 @@ class Window(QWidget):
         for key in ('place','rotate','escape','route','reroute','repair','optimize'):
             obj=getattr(self,key)
             self.job[key]=obj.isEnabled() and obj.isChecked()
+        if self.auto_sides.isEnabled() and self.auto_sides.isChecked():
+            self.job.update(auto_sides=True,enclosure=copy.deepcopy(self.enclosure),
+                            heights=dict(self.model_heights))
         self.job['adaptive']=self.job['place'] and self.adaptive.isChecked()
         if pair:
             self.job.update(diff_pair=pair,place=False,rotate=False,route=False,adaptive=False,

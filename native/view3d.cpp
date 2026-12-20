@@ -47,3 +47,49 @@ extern "C" void draw(uint32_t *image, int w, int h, const float *mesh, int count
         }
     }
 }
+
+// Finite segment against a triangle, excluding tangential contact at endpoints.
+namespace {
+struct Point {
+    double x,y,z;
+    Point operator-(Point p) const {return {x-p.x,y-p.y,z-p.z};}
+    Point cross(Point p) const {return {y*p.z-z*p.y,z*p.x-x*p.z,x*p.y-y*p.x};}
+    double dot(Point p) const {return x*p.x+y*p.y+z*p.z;}
+};
+struct Face {
+    Point v[3];
+    float lo[3],hi[3];
+    explicit Face(const float *p){
+        for(int i=0;i<3;++i){
+            v[i]={p[3*i],p[3*i+1],p[3*i+2]};
+            lo[i]=std::min({p[i],p[i+3],p[i+6]});
+            hi[i]=std::max({p[i],p[i+3],p[i+6]});
+        }
+    }
+    bool pierces(const Face &other) const {
+        Point e=v[1]-v[0], f=v[2]-v[0];
+        for(int i=0;i<3;++i){
+            Point a=other.v[i],d=other.v[(i+1)%3]-a;
+            Point h=d.cross(f),s=a-v[0],q=s.cross(e);
+            double det=e.dot(h);
+            if(std::abs(det)<1e-12) continue;
+            double u=s.dot(h)/det,b=d.dot(q)/det,t=f.dot(q)/det;
+            if(u>1e-7 && b>1e-7 && u+b<1-1e-7 && t>1e-7 && t<1-1e-7) return true;
+        }
+        return false;
+    }
+};
+}
+extern "C" int intersects(const float* a,int n,const float* b,int m){
+    for(int i=0;i<n;++i){
+        Face x(a+i*12);
+        for(int j=0;j<m;++j){
+            Face y(b+j*12);
+            bool apart=false;
+            for(int k=0;k<3;++k)
+                if(x.hi[k]<y.lo[k] || y.hi[k]<x.lo[k]) {apart=true;break;}
+            if(!apart && (x.pierces(y)||y.pierces(x))) return 1;
+        }
+    }
+    return 0;
+}

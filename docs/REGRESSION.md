@@ -164,3 +164,22 @@ Tested copies of the manifest inputs without rerouting. Each assembly was opened
 | Trellis Core | 83 | 5 | 80 | KiCad |
 
 [Управление и ограничения](GUI.md#3d-просмотр-сборки-и-разреза) · [Controls and limitations](GUI.md#3d-assembly-and-stack-section)
+
+## 2026-12-20 · № 57, 16 · Механика и выбор стороны / Mechanical checks and side selection
+
+Проверка 3D выполнена на копиях шести сборок. Первые два числовых столбца относятся к парам деталей без корпуса. Для каждой платы отдельно добавили тестовую стойку 2 × 2 мм над одной деталью. Проверка нашла все шесть стоек. Размеры искусственные. На Pro все 11 пересечений моделей и обе оценки связаны с J1. Установленный в проекте сплошной DIP-28 следует сверить с реальным разъёмом.
+
+Checked six assembly copies in 3D. The first two numeric columns count part pairs before adding any enclosure. A 2 × 2 mm test post placed over one part per board was detected in all six cases. These were synthetic dimensions. All 11 model crossings and both estimates on Pro involve J1. Check the assigned solid DIP-28 model against the actual connector.
+
+| Плата / Board | Пересечения / Crossings | На проверку / Review | Стойка / Post | SMD | Свободно / Open | Низ занят / Bottom blocked | Верх занят / Top blocked | DRC |
+|---|---:|---:|---|---|---|---|---|---:|
+| Pro v0.6 | 11 | 2 | J4 | C1 | B | F | B | 0 |
+| iCESIO | 0 | 8 | IC1 | C1 | B | F | B | 225 |
+| Micro 8088 | 0 | 6 | P1 | C9001 | F | F | B | 0 |
+| THAT Mic Pre | 0 | 3 | C4 | C9001 | B | F | B | 0 |
+| 16Ch Sensor Hub | 0 | 4 | J3 | C1 | B | F | B | 25 |
+| Trellis Core | 0 | 0 | J1 | C1 | B | F | B | 0 |
+
+Для 18 учебных вариантов убрали дорожки и переходы только на отдельных копиях. Вынесли C1 за контур. На двух выводных платах вместо C1 добавили учебный C9001. Использовали шаг 0,25 мм, зазор 0,12 мм и доступную высоту 20 или 0,01 мм на каждой стороне. Проверили сохранённые стороны, цепи и позы остальных деталей. DRC показывает число ошибок после перезаливки без обрывов и сверки схемы. Для каждого проекта оно одинаково во всех трёх вариантах. На Sensor Hub остаются термобарьеры. На iCESIO большую часть ошибок даёт общая маска U$1. Перетрассировка шести плат не проводилась. На отдельном делителе через GUI проверили переворот C1, трассировку и соответствие схеме. Все четыре счётчика KiCad равны нулю.
+
+For 18 placement scenarios we removed tracks and vias on separate training copies only. C1 was moved outside the outline. On the two through-hole boards we added a synthetic C9001 instead. The grid step was 0.25 mm, clearance 0.12 mm and free height 20 or 0.01 mm per side. Saved sides, net assignments and other part poses were verified. DRC counts errors after refill excluding opens and schematic parity. Each board had the same count across all three variants. Sensor Hub retains thermal relief issues and the common U$1 mask accounts for most iCESIO errors. The six boards were not rerouted. A separate divider GUI test flipped C1, routed the board and verified schematic parity with all four KiCad counts at zero.

@@ -137,6 +137,24 @@ PCB Assist recognizes the original iCESIO V2 with MODE and PRGM by file digest i
 
 KiCad 10 экспортирует GLB на временной копии в `/tmp`. Используются локальные 3D-модели, площадки и шелкография. Для старых ссылок WRL в библиотеке KiCad программа ищет STEP с тем же путём и именем без расширения. Число подстановок видно в окне. Если экспорт не удался, программа отмечает упрощённый вид по габаритам платы. Наведите курсор на пояснение для диагностики. Для отрисовки нужен g++ с C++17. Открытие 3D не меняет файлы платы.
 
+### Столкновения и корпус
+
+Выберите **3D → Столкновения**. Щёлкните строку, чтобы выделить детали красным. Проверка охватывает всю сохранённую сборку, включая скрытые в обычном виде детали. Для проверки с другой стороны поверните плату.
+
+- **Пересечение** означает, что ребро одной модели пересекло поверхность другой. Проверьте соответствие моделей реальным деталям. Например, на Pro J1 представлен сплошным корпусом DIP-28.
+- **Габариты** и **Оценка** требуют осмотра. Возможны ложные срабатывания на выступах и пустотах. Касания, вложенные тела и перекрытия до 0,001 мм могут остаться незамеченными.
+- Пока размеры корпуса не заданы, проверяются только детали между собой. В **Корпус…** включите учёт корпуса и введите внутренние границы X/Y в координатах платы KiCad при виде сверху. Высоты F и B измеряются от соответствующих поверхностей платы в мм. Исходные числа в форме служат примером.
+- **+ Выступ** добавляет прямоугольную область на выбранной стороне. Задайте левый верхний и правый нижний углы, затем свободную высоту Z до выступа. Для стойки до поверхности платы укажите 0. Проверка корпуса использует габариты деталей, условные тела помечены ≈. Голубые линии показывают границы, выбранная стойка выделяется розовым.
+
+![Проверка моделей на Pro](screenshots/3d-conflicts-ru.png)
+
+### Автовыбор стороны F/B
+
+1. Откройте плату без дорожек и переходов с профилем расстановки. Для применения высот из моделей откройте 3D исходника и дождитесь загрузки. При необходимости задайте корпус. Настройки действуют до загрузки другой платы и записываются в задание при автовыборе.
+2. Включите **Расстановка → Автовыбор F/B**. Разрешённые повороты задаются отдельно. Программа сравнит позиции свободных SMD с привязками `place`. Блокировки, уже установленные внутри контура детали, отверстия и разъёмы не участвуют в перевороте. Не включайте разъёмы в список свободных SMD.
+3. Запустите расчёт. В каждой допустимой позиции проверяются габариты, ограничения профиля, вырезы и при включении выходы дорожек. Приоритет получает меньшее расстояние между площадками. Если целевая площадка недоступна на этом слое, к оценке добавляется толщина платы. При равенстве сохраняется исходная сторона.
+4. В результате откройте `placement/sides.json` для сравнения сторон и причин отказа. `placed-profile.json` хранит выбранные стороны для последующей трассировки. Высота без модели оценивается по посадочному месту. Расстановка использует прямоугольные габариты, поэтому проверьте результат в **После → 3D → Столкновения** и посмотрите DRC.
+
 ## Первый запуск
 
 1. По умолчанию открывается учебный делитель с вырезом и скруглением. Для полного примера оставьте расстановку и повороты, включите проверку выходов и трассировку, нажмите «Запустить». Варианты учебной платы сохраняются в ~/tmp/pcb-assist-runs.
@@ -257,6 +275,24 @@ The illustration covers the full board at any zoom. The bottom view is mirrored.
 The board thickness excludes masks. **Estimated stack** means the layer definitions were absent or unreadable. Estimates use nominal thickness and layer count. The section uses the via drill, top pad diameter and layer span. Plating is assumed to be 25 µm. Continuous copper sheets are illustrative. Plane connections, antipads and tenting are omitted. Mechanical checks require actual models and dimensions.
 
 KiCad 10 exports GLB from a temporary copy under `/tmp` using local models, pads and silkscreen. Legacy KiCad library WRL references are matched to local STEP files with the same relative path and basename. The dialog reports the number of substitutions. A failed export produces a labeled bounding box preview. Hover over the note for details. The CPU renderer requires g++ with C++17. Opening a 3D view leaves the board unchanged.
+
+### Collisions and enclosure
+
+Select **3D → Collisions**, then click a row to highlight parts in red. The check includes the whole saved assembly, including parts hidden in the assembly view. Rotate to inspect the other side.
+
+- **Intersection** indicates an edge crossing another model surface. Verify the model assignments. Pro J1, for example, uses a solid DIP-28 model.
+- Review **Bounds** and **Estimate** entries manually. Gaps and overhangs may cause false positives. Touching surfaces, fully nested bodies and overlaps up to 0.001 mm may be missed.
+- Until an enclosure is specified only part pairs are checked. In **Enclosure…**, enable the enclosure and enter the internal X/Y bounds in top-view KiCad coordinates. Enter F and B heights in mm from the corresponding board surfaces. Initial numbers are examples.
+- **+ Obstacle** adds a rectangular region on one side. Enter the top-left and bottom-right corners and the clear height Z under the obstacle. Use 0 for a post touching the PCB. Enclosure checks compare part bounds. The ≈ sign marks placeholders. Blue indicates case limits and pink marks the selected obstacle.
+
+![Test post on iCESIO](screenshots/3d-enclosure-en.png)
+
+### Automatic side selection
+
+1. Open an unrouted board without vias and a placement profile. To use model heights, open the source in 3D and wait for loading. Enter enclosure constraints if needed. These settings last until another board is loaded and are recorded in the job when automatic selection is used.
+2. Enable **Placement → Auto side F/B**. Rotations are controlled separately. Only loose SMDs with `place` rules are considered. Locked, preplaced and drilled footprints and connectors are excluded from flipping. Keep connectors out of loose SMD rules.
+3. Run placement. Each candidate must fit the profile, outline, cutouts, clearance limits and optional pad escape checks. The score is pad distance plus one board thickness if the target pad is unavailable on that layer. Ties keep the original side.
+4. Inspect `placement/sides.json` for scores and rejection reasons. `placed-profile.json` carries selected sides into routing. Missing heights use footprint estimates. Placement uses rectangular envelopes. Review **After → 3D → Collisions** and KiCad DRC before relying on the result.
 
 ### Project settings
 

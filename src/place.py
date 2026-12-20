@@ -89,6 +89,12 @@ def optimize(board, cfg, probe=None):
         src, dst = pad(fp, pin), pad(fps[target], number)
         if not src.GetNetname() or src.GetNetname() != dst.GetNetname():
             raise ValueError(f'{ref}.{pin} and {target}.{number}: different nets')
+        if cfg.get('auto_sides'):
+            from side_choice import choose
+            report[ref]=choose(board,cfg,fp,rule,dst,fps,movable-{ref},outline,probe)
+            movable.remove(ref)
+            publish_pose(board,fp)
+            continue
         tx, ty = xy(dst)
         obstacles = list(cfg.get('keepout', {}).get(side, []))
         obstacles.extend(rect for _,rect in access_obstacles(board,cfg,side,ref))
@@ -163,6 +169,6 @@ def publish_pose(board,fp):
     items=list(fp.Pads())
     pads=[[p.GetNumber(),p.GetNetname(),*xy(p),*k.ToMM(p.GetSize()),
            p.GetOrientationDegrees(),k.ToMM(p.GetDrillSize().x)] for p in items]
-    print('@pcb '+json.dumps(dict(event='part',ref=fp.GetReference(),xy=xy(fp),
+    print('@pcb '+json.dumps(dict(event='part',ref=fp.GetReference(),xy=xy(fp),side='B' if fp.IsFlipped() else 'F',
           angle=fp.GetOrientationDegrees(),box=box(fp),pads=pads,
           shapes=[pad_geometry(p,board) for p in items])),flush=True)

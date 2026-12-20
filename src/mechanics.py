@@ -113,7 +113,12 @@ def obstacles(board,cfg,side,exclude=None):
         fp=board.FindFootprintByReference(ref)
         if fp and side_of(fp)==side and ref!=exclude:
             yield ref,corridor(box(fp),fp.GetOrientationDegrees(),spec)
-    if access.get('ports') or access.get('zones'):
+    if cfg.get('auto_sides'):
+        layer=k.F_Cu if side=='F' else k.B_Cu
+        for zone in board.Zones():
+            if zone.GetIsRuleArea() and zone.GetDoNotAllowFootprints() and zone.IsOnLayer(layer):
+                yield 'footprint keepout',box(zone)
+    if cfg.get('auto_sides') or access.get('ports') or access.get('zones'):
         import contacts
         masks=contacts.stored(board)
         if cfg.get('contact_refs'):

@@ -85,6 +85,10 @@ def legal(board,cfg,outline,fp):
     l,t,u,v=rule['area']
     gap=cfg['gap']
     side=rule['side']
+    if cfg.get('enclosure') and ref in cfg.get('side_choices',{}):
+        from collision import fits
+        if not fits(cfg['enclosure'],side,rect,cfg['side_choices'][ref]['height']):
+            return False
     if not (l<=x and t<=y and r<=u and b<=v and outline.fits(rect,gap)):
         return False
     if pose(fp)[2] not in [a%360 for a in rule.get('angles',[0,90,180,270])]:

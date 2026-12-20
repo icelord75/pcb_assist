@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (QApplication,QCheckBox,QComboBox,QDialog,QHBoxLayou
     QLabel,QListWidget,QPushButton,QVBoxLayout,QWidget)
 
 import board3d
+import collision_gui
 
 
 def selected(owner):
@@ -126,6 +127,7 @@ class Canvas(QWidget):
 class Viewer(QDialog):
     def __init__(self,owner):
         super().__init__(owner)
+        self.owner=owner
         t=self.t=owner.t
         self.scene=None
         self.failed=False
@@ -137,7 +139,12 @@ class Viewer(QDialog):
         layout.addLayout(top)
         self.mode=QComboBox()
         self.mode.addItems([t('Сборка','Assembly'),t('Разрез стека','Stack section')])
+        self.mode.addItem(t('Столкновения','Collisions'))
         top.addWidget(self.mode)
+        self.case_button=QPushButton(t('Корпус…','Enclosure…'))
+        self.case_button.setEnabled(False)
+        self.case_button.clicked.connect(self.edit_case)
+        top.addWidget(self.case_button)
         self.canvas=Canvas()
         self.spin=QPushButton(t('↻ Вращать','↻ Rotate'))
         self.spin.setCheckable(True)
@@ -244,7 +251,11 @@ class Viewer(QDialog):
                 self.vias.setCurrentIndex(1)
             self.vias.currentIndexChanged.connect(self.rebuild)
             self.mode.currentIndexChanged.connect(self.switch)
-            self.mode.setEnabled(bool(self.scene['rows']))
+            collision_gui.inspect(self)
+            self.legend.currentRowChanged.connect(lambda:collision_gui.highlight(self))
+            self.case_button.setEnabled(True)
+            self.mode.setEnabled(True)
+            self.mode.model().item(1).setEnabled(bool(self.scene['rows']))
             self.spin.setEnabled(True)
             self.panel.show()
             self.switch()
@@ -257,6 +268,15 @@ class Viewer(QDialog):
             self.status.setText(self.t('Не удалось открыть 3D · ','Cannot open 3D · ')+str(err))
             self.scene=None
 
+    def edit_case(self):
+        dialog=collision_gui.CaseEditor(self)
+        if dialog.exec():
+            self.owner.enclosure=dialog.case
+            collision_gui.inspect(self)
+            self.mode.setCurrentIndex(2)
+            self.switch()
+        dialog.deleteLater()
+
     def switch(self):
         self.spin.setChecked(False)
         self.rebuild()
@@ -267,6 +287,12 @@ class Viewer(QDialog):
             return
         t=self.t
         cut=self.mode.currentIndex()==1
+        if self.mode.currentIndex()==2:
+            for w in (self.models,self.proxy,self.hide_part,self.vias):
+                w.hide()
+            collision_gui.describe(self)
+            collision_gui.highlight(self)
+            return
         self.legend.clear()
         self.models.setVisible(not cut)
         self.proxy.setVisible(not cut)

@@ -352,6 +352,15 @@ def execute(root):
     if spec['place'] and spec['route'] and cfg.get('no_vias'):
         raise ValueError('Grid does not support no_vias keepouts')
     if spec['place']:
+        cfg['auto_sides']=bool(spec.get('auto_sides',False))
+        cfg.pop('side_choices',None)
+        if cfg['auto_sides']:
+            if len(b.GetTracks()):
+                raise ValueError('Automatic side selection requires a board without copper tracks or vias')
+            if layers==2 and rules.get('contact_refs'):
+                cfg['contact_refs']=rules['contact_refs']
+            cfg['enclosure']=spec.get('enclosure')
+            cfg['heights']=spec.get('heights',{})
         if 'place' not in cfg:
             raise ValueError('profile.json: missing place')
         if not spec['rotate']:
@@ -454,7 +463,7 @@ def execute(root):
         trial=dict(grid=rules,seed=parse_seeds(spec['race']['seeds'])[0] if spec.get('race') else spec['seed'],
                    routing=spec['route'])
     def place_copy(folder):
-        args=[original,folder,'--profile',profile]+(['--place'] if spec['place'] else [])
+        args=[original,folder,'--profile',root/'profile.json']+(['--place'] if spec['place'] else [])
         if adaptive:
             request=root/(folder.name+'-trial.json')
             save(request,trial)
@@ -470,6 +479,11 @@ def execute(root):
         else:
             data=place_copy(out)
         pcb=out/pcb.name
+        if spec.get('auto_sides') and spec['place']:
+            for ref,choice in data.get('side_choices',{}).items():
+                cfg['place'][ref]['side']=choice['selected']
+            profile=root/'placed-profile.json'
+            save(profile,cfg)
         if adaptive and layers==4:
             placed=load(pcb)
             verify(placed,frozen)
