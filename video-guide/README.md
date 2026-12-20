@@ -180,3 +180,26 @@ kicad-cli pcb drc --refill-zones --format json -o drc.json 8088-FE2010A-SBC.kica
 KiCad предупреждает о преобразовании устаревших заливок на исходной плате. Из 502 сообщений об ошибках 499 относятся к зазорам. Сравнивайте проверки с одинаковым режимом заливки. В результате 154 предупреждения — 70 для библиотеки `my_components`, 1 для `OSHW-logo`, 70 по зазорам шелкографии и 13 по границе платы. Библиотеки зависят от настроек KiCad. Сверка со схемой старого формата `.sch` не проводилась.
 
 KiCad warns that it converts legacy fills on the input board. Of the 502 reported errors, 499 concern clearances. Compare snapshots with the same zone settings. The routed board has 154 warnings here. Missing libraries account for 70 references to `my_components` and one to `OSHW-logo`. The remaining 70 silkscreen spacing and 13 board-edge warnings concern artwork. Library warnings depend on the local setup. The legacy `.sch` schematic was not cross-checked.
+
+### 01:30–02:30 · Что умеет PCB Assist / What PCB Assist does
+
+[Монтажный лист / Cue sheet](overview.tsv) · 01:00 · 1920 × 1080 · 24 fps
+
+Таймкоды относятся к отдельному ролику. Мастер, просмотр цепей и пайка показаны на учебном делителе. Для более плотной компоновки использована Pro v0.6. Перед пересъёмкой не меняйте исходную плату. Экспортируйте отчёт и геометрию на копии.
+
+Times are relative to the standalone clip. The wizard, net viewer and soldering guide use the demo divider. Pro v0.6 illustrates denser layouts. Export reports and geometry from a copy when recording new footage.
+
+| Время / Time | Кадр | Shot |
+|---|---|---|
+| 00:00 | Выбор задачи и запуск на копии | Select a wizard task and run on a copy |
+| 00:07 | [Питание, USB, аналоговые и цифровые цепи](../docs/screenshots/blocks-en.png) | Highlight power, USB, analog and digital blocks |
+| 00:15 | [Оценка загруженности](../docs/screenshots/channels-en.png), пик 147 % | Estimated channel demand peaks at 147% |
+| 00:22 | [Сравнение двух запусков](../docs/screenshots/seed-ranking-pro.png). У seed 42 на 11 переходов меньше, у seed 7 дорожки короче на 17 мм | Two runs. Seed 42 saves 11 vias, seed 7 saves 17 mm of track |
+| 00:30 | [Плотность тока](../docs/screenshots/current-en.png) и [направление тока](../docs/screenshots/flow.gif) при нагрузке 100 мА | Current density and illustrative flow direction for a 100 mA load |
+| 00:37 | Вращение платы и разрез переходного отверстия GND. Оранжевые корпуса условные, стек расчётный | Rotate the board and section a ground via. Orange bodies are placeholders. The stack is estimated |
+| 00:45 | В HTML-отчёте последовательно выбрать /VIN и /MID | Select /VIN and /MID in the offline report |
+| 00:53 | Профиль производства и подсветка R1, R2, C1 | Fabrication profile and soldering R1, R2, C1 |
+
+Загруженность оценивается до разводки. Карта тока относится к заданной нагрузке и не показывает температуру. Числа в сравнении относятся к двум конкретным запускам. Для других плат победитель может отличаться.
+
+Congestion is estimated before routing. The current map uses the specified load and does not predict temperature. The comparison applies to these two runs. A different board can favour a different seed.
