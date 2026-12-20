@@ -343,3 +343,55 @@ The chapter uses copies of saved results. We reran KiCad checks with zone refill
 Карты в ролике построены по результатам `multilayer.inspect`, виды меди экспортированы из KiCad. Проверены копии исходных разводок из регрессионного набора в KiCad 10.0.9 с перезаливкой зон без перетрассировки и сверки со схемой. У OpenFC обнаружены нарушения `hole_clearance` и `clearance`, у Zest два случая `courtyards_overlap`.
 
 The video maps use `multilayer.inspect` results and copper views exported from KiCad. KiCad 10.0.9 checked copies of the original regression layouts with zone refill, without rerouting or schematic parity checks. OpenFC reported one `hole_clearance` and one `clearance` violation. Zest reported two `courtyards_overlap` violations.
+
+## 17:00–20:00 · Соревнование seed на нескольких ядрах / Parallel seed race
+
+[Монтажный лист / Cue sheet](race.tsv) · 03:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+[Делитель с вырезом / Divider with cutout](../examples/contours/) · [Настройка / Setup](../docs/GUI.md#соревнование-seed-и-параллельная-трассировка) · [Отбор / Scoring](../src/seed_race.py)
+
+| Время / Time | Действие | Action |
+|---|---|---|
+| 00:00 | Сравнить три разводки одной платы | Compare three routes on the same layout |
+| 00:15 | Открыть «Делитель · дуги и вырез» со схемой и нажать «Соревнование» | Open Divider · arcs and cutout with its schematic and click Seed race |
+| 00:30 | Ввести 7, 42, 61 | Enter 7, 42, 61 |
+| 00:45 | Установить два параллельных процесса | Set two parallel workers |
+| 01:00 | Сравнить цели и выбрать «Баланс» | Compare goals and select Balanced |
+| 01:15 | Включить расстановку, повороты, проверку выходов и трассировку. Запустить расчёт | Enable placement, rotations, pad escape checks and routing. Click Start |
+| 01:30 | В таблице проследить, как освобождается место для seed 61 | Watch a worker become available for seed 61 |
+| 01:45 | Проверить обрывы, DRC и соответствие схеме | Check opens, DRC and schematic parity |
+| 02:00 | Сравнить длину и изгибы у 61 и 7 | Compare length and bends for 61 and 7 |
+| 02:15 | Разобрать расчёт итоговой оценки | Work through the scoring calculation |
+| 02:30 | Сопоставить баланс и минимум переходов на Pro v0.6 | Compare Balanced with Fewest vias on Pro v0.6 |
+| 02:45 | Открыть папку попытки двойным щелчком и найти отчёт | Double-click a row to locate the trial report |
+
+### Делитель / Divider
+
+Во всех четырёх запусках с разными языками интерфейса расстановка выполнялась один раз на группу. Оптимизация меди отключена. У делителя с вырезом C1 переместился на расстояние 2,90 мм от J1 по центрам первых площадок. В другом примере `examples/divider` C1 остался на месте в 14,522 мм при лимите 4 мм, и проверка остановила запуск до соревнования.
+
+In each of the four localized runs the program placed components once for the group. Copper optimization was off. On the cutout board C1 moved to a pad-to-pad distance of 2.90 mm from J1, measured between pad 1 centers. In the separate `examples/divider` demo C1 stayed 14.522 mm away against a 4 mm limit, so the placement check stopped that run before the race.
+
+| Seed | Длина / Length (mm) | Переходы / Vias | Изгибы / Bends | Баланс / Balanced |
+|---:|---:|---:|---:|---:|
+| 7 | 31.06 | 1 | 18 | 0.953112 |
+| 61 | 30.18 | 1 | 20 | 0.974771 |
+| 42 | 30.51 | 1 | 26 | 1.072117 |
+
+Все три варианта прошли проверку KiCad без обрывов, ошибок, предупреждений и расхождений со схемой. Для каждой метрики программа делит значение на среднее среди допущенных вариантов. Итоговая оценка равна среднему трёх отношений. Нулевая метрика у всех даёт нулевой вклад. Меньше — лучше. Seed 61 выигрывает по длине, seed 7 по балансу. В кадре числа округлены после расчёта.
+
+All three variants passed KiCad checks with no opens, errors, warnings or schematic discrepancies. Each metric is divided by its mean across eligible variants. The score is the average of the three ratios. A metric that is zero for all contributes zero. Lower is better. Seed 61 wins on length and seed 7 on balance. Displayed numbers are rounded after calculation.
+
+### Pro v0.6
+
+Для второго примера взяли сохранённое соревнование с оптимизацией меди и лимитом 328 переходов. Заново Pro не трассировали. У каждого варианта в отчёте одно предупреждение, ноль ошибок, обрывов и расхождений со схемой. При цели «Меньше переходных» на тех же данных победил бы seed 42. Для иллюстраций использованы фрагменты геометрии из отчётов. Этапы очереди показаны в сокращении.
+
+The second example uses a saved race with copper optimization and a 328-via limit. Pro was not rerouted for this recording. Both reports contain one warning and zero errors, opens or schematic discrepancies. Choosing Fewest vias on the same data would select seed 42. The illustrations show details drawn from the report geometry. Queue transitions are condensed.
+
+| Seed | Длина / Length (mm) | Переходы / Vias | Изгибы / Bends | Баланс / Balanced |
+|---:|---:|---:|---:|---:|
+| 7 | 2830.47 | 316 | 1376 | 0.999258 |
+| 42 | 2851.05 | 306 | 1417 | 1.000742 |
+
+В папке запуска `race.json` хранит сводку, а `route-seed.json` — номер победителя, если он есть. Для учебной платы откройте `trials/7/route/report/index.html`. В показанном прогоне Pro итоговый отчёт находится в `trials/7/optimized/report/index.html`.
+
+In the run directory, `race.json` holds the summary and `route-seed.json` identifies the winner when one exists. Open `trials/7/route/report/index.html` for the demo. The saved Pro run uses `trials/7/optimized/report/index.html`.
