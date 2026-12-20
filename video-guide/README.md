@@ -203,3 +203,23 @@ Times are relative to the standalone clip. The wizard, net viewer and soldering 
 Загруженность оценивается до разводки. Карта тока относится к заданной нагрузке и не показывает температуру. Числа в сравнении относятся к двум конкретным запускам. Для других плат победитель может отличаться.
 
 Congestion is estimated before routing. The current map uses the specified load and does not predict temperature. The comparison applies to these two runs. A different board can favour a different seed.
+
+## 02:30–03:30 · Установка и запуск / Installation and first launch
+
+[Монтажный лист / Cue sheet](install.tsv) · 01:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+[Пакеты v0.1.0 / Release files](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.0) · [Windows](../docs/WINDOWS.md) · [Linux](../docs/GUI.md)
+
+| Время / Time | Кадр | Shot |
+|---|---|---|
+| 00:00 | Установить KiCad 10, выбрать пакет своей ОС | Install KiCad 10 and choose the package for your OS |
+| 00:08 | Windows x64, выбрать KiCad 10 - PCB Editor plugin | Select the optional KiCad plugin in the Windows x64 installer |
+| 00:17 | Для переносимой версии распаковать весь ZIP и запустить `PCB Assist.exe` | For portable use, extract the entire ZIP and run `PCB Assist.exe` |
+| 00:25 | Linux, в распакованной папке выполнить `python3 -B tools/install.py` | Run `python3 -B tools/install.py` from the extracted Linux folder |
+| 00:34 | Проверить зависимости и запустить `~/.local/bin/pcb-assist` без sudo | Check dependencies and run `~/.local/bin/pcb-assist` without sudo |
+| 00:43 | Перезапустить редактор плат, сохранить плату, вызвать плагин | Restart PCB Editor, save the board and choose Tools → External Plugins → PCB Assist |
+| 00:52 | Открыть файл `.kicad_pcb` и запустить мастер | Open a `.kicad_pcb` file and launch the wizard |
+
+Оба пакета Windows не подписаны. Выбор пакета и установка показаны схематично. Кадры меню KiCad взяты из проверки на Windows 11. В Linux запущен пакет v0.1.0 в отдельном профиле. В релизе доступны RU и EN. Последняя сцена показывает мастер из `main` на четырёх языках.
+
+Both Windows packages are unsigned. Package selection and installation are illustrated. The KiCad menu comes from the Windows 11 test. The Linux capture uses v0.1.0 in an isolated profile. The release supports RU and EN. The final scene shows the four-language wizard from `main`.
