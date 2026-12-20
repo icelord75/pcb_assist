@@ -1,5 +1,7 @@
 # PCB Assist
 
+[![v0.1.0](https://img.shields.io/badge/release-v0.1.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
+
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
 ![Python 3](https://img.shields.io/badge/Python-3-3776AB)
@@ -23,16 +25,20 @@
 
 ## Quick start
 
+**v0.1.0** · [Windows installer](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/SHA256SUMS.txt)
+
 ### Windows 10/11 x64
 
-Install KiCad 10 x64. Download the **PCB-Assist-Windows-x64** artifact from a successful [Windows build](https://github.com/icelord75/pcb_assist/actions/workflows/windows.yml). The unsigned test packages are available for 14 days.
+Install KiCad 10 x64 and choose one package. Both builds are unsigned.
 
-- **Portable ZIP** — extract the inner ZIP and run `PCB Assist.exe`.
+- **Portable ZIP** — extract the entire ZIP and run `PCB Assist.exe`.
 - **Installer** — select the optional KiCad plugin, restart PCB Editor and save your board. Choose **Tools → External Plugins → PCB Assist** to open the last saved version.
 
 [Windows setup and troubleshooting](docs/WINDOWS.md#english) · [Windows 11 test build](https://github.com/icelord75/pcb_assist/actions/runs/50626003590)
 
 ### Linux
+
+Extract the Linux archive and run `python3 -B tools/install.py` inside `PCB-Assist-0.1.0` without sudo. Launch `~/.local/bin/pcb-assist`. See [dependencies and plugin setup](docs/GUI.md#english). To run from Git instead, follow the steps below.
 
 Use a Python interpreter that can import KiCad’s `pcbnew` bindings. The desktop uses PyQt6 with `QProcess.UnixProcessFlag.CreateNewSession` (tested with PyQt6 6.10). The built-in routers need g++ with C++17. Java is only needed for the optional Freerouting workflow.
 

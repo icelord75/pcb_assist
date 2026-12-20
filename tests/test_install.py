@@ -22,6 +22,9 @@ def test_install_and_plugin(tmp_path):
     assert first==run(install).stdout
     dest,launcher,desktop,plugin=map(Path,first.splitlines()[-4:])
     assert all(p.is_relative_to(home) for p in (dest,launcher,desktop,plugin))
+    assert (dest/'VERSION').read_bytes()==(ROOT/'VERSION').read_bytes()
+    if (ROOT/'revision.txt').exists():
+        assert (dest/'revision.txt').read_bytes()==(ROOT/'revision.txt').read_bytes()
     assert not list(dest.rglob('*.bak-*'))
     assert not (dest/'tests').exists() and not (dest/'local-demos.json').exists()
     assert len(list(dest.rglob('*.kicad_pcb')))==2

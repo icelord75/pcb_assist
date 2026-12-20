@@ -13,7 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 MARK = 'PCB Assist user installation'
 PATTERNS = ('soldering/solder.html','soldering/solder-projects.js','soldering/demo/divider.solder.js',
-            'soldering/solder-helper/export_board.py','gui.py','assist.py','grid.py','grid2.py','LICENSE','LICENSE-CC-BY-4.0.txt',
+            'soldering/solder-helper/export_board.py','VERSION','gui.py','assist.py','grid.py','grid2.py','LICENSE','LICENSE-CC-BY-4.0.txt',
             'src/*.py','native/*.h','native/*.cpp','assets/*.svg','assets/*.json','assets/*.html',
             'examples/*.json','examples/*/*.json','examples/*/*.kicad_pcb',
             'examples/*/*.kicad_pro','examples/*/*.kicad_sch')
@@ -52,6 +52,8 @@ def payload(local):
         head=subprocess.run(['git','rev-parse','HEAD'],cwd=ROOT,capture_output=True)
         if head.returncode==0:
             result[Path('revision.txt')]=head.stdout
+    elif (ROOT/'revision.txt').is_file():
+        result[Path('revision.txt')]=(ROOT/'revision.txt').read_bytes()
     if local:
         paths={}
         for line in (ROOT/'tests/regression/inputs.sha256').read_text().splitlines():

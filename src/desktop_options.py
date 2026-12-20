@@ -9,9 +9,10 @@ from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtNetwork import QNetworkAccessManager,QNetworkRequest,QNetworkReply
 from PyQt6.QtWidgets import (QApplication,QDialog,QVBoxLayout,QLabel,QCheckBox,
-                             QPushButton,QDialogButtonBox)
+                             QPushButton,QDialogButtonBox,QMessageBox)
 from project_paths import ROOT,ASSETS
 
+VERSION=(ROOT/'VERSION').read_text(encoding='ascii').strip()
 COMMITS='https://api.github.com/repos/icelord75/pcb_assist/commits?sha=main&per_page=100'
 SITE='https://github.com/icelord75/pcb_assist/commits/main/'
 MAX_BYTES=2_000_000
@@ -133,6 +134,15 @@ class Updates(QObject):
             self.settings.setValue('updates/'+key,value)
         self.changed.emit()
 
+    def about(self):
+        t=self.owner.t
+        text=(f'<b>PCB Assist {VERSION}</b><br>KiCad 10 · Linux / Windows x64<br>'
+              +t('Сборка','Build')+f' · {self.local[:8] or "—"}<br>'
+              +t('Код','Code')+' · GPL-3.0-only<br>'
+              +t('Документация и снимки экрана','Documentation and screenshots')
+              +' · CC BY 4.0<br>© 2026 icelord75')
+        QMessageBox.about(self.owner,t('О программе','About PCB Assist'),text)
+
     def dialog(self):
         t=self.owner.t
         dlg=QDialog(self.owner)
@@ -160,6 +170,9 @@ class Updates(QObject):
         history=QPushButton(t('Изменения на GitHub ↗','Changes on GitHub ↗'))
         history.clicked.connect(lambda:QDesktopServices.openUrl(QUrl(SITE)))
         layout.addWidget(history)
+        about=QPushButton(t('О программе','About')+' · '+VERSION)
+        about.clicked.connect(self.about)
+        layout.addWidget(about)
         close=QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(dlg.reject)
         layout.addWidget(close)

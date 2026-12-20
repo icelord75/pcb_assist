@@ -1,7 +1,8 @@
 [Setup]
 AppId=PCB-Assist-User
 AppName=PCB Assist
-AppVersion={#Revision}
+AppVersion={#AppRelease}
+VersionInfoVersion={#AppRelease}.0
 DefaultDirName={localappdata}\Programs\PCB Assist
 DisableDirPage=yes
 UsePreviousAppDir=no

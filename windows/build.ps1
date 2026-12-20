@@ -7,7 +7,9 @@ New-Item -ItemType Directory "$dist\bin","$dist\src","$dist\soldering\solder-hel
 Copy-Item -Recurse assets,examples,native $dist
 Copy-Item src\*.py "$dist\src"
 Copy-Item windows\windows_check.py "$dist\src"
-Copy-Item LICENSE,LICENSE-CC-BY-4.0.txt,gui.py,grid.py,grid2.py,assist.py,docs\WINDOWS.md $dist
+$version=(Get-Content VERSION -Raw).Trim()
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid VERSION' }
+Copy-Item VERSION,LICENSE,LICENSE-CC-BY-4.0.txt,gui.py,grid.py,grid2.py,assist.py,docs\WINDOWS.md $dist
 Copy-Item soldering\solder.html,soldering\solder-projects.js "$dist\soldering"
 Copy-Item soldering\demo\divider.solder.js "$dist\soldering\demo"
 Copy-Item soldering\solder-helper\export_board.py "$dist\soldering\solder-helper"
@@ -31,5 +33,5 @@ if ($LASTEXITCODE) {throw 'Python packages'}
 if ($LASTEXITCODE) {throw 'ZIP'}
 $iscc="C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
 if (!(Test-Path $iscc)) {choco install innosetup --yes --no-progress}
-& $iscc /Qp "/DRevision=$(git rev-parse --short HEAD)" windows\setup.iss
+& $iscc /Qp "/DAppRelease=$version" windows\setup.iss
 if ($LASTEXITCODE) {throw 'Setup'}

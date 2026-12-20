@@ -2,6 +2,7 @@ name: Windows x64
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -63,6 +64,11 @@ jobs:
           $setup = Start-Process build\PCB-Assist-Setup-x64.exe -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
           if ($setup.ExitCode) { throw "Install failed" }
           $dir = "$env:LOCALAPPDATA\Programs\PCB Assist"
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ((Get-Content "$dir\VERSION" -Raw).Trim() -ne $version) { throw 'Installed version mismatch' }
+          if ((Get-Content "$portable\VERSION" -Raw).Trim() -ne $version) { throw 'Portable version mismatch' }
+          $vi = (Get-Item build\PCB-Assist-Setup-x64.exe).VersionInfo
+          if (("$($vi.FileMajorPart).$($vi.FileMinorPart).$($vi.FileBuildPart).$($vi.FilePrivatePart)") -ne "$version.0") { throw 'Setup version mismatch' }
           $plugin = "$([Environment]::GetFolderPath("MyDocuments"))\KiCad\10.0\scripting\plugins\pcb_assist_action.py"
           if (!(Test-Path $plugin)) { throw 'Missing plugin' }
           & "$env:ProgramFiles\KiCad\10.0\bin\python.exe" -B windows/plugin_check.py $plugin
@@ -78,3 +84,24 @@ jobs:
             build/PCB-Assist-Setup-x64.exe
           if-no-files-found: error
           retention-days: 14
+
+  release-packages:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: PCB-Assist-Windows-x64
+          path: build
+      - name: Bundle Linux and verified Windows packages
+        run: bash tools/package-release.sh "$GITHUB_REF_NAME" build dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PCB-Assist-release
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0

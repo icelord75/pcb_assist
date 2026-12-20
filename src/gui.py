@@ -712,7 +712,7 @@ OPT_STAGES={
 class Window(QWidget):
     def __init__(self,board=None):
         super().__init__()
-        self.setWindowTitle('PCB Assist')
+        self.setWindowTitle('PCB Assist '+desktop_options.VERSION)
         self.setWindowIcon(QIcon(str(ASSETS/'pcb-assist.svg')))
         self.setAcceptDrops(True)
         self.resize(1340,830)

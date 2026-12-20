@@ -1,5 +1,7 @@
 # PCB Assist
 
+[![v0.1.0](https://img.shields.io/badge/release-v0.1.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
+
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
 ![Python 3](https://img.shields.io/badge/Python-3-3776AB)
@@ -23,16 +25,20 @@
 
 ## Быстрый старт
 
+**v0.1.0** · [Установщик Windows](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Setup.exe) · [Переносимый ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/SHA256SUMS.txt)
+
 ### Windows 10/11 x64
 
-Установите KiCad 10 x64. Скачайте артефакт **PCB-Assist-Windows-x64** из успешного [запуска сборки Windows](https://github.com/icelord75/pcb_assist/actions/workflows/windows.yml). Тестовые сборки без цифровой подписи доступны 14 дней.
+Установите KiCad 10 x64 и выберите один пакет. Обе сборки без цифровой подписи.
 
-- **Переносимый ZIP** — распакуйте вложенный архив и запустите `PCB Assist.exe`.
+- **Переносимый ZIP** — распакуйте архив целиком и запустите `PCB Assist.exe`.
 - **Установщик** — отметьте плагин KiCad, перезапустите редактор плат и сохраните плату. Пункт **Инструменты → Внешние плагины → PCB Assist** откроет последнюю сохранённую версию.
 
 [Установка и диагностика](docs/WINDOWS.md) · [Сборка, проверенная на Windows 11](https://github.com/icelord75/pcb_assist/actions/runs/50626003590)
 
 ### Linux
+
+Распакуйте архив Linux. В папке `PCB-Assist-0.1.0` выполните `python3 -B tools/install.py` без sudo. Запустите `~/.local/bin/pcb-assist`. [Зависимости и плагин](docs/GUI.md#установка-демо-и-запуск-из-kicad). Ниже показан запуск из Git.
 
 Нужен Python, в котором доступен модуль KiCad `pcbnew`. Для окна требуется PyQt6 с поддержкой `QProcess.UnixProcessFlag.CreateNewSession`. Проверено на PyQt6 6.10. Встроенные трассировщики используют g++ с C++17. Java нужна только при подключении Freerouting.
 
