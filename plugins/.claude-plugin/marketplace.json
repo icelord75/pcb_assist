@@ -1,0 +1,12 @@
+{
+  "name": "pcb-assist-tools",
+  "description": "KiCad analysis, manufacturing checks and routing tools for Codex and Claude Code.",
+  "owner": { "name": "icelord75" },
+  "plugins": [
+    {
+      "name": "pcb-assist",
+      "source": "./pcb-assist",
+      "description": "Inspect KiCad boards, check DFM and route two-layer copies."
+    }
+  ]
+}

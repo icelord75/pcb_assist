@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pcb-assist-mcp"
+version = "0.1.0"
+description = "Local MCP server for KiCad board inspection, DFM and Grid 2 routing"
+readme = "docs/PYPI.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "LICENSE-CC-BY-4.0.txt"]
+dependencies = ["mcp==1.30.0", "anyio>=4.5,<5", "pydantic>=2.12,<3"]
+classifiers = ["Operating System :: POSIX :: Linux", "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)"]
+
+[project.urls]
+Repository = "https://github.com/icelord75/pcb_assist"
+Documentation = "https://github.com/icelord75/pcb_assist/blob/main/docs/MCP.md"
+Issues = "https://github.com/icelord75/pcb_assist/issues"
+
+[project.scripts]
+pcb-assist-mcp = "pcb_assist_mcp.runtime.src.mcp_server:main"
+
+[tool.hatch.build]
+exclude = ["**/*.bak-*", "**/__pycache__", "**/*.pyc"]
+
+[tool.hatch.build.targets.wheel]
+only-include = ["src", "assets", "native"]
+sources = {src = "pcb_assist_mcp/runtime/src", assets = "pcb_assist_mcp/runtime/assets", native = "pcb_assist_mcp/runtime/native"}
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "assets", "native", "examples/divider", "plugins", "docs/PYPI.md", "docs/MCP.md", "docs/MCP-RELEASING.md", "server.json", "VERSION"]

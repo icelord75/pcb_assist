@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "pcb-assist": {
+      "type": "stdio",
+      "command": "sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/launch-mcp.sh"]
+    }
+  }
+}

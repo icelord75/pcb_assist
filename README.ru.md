@@ -61,6 +61,10 @@ python3 -B grid2.py examples/divider/divider.kicad_pcb runs/divider --seed 7
 
 Откройте `runs/divider/report/index.html` в браузере. Для своей платы сохраните рядом схему, настройки проекта, правила и локальные библиотеки. Отдельно проверьте пути к внешним библиотекам и листам иерархической схемы.
 
+### MCP для Codex и Claude Code
+
+На Linux можно анализировать сохранённые платы KiCad, выполнять DRC и DFM и разводить двухслойные копии через Grid 2 по локальному stdio. Установите `pcb-assist-mcp` из PyPI и подключитесь к нему напрямую или через плагин PCB Assist. [Подключение](docs/MCP.md) · [PyPI](https://pypi.org/project/pcb-assist-mcp/) · [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.icelord75%2Fpcb-assist/versions/0.1.0)
+
 ## От настройки до проверки питания
 
 ![PCB Assist на русском языке. Увеличенный участок четырёхслойной P13Live Pro v0.6](docs/screenshots/pro-ru.png)
