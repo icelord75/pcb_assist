@@ -428,3 +428,38 @@ In the run directory, `race.json` holds the summary and `route-seed.json` identi
 The comparison uses the saved race from the previous chapter without rerouting. Optimization reduced bends on `/ECU_TX` from 61 to 18 and vias on `/FUEL_ADC` from 7 to 5. The close-ups use trace geometry from the reports. A bend is a junction of exactly two non-collinear segments on the same layer and net.
 
 We tested box smoothing separately on the input board (X −5 to 1 mm, Y −1.5 to 1.5 mm). Only `/ECU_TX` segments inside the box changed. Placement and all 222 locked copper items matched across the three copies. KiCad reported no DRC errors, opens or schematic discrepancies. One warning remained about the difference between J1 and its library footprint.
+
+## 23:00–26:00 · Дифференциальные пары и выравнивание длин / Differential pairs and length matching
+
+[Монтажный лист / Cue sheet](pairs.tsv) · [Учебная плата / Practice board](boards/pairs/Demo.kicad_pcb) · 03:00 · 1920 × 1080 · 24 fps · RU / EN / DE / 简体中文
+
+Откройте копию `Demo.kicad_pcb` в PCB Assist. У платы два слоя. Два разрыва вверху оставлены специально. Снизу уже проложены A0 и A1. Схема для этого упражнения не нужна. В отчёте прочерк в строке проверки схемы означает, что её не выполняли.
+
+Open a copy of `Demo.kicad_pcb` in PCB Assist. This two-layer board has two intentional opens at the top and two routed nets, A0 and A1, below. The exercise uses a standalone board. A dash for schematic parity means that the comparison did not run.
+
+| В главе / Offset | Действие | Action |
+|---|---|---|
+| 00:00 | Сравните длину каждой линии с длиной параллельного участка. | Compare the length of each trace with the length of the coupled section. |
+| 00:15 | Найдите два свободных конца каждой цепи на F.Cu. Отключите «В рамке». | Locate the two free ends of each net on F.Cu. Disable selection mode. |
+| 00:30 | Нажмите «Пара…». Выберите `DATA_P` для плюса, проверьте `DATA_N` для минуса и выберите F.Cu. | Click Pair. Select `DATA_P` as positive, verify `DATA_N` as negative and select F.Cu. |
+| 00:45 | Задайте ширину каждой дорожки 0,20 мм и зазор между краями 0,25 мм. | Set each track width to 0.20 mm and the edge gap to 0.25 mm. |
+| 01:00 | Разрешите разницу до 0,50 мм и задайте минимум 75% параллельного пути. Нажмите «Проложить пару». | Allow up to 0.50 mm of skew and require at least 75% coupled length. Click Route pair. |
+| 01:15 | В `pair/report/index.html` сравните новые участки между свободными концами. | Inspect the new spans between free ends in `pair/report/index.html`. |
+| 01:30 | Откройте `pair/report/Demo.kicad_pcb`. Обе линии закреплены. | Open `pair/report/Demo.kicad_pcb`. Both members of the pair are locked. |
+| 01:45 | В окне выравнивания длин отметьте A0 и A1. | Open length matching and check A0 and A1. |
+| 02:00 | Оставьте «По самой длинной». Цель 20 мм. Для ручного ввода снимите флажок. Укорачивать дорожки инструмент не умеет. | Leave Match longest enabled for a 20 mm target. Uncheck it to enter a target manually. Tracks can only be extended. |
+| 02:15 | Оставьте допуск ±0,05 мм и зазор колен 0,20 мм. Нажмите «Выровнять на копии». | Keep the tolerance at ±0.05 mm and the turn spacing at 0.20 mm. Click Match on copy. |
+| 02:30 | Сравните исходную прямую и меандр на A0. | Compare the original straight segment with the meander on A0. |
+| 02:45 | Проверьте DRC и обрывы в отчёте. | Check the report for DRC violations and open connections. |
+
+| Результат / Result | Исходник / Input | После прокладки / Pair routed | После выравнивания / Lengths matched |
+|---|---:|---:|---:|
+| DATA_P / DATA_N (mm) | — | 22.828 / 22.828 | 22.828 / 22.828 |
+| A0 (mm) | 16 | 16 | 20 |
+| A1 (mm) | 20 | 20 | 20 |
+| Обрывы / Opens | 2 | 0 | 0 |
+| Ошибки DRC / DRC errors | 0 | 0 | 0 |
+
+У пары разница длин 0 мм. Параллельно пройдено 21,267 мм (93,16%). Анимация построена по координатам из `pair/summary.json` и `lengths.json`. На четырёх копиях после повторного открытия в KiCad изменился только путь A0, сохранились все восемь закреплённых сегментов пары. Размеры выбраны для учебной платы. Для своего проекта проверьте стек и требования к импедансу. Длины измеряются по осевым линиям без высоты переходов. Задержку сигнала проверяйте отдельно.
+
+The pair has zero skew and 21.267 mm of coupled length (93.16%). The animations use coordinates from `pair/summary.json` and `lengths.json`. Reopening all four copies in KiCad confirmed that length matching changed only A0 and preserved all eight locked pair segments. The dimensions are specific to this exercise. Check your own stackup and impedance requirements. Centerline lengths exclude via height. Verify propagation delay separately.
