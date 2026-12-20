@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "example": "contours",
+  "steps": [
+    ["board.wizard"],
+    ["wizard.action", "place"],
+    ["wizard.colors", true],
+    ["wizard.goal", "fast"],
+    ["wizard.run"],
+    ["result.back"],
+    ["board.before"],
+    ["board.after"],
+    ["board.report"]
+  ]
+}
