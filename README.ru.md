@@ -2,6 +2,12 @@
 
 ![PCB Assist для KiCad](assets/pcb-assist-banner.jpg)
 
+[English](README.md) · **Русский** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+
+[![Windows EXE](https://img.shields.io/badge/Windows%20EXE-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Setup.exe) [![Windows ZIP](https://img.shields.io/badge/Windows%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Linux.tar.gz) [![Трейлер 1:30](https://img.shields.io/badge/%D0%A2%D1%80%D0%B5%D0%B9%D0%BB%D0%B5%D1%80%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/ru.mp4)
+
+Пакеты 0.1.0 на RU и EN · Исходники на RU, EN, DE и ZH · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/SHA256SUMS.txt)
+
 [![v0.1.0](https://img.shields.io/badge/release-v0.1.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
 
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
@@ -13,7 +19,7 @@
 ![Windows](https://img.shields.io/badge/Platform-Windows_x64-0078D4)
 ![RU / EN / DE / ZH](https://img.shields.io/badge/Language-RU%20%2F%20EN%20%2F%20DE%20%2F%20ZH-6758A5)
 
-[English](README.md) · **Русский** · [Интерфейс](docs/GUI.md) · [Первый проект](docs/GETTING_STARTED.md) · [Справочник](docs/REFERENCE.md) · [План развития](ROADMAP.md) · [Результаты девяти плат](docs/REGRESSION.md#девять-плат--nine-boards)
+[Интерфейс](docs/GUI.md) · [Первый проект](docs/GETTING_STARTED.md) · [Справочник](docs/REFERENCE.md) · [План развития](ROADMAP.md) · [Результаты девяти плат](docs/REGRESSION.md#девять-плат--nine-boards)
 
 **[Видеоруководство на YouTube](https://www.youtube.com/playlist?list=PLPI3tn-B4AdE)** · 18 глав, 41 минута · [Русский](https://youtu.be/7cOzL9xGvRI) · [English](https://youtu.be/qaHU3awlMLg) · [Deutsch](https://youtu.be/5PxOMhJqsL0) · [简体中文](https://youtu.be/lwwNzAFbDik)
 
