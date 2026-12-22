@@ -1,16 +1,16 @@
 'use strict';
 const languages = ['en','ru','de','zh'];
 const strings = {
-  ...lessonLabels,
+  ...lessonLabels, ...replayLabels,
   demo:['Demo','Демо','Demo','演示'],
   lab:['Try it in your browser','Попробовать в браузере','Im Browser testen','在线体验'],
   download:['Download','Скачать','Download','下载'],
   title:['PCB routing','Разводка плат','PCB-Routing','PCB 布线'],
   accent:['for KiCad','для KiCad','für KiCad','适用于 KiCad'],
-  lead:['Place components, route 2, 4, 6 or 8 layers and check the result on a copy of your board. Follow each part through to soldering.',
-        'Расставьте компоненты, разведите плату на 2, 4, 6 или 8 слоях и проверьте результат на копии. Помощник по пайке покажет, куда ставить каждую деталь.',
-        'Platziere Bauteile, route 2, 4, 6 oder 8 Lagen und prüfe das Ergebnis an einer Kopie. Der Lötassistent führt dich durch die Montage.',
-        '在电路板副本上完成元件布局、2、4、6 或 8 层布线和结果检查。焊接助手会逐步指引你安装每个元件。'],
+  lead:['Watch 81 SMD parts move from the tray onto a four-layer board. Then follow the traces and check the result in KiCad.',
+        'Сначала 81 SMD-компонент за контуром. Затем автоматическая расстановка, повороты и трассировка четырёхслойной платы. Посмотрите весь путь до проверки в KiCad.',
+        '81 SMD-Bauteile wandern aus der Ablage auf eine vierlagige Platine. Verfolge die automatische Platzierung, das Routing und die Prüfung in KiCad.',
+        '看 81 个贴片元件如何从板框外自动移入四层板，旋转就位，再完成布线和 KiCad 检查。'],
   trailer:['Trailer','Трейлер','Trailer','预告片'],
   compare:['Compare','Сравнение','Vergleich','对比'],
   heat:['Trace density','Плотность трасс','Leiterbahndichte','走线密度'],
@@ -18,10 +18,10 @@ const strings = {
   drag:['Drag to compare','Сдвиньте разделитель','Regler verschieben','拖动滑块对比'],
   low:['Low','Низкая','Gering','低'],high:['High','Высокая','Hoch','高'],
   browser:['Hands-on · No install','Демо · Без установки','Demo · Ohne Installation','互动演示 · 无需安装'],
-  explain:['PA–01 above illustrates routing and local trace density. Explore a real two-layer voltage divider below. Routing runs in the desktop app.',
+  explain:['PA–01 illustrates routing and local trace density. Explore a real two-layer voltage divider below. Routing runs in the desktop app.',
            'На иллюстрации PA–01 можно сравнить разводку и оценить плотность дорожек. Ниже — реальный двухслойный делитель напряжения. Сама трассировка выполняется в приложении.',
            'Die Grafik PA–01 zeigt das Routing und die lokale Leiterbahndichte. Unten kannst du einen echten zweilagigen Spannungsteiler untersuchen. Das Routing läuft in der Desktop-App.',
-           '上方 PA–01 示意图展示布线前后对比和局部走线密度。下方可查看真实的双层分压器电路板。实际布线在桌面应用中完成。'],
+           'PA–01 示意图展示布线前后对比和局部走线密度。下方可查看真实的双层分压器电路板。实际布线在桌面应用中完成。'],
   report:['Explore the board','Посмотреть плату','Platine erkunden','查看电路板'],
   drc:['Select a net, flip the board and inspect the KiCad report. Five open connections became zero, with no DRC errors.',
        'Выберите цепь, переверните плату и изучите отчёт KiCad. Из пяти обрывов не осталось ни одного. Ошибок DRC нет.',
@@ -63,6 +63,7 @@ function localize(code){
   $('#report').href='report.html#'+code;
   $('#solder').href='soldering/solder.html?board=demo/divider.solder.js#'+code;
   showLesson(i);
+  replayLanguage(i);
   player.src='video-guide/trailers/'+(code==='zh'?'zh-Hans':code)+'.mp4';
 }
 function pickLanguage(){

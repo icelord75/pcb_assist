@@ -82,3 +82,12 @@ dialog::backdrop{background:#041219cc}dialog button{font-size:30px;display:block
 .instructions .actions{margin:auto 0 0;padding-top:16px}
 .instructions button:disabled{opacity:.42;cursor:default}
 @media(max-width:850px){.lesson{grid-template-columns:1fr}.lesson-visual{gap:9px}#lesson-board{max-width:310px}#nets button{padding:8px;font-size:13px}.instructions p{font-size:16px}#first{padding:36px 0}.instructions progress{margin:10px 0 16px}}
+#lab .viewer{max-width:750px;margin:30px auto}
+.trellis .transport{display:flex;align-items:center;gap:16px;padding:10px 5%}
+#timeline{flex:1;min-width:0;accent-color:#77ebce;cursor:pointer}
+#run{background:#77ebce;color:#092c2e;border-radius:9px;padding:9px 0;width:96px;font-weight:700}
+.trellis .note,.trellis details{font:14px/1.5 system-ui;padding:0 5%;color:#bed6d3}
+.trellis details{padding-bottom:18px}
+.trellis summary{cursor:pointer;color:#80efd3;padding-top:4px}
+.trellis details p{font:inherit;color:inherit;margin:12px 0}
+.trellis details a{text-decoration:underline}

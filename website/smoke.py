@@ -24,6 +24,16 @@ def check(page, base):
             page.set_viewport_size(dict(width=width, height=930))
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (lang, width)
             assert page.evaluate('Array.from(document.querySelectorAll("[data-t]")).every(n=>n.textContent.trim())')
+        timeline = page.locator('#timeline')
+        timeline.press('End')
+        assert timeline.input_value() == '1000'
+        page.locator('#run').click()
+        page.wait_for_function("document.querySelector('#timeline').valueAsNumber < 900")
+        page.locator('#run').click()
+        timeline.press('Home')
+        assert timeline.input_value() == '0'
+        page.locator('.trellis summary').click()
+        assert page.locator('.trellis details p').is_visible()
         page.locator('.first-link').click()
         page.locator('#restart').click()
         for step in range(5):
