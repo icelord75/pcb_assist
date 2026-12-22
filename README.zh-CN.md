@@ -2,7 +2,7 @@
 
 ![适用于 KiCad 的 PCB Assist](assets/pcb-assist-banner.jpg)
 
-[English](README.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · **简体中文**
+[English](README.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · **简体中文** · **[在线互动演示](https://icelord75.github.io/pcb_assist/?lang=zh)**
 
 [![Windows 安装版](https://img.shields.io/badge/Windows%20%E5%AE%89%E8%A3%85%E7%89%88-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Setup.exe) [![便携 ZIP](https://img.shields.io/badge/%E4%BE%BF%E6%90%BA%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Linux.tar.gz) [![预告片 1:30](https://img.shields.io/badge/%E9%A2%84%E5%91%8A%E7%89%87%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/zh-Hans.mp4)
 

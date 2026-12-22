@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PCB Assist — KiCad 10</title>
+<meta name="description" content="Explore PCB placement, autorouting and soldering for KiCad 10. Try a board in your browser.">
+<meta property="og:image" content="https://icelord75.github.io/pcb_assist/assets/social-preview.png">
+<meta property="og:title" content="PCB Assist · KiCad 10">
+<link rel="icon" href="assets/pcb-assist.svg">
+<link rel="stylesheet" href="site.css">
+<script defer src="board.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="#top"><img src="assets/pcb-assist.svg" width="37" height="37" alt="">PCB Assist</a>
+<nav><a href="#demo" data-t="demo"></a><a href="#lab" data-t="lab"></a><a href="#get" data-t="download"></a></nav>
+<div class="tools"><select aria-label="Language" id="lang"><option value="en">English</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="zh">简体中文</option></select>
+<a class="git" href="https://github.com/icelord75/pcb_assist">GitHub ↗</a></div>
+</div></header>
+<main id="top">
+<section class="wrap hero" id="demo">
+<div class="copy">
+<div class="eyebrow"><i></i> KiCad 10 &nbsp; / &nbsp; GPLv3</div>
+<h1><span data-t="title"></span> <em data-t="accent"></em></h1>
+<p data-t="lead"></p>
+<div class="actions"><a class="primary" href="#get"><svg viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 16v5h16v-5"/></svg><span data-t="download"></span></a>
+<button id="play"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg><span data-t="trailer"></span> <small>1:30</small></button></div>
+<div class="platform">Windows x64 &nbsp; · &nbsp; Linux &nbsp; · &nbsp; v0.1.0</div>
+</div>
+<div class="viewer">
+<div class="viewerbar"><span>PA–01</span><div role="group" id="modes"><button data-mode="split" aria-pressed="true" data-t="compare"></button><button data-mode="heat" aria-pressed="false" data-t="heat"></button></div></div>
+<div class="scene">
+<canvas width="1500" height="960" id="board"></canvas>
+<div id="divider"><b>‹ ›</b></div>
+<input type="range" id="slider" min="0" max="100" value="34" aria-label="Before / after">
+</div>
+<div class="legend" id="comparison"><span data-t="before"></span><small data-t="drag"></small><span data-t="after"></span></div>
+<div class="legend" id="density" hidden><span data-t="low"></span><i></i><span data-t="high"></span></div>
+</div>
+</section>
+<section id="lab"><div class="wrap">
+<div class="eyebrow" data-t="browser"></div>
+<h2 data-t="lab"></h2><p data-t="explain"></p>
+<div class="cards">
+<a id="report" href="report.html"><div class="art"><svg viewBox="0 0 320 120"><g fill="none" stroke="currentColor" stroke-width="3"><path d="M0 32h72l51 51h66l46-46h85M0 46h67l51 51h82l45-45h75M0 18h77l51 51h56l46-46h90"/></g><g fill="#0f4643" stroke="#f5c471" stroke-width="5"><circle cx="72" cy="32" r="7"/><circle cx="200" cy="97" r="7"/><circle cx="230" cy="23" r="7"/></g></svg></div><h3 data-t="report"></h3><p data-t="drc"></p></a>
+<a id="solder" href="soldering/solder.html"><div class="art"><svg viewBox="0 0 320 120"><g transform="translate(160 60) rotate(-12)"><path d="M-180 0h360" stroke="currentColor" stroke-width="8"/><rect x="-73" y="-33" width="146" height="66" rx="6" fill="#ffd088"/><rect x="-53" y="-36" width="106" height="72" rx="4" fill="#cfdfda"/><rect x="-35" y="-36" width="70" height="72" fill="#192633"/><text text-anchor="middle" y="8" fill="white" font-size="22" font-family="monospace">103</text></g></svg></div><h3 data-t="solder"></h3><p data-t="steps"></p></a>
+<a id="video"><div class="art"><svg viewBox="0 0 320 120"><g id="signal" stroke="currentColor" stroke-width="3"></g><circle cx="160" cy="60" r="35" fill="#dcfff1"/><path d="M152 45v30l24-15z" fill="#103a3d"/></svg></div><h3 data-t="guide"></h3><p data-t="chapters"></p></a>
+</div></div></section>
+<section class="wrap get" id="get"><div><div class="eyebrow">PCB Assist / v0.1.0</div><h2 data-t="download"></h2><p data-t="versions"></p><a id="docs" data-t="docs"></a></div>
+<div class="packages"><a data-file="Windows-x64-Setup.exe">Windows x64 · EXE</a><a data-file="Windows-x64-Portable.zip">Windows x64 · ZIP</a><a data-file="Linux.tar.gz">Linux · TAR.GZ</a><a href="https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/SHA256SUMS.txt">SHA-256</a></div></section>
+</main>
+<footer><div class="wrap">© 2026 icelord75 &nbsp; · &nbsp; GPLv3 / CC BY 4.0 <a href="https://github.com/icelord75/pcb_assist/issues">GitHub Issues ↗</a></div></footer>
+<dialog id="movie"><form method="dialog"><button aria-label="Close">×</button></form><video controls playsinline preload="none"></video></dialog>
+</body></html>

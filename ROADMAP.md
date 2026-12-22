@@ -66,7 +66,7 @@
 
 | ID | Русский | English |
 |---|---|---|
-| <a id="p31"></a>P31 | Разместить интерактивные примеры на GitHub Pages | Host interactive examples on GitHub Pages |
+| <a id="p31"></a>[P31](https://icelord75.github.io/pcb_assist/) ✓ | Разместить интерактивные примеры на GitHub Pages | Host interactive examples on GitHub Pages |
 | <a id="p32"></a>P32 | Первая плата за пять минут | First PCB in five minutes |
 | <a id="p33"></a>P33 | Учебный проект от схемы до Gerber | Tutorial from schematic to Gerber files |
 | <a id="p34"></a>P34 | Пример сборки с помощником по пайке | Hands-on assembly with the soldering assistant |

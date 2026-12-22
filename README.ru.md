@@ -2,7 +2,7 @@
 
 ![PCB Assist для KiCad](assets/pcb-assist-banner.jpg)
 
-[English](README.md) · **Русский** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · **Русский** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · **[Интерактивное демо](https://icelord75.github.io/pcb_assist/?lang=ru)**
 
 [![Windows EXE](https://img.shields.io/badge/Windows%20EXE-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Setup.exe) [![Windows ZIP](https://img.shields.io/badge/Windows%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Linux.tar.gz) [![Трейлер 1:30](https://img.shields.io/badge/%D0%A2%D1%80%D0%B5%D0%B9%D0%BB%D0%B5%D1%80%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/ru.mp4)
 
