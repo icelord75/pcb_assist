@@ -1,6 +1,7 @@
 'use strict';
 const languages = ['en','ru','de','zh'];
 const strings = {
+  ...lessonLabels,
   demo:['Demo','Демо','Demo','演示'],
   lab:['Try it in your browser','Попробовать в браузере','Im Browser testen','在线体验'],
   download:['Download','Скачать','Download','下载'],
@@ -61,6 +62,7 @@ function localize(code){
   $('#docs').href=repo+'/blob/main/README'+['','.ru','.de','.zh-CN'][i]+'.md';
   $('#report').href='report.html#'+code;
   $('#solder').href='soldering/solder.html?board=demo/divider.solder.js#'+code;
+  showLesson(i);
   player.src='video-guide/trailers/'+(code==='zh'?'zh-Hans':code)+'.mp4';
 }
 function pickLanguage(){

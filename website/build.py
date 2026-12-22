@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=False)
-for name in ('index.html', 'site.css', 'app.js', 'board.js'):
+for name in ('index.html', 'site.css', 'app.js', 'board.js', 'lesson.js'):
     shutil.copyfile(HERE / name, out / name)
 for name in ('assets/pcb-assist.svg', 'assets/social-preview.png',
              'soldering/solder.html', 'soldering/solder-projects.js',
@@ -25,3 +25,11 @@ template = (ROOT / 'assets/report.html').read_text()
 assert template.count('/*BOARD*/') == 1
 data = json.dumps(example, ensure_ascii=False).replace('<', r'\u003c')
 (out / 'report.html').write_text(template.replace('/*BOARD*/', data))
+
+# Keep the tutorial tied to the same public geometry as the HTML report.
+board = example['active']
+geometry = {key: board[key] for key in ('traces', 'vias', 'parts')}
+index = out / 'index.html'
+content = index.read_text()
+payload = json.dumps(geometry, ensure_ascii=False).replace('<', r'\u003c')
+index.write_text(content.replace('</head>', '<script type="application/json" id="geometry">'+payload+'</script>\n</head>'))

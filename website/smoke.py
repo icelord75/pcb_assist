@@ -24,6 +24,27 @@ def check(page, base):
             page.set_viewport_size(dict(width=width, height=930))
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (lang, width)
             assert page.evaluate('Array.from(document.querySelectorAll("[data-t]")).every(n=>n.textContent.trim())')
+        page.locator('.first-link').click()
+        page.locator('#restart').click()
+        for step in range(5):
+            assert page.locator('#lesson-progress').get_attribute('value') == str(step)
+            assert page.locator('#lesson-title').inner_text().strip()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            if step == 2:
+                page.locator('[data-net="/MID"]').click()
+                assert page.locator('#lesson-board').get_attribute('data-focus') == '/MID'
+                page.reload()
+                assert page.locator('#lesson-progress').get_attribute('value') == '2'
+            if step == 3:
+                assert page.locator('#lesson-open').get_attribute('href') == 'report.html#' + lang
+            if step == 4:
+                assert page.locator('#lesson-open').get_attribute('href').endswith('divider.solder.js#' + lang)
+            page.locator('#forward').click()
+        assert page.locator('#lesson-progress').get_attribute('value') == '5'
+        page.locator('#previous').click()
+        assert page.locator('#lesson-progress').get_attribute('value') == '4'
+        page.locator('#restart').click()
+        assert page.locator('#lesson-progress').get_attribute('value') == '0'
         page.locator('[data-mode=heat]').click()
         assert page.locator('#density').is_visible()
         page.locator('[data-mode=split]').click()

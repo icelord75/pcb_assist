@@ -10,6 +10,7 @@
 <link rel="icon" href="assets/pcb-assist.svg">
 <link rel="stylesheet" href="site.css">
 <script defer src="board.js"></script>
+<script defer src="lesson.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -28,6 +29,7 @@
 <div class="actions"><a class="primary" href="#get"><svg viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 16v5h16v-5"/></svg><span data-t="download"></span></a>
 <button id="play"><svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg><span data-t="trailer"></span> <small>1:30</small></button></div>
 <div class="platform">Windows x64 &nbsp; · &nbsp; Linux &nbsp; · &nbsp; v0.1.0</div>
+<a class="first-link" href="#first" data-t="first"></a>
 </div>
 <div class="viewer">
 <div class="viewerbar"><span>PA–01</span><div role="group" id="modes"><button data-mode="split" aria-pressed="true" data-t="compare"></button><button data-mode="heat" aria-pressed="false" data-t="heat"></button></div></div>
@@ -38,6 +40,30 @@
 </div>
 <div class="legend" id="comparison"><span data-t="before"></span><small data-t="drag"></small><span data-t="after"></span></div>
 <div class="legend" id="density" hidden><span data-t="low"></span><i></i><span data-t="high"></span></div>
+</div>
+</section>
+<section id="first" class="wrap">
+<div class="eyebrow" data-t="tutorial"></div>
+<h2 data-t="first"></h2>
+<p data-t="requires"></p>
+<div class="lesson">
+<div class="lesson-visual">
+<div class="lesson-key"><span>20 × 14 mm</span><span id="stage-info"></span></div>
+<svg id="lesson-board" role="img" aria-label="J1 · R1 · R2 · C1" viewBox="-10 -10 420 300" xmlns="http://www.w3.org/2000/svg"></svg>
+<button id="assemble" data-t="animate"></button>
+<div id="nets" role="group"><button data-net="" data-t="all"></button><button data-net="/VIN">VIN</button><button data-net="/MID">MID</button><button data-net="/RET">RET</button></div>
+</div>
+<div class="instructions">
+<div class="lesson-key"><span id="counter"></span><button id="restart" data-t="restart"></button></div>
+<progress id="lesson-progress" max="5" value="0"></progress>
+<div aria-live="polite">
+<h3 id="lesson-title"></h3>
+<p id="instruction"></p>
+<p id="tip"></p>
+<a id="lesson-open" target="_blank" rel="noopener"></a>
+</div>
+<div class="actions"><button id="previous" data-t="previous"></button><button id="forward" class="primary"></button></div>
+</div>
 </div>
 </section>
 <section id="lab"><div class="wrap">

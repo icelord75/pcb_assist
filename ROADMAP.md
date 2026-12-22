@@ -2,6 +2,11 @@
 
 [Русский README](README.ru.md) · [English README](README.md)
 
+## 🔴 Срочно / ASAP
+
+- [ ] **THT-01 · Авторасстановка выводных деталей.** Начать с деталей за контуром. Сохранить фиксацию разъёмов и механики, проверить повороты, отверстия и зазоры на обеих сторонах. Контрольный пример — рабочая плата на несколько десятков деталей. Проверить трассировку, связность, DRC и соответствие схеме до публикации демо.
+  **Through-hole placement.** Start with parts outside the outline. Preserve connector and mechanical locks. Check rotations, holes and clearance on both sides. Test on a functional board with several dozen parts. Verify routing, connectivity, DRC and schematic parity before publishing the demo.
+
 ## Оформление и сообщество / Presentation and community
 
 **Первые десять приоритетов / Top ten priorities**
@@ -67,7 +72,7 @@
 | ID | Русский | English |
 |---|---|---|
 | <a id="p31"></a>[P31](https://icelord75.github.io/pcb_assist/) ✓ | Разместить интерактивные примеры на GitHub Pages | Host interactive examples on GitHub Pages |
-| <a id="p32"></a>P32 | Первая плата за пять минут | First PCB in five minutes |
+| <a id="p32"></a>[P32](https://icelord75.github.io/pcb_assist/?lang=ru#first) ✓ | Первая плата за пять минут | First PCB in five minutes |
 | <a id="p33"></a>P33 | Учебный проект от схемы до Gerber | Tutorial from schematic to Gerber files |
 | <a id="p34"></a>P34 | Пример сборки с помощником по пайке | Hands-on assembly with the soldering assistant |
 | <a id="p35"></a>P35 | Галерея проектов пользователей | Community project gallery |
