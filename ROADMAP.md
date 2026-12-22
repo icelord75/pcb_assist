@@ -2,6 +2,98 @@
 
 [Русский README](README.ru.md) · [English README](README.md)
 
+## Оформление и сообщество / Presentation and community
+
+**Первые десять приоритетов / Top ten priorities**
+
+1. [P1](#p1) · Кнопки скачивания для Windows и Linux под баннером / Windows and Linux download buttons below the banner
+2. [P2](#p2) · Кнопка просмотра 90-секундного трейлера / Button for the 90-second trailer
+3. [P4](#p4) · Обложка GitHub Social Preview для публикации ссылок / GitHub social preview image for shared links
+4. [P5](#p5) · README на немецком и упрощённом китайском / German and Simplified Chinese READMEs
+5. [P31](#p31) · Разместить интерактивные примеры на GitHub Pages / Host interactive examples on GitHub Pages
+6. [P32](#p32) · Первая плата за пять минут / First PCB in five minutes
+7. [P19](#p19) · .github/ISSUE_TEMPLATE/ — формы ошибок и предложений / .github/ISSUE_TEMPLATE/ — bug reports and feature requests
+8. [P14](#p14) · CHANGELOG.md — история изменений / CHANGELOG.md — release history
+9. [P41](#p41) · Автотесты Linux в GitHub Actions / Automated Linux tests in GitHub Actions
+10. [P29](#p29) · Заявка в каталог KiCad External Tools / Submit to the KiCad External Tools directory
+
+### Оформление / Presentation
+
+| ID | Русский | English |
+|---|---|---|
+| <a id="p1"></a>P1 | Кнопки скачивания для Windows и Linux под баннером | Windows and Linux download buttons below the banner |
+| <a id="p2"></a>P2 | Кнопка просмотра 90-секундного трейлера | Button for the 90-second trailer |
+| <a id="p3"></a>P3 | Интерактивное демо без установки | Interactive demo with no installation |
+| <a id="p4"></a>P4 | Обложка GitHub Social Preview для публикации ссылок | GitHub social preview image for shared links |
+| <a id="p5"></a>P5 | README на немецком и упрощённом китайском | German and Simplified Chinese READMEs |
+| <a id="p6"></a>P6 | Динамический значок последнего релиза | Dynamic latest release badge |
+| <a id="p7"></a>P7 | Значки статуса сборки и тестов GitHub Actions | GitHub Actions build and test badges |
+| <a id="p8"></a>P8 | Значок PyPI для MCP | PyPI badge for the MCP server |
+| <a id="p9"></a>P9 | Компактное оглавление со ссылками | Compact linked table of contents |
+| <a id="p10"></a>P10 | Галерея снимков экрана с подписями и увеличением | Screenshot gallery with captions and full-size views |
+
+### Сообщество / Community
+
+| ID | Русский | English |
+|---|---|---|
+| <a id="p11"></a>P11 | CONTRIBUTING.md — участие в разработке | CONTRIBUTING.md — contribution guide |
+| <a id="p12"></a>P12 | CODE_OF_CONDUCT.md — правила общения | CODE_OF_CONDUCT.md — community standards |
+| <a id="p13"></a>P13 | SECURITY.md — как сообщать об уязвимостях | SECURITY.md — vulnerability reporting |
+| <a id="p14"></a>P14 | CHANGELOG.md — история изменений | CHANGELOG.md — release history |
+| <a id="p15"></a>P15 | SUPPORT.md — где получить помощь | SUPPORT.md — support channels |
+| <a id="p16"></a>P16 | FAQ.md — частые вопросы | FAQ.md — frequently asked questions |
+| <a id="p17"></a>P17 | AUTHORS.md — авторы и участники | AUTHORS.md — authors and contributors |
+| <a id="p18"></a>P18 | ACKNOWLEDGEMENTS.md — благодарности проектам и библиотекам | ACKNOWLEDGEMENTS.md — project and library credits |
+| <a id="p19"></a>P19 | .github/ISSUE_TEMPLATE/ — формы ошибок и предложений | .github/ISSUE_TEMPLATE/ — bug reports and feature requests |
+| <a id="p20"></a>P20 | PULL_REQUEST_TEMPLATE.md — шаблон для участников | PULL_REQUEST_TEMPLATE.md — contributor checklist |
+
+### KiCad
+
+| ID | Русский | English |
+|---|---|---|
+| <a id="p21"></a>P21 | Матрица совместимости KiCad, ОС и Python | KiCad, OS and Python compatibility matrix |
+| <a id="p22"></a>P22 | Возможности для 2, 4, 6 и 8 слоёв | Feature matrix for 2, 4, 6 and 8 layers |
+| <a id="p23"></a>P23 | Известные ограничения трассировщика | Known router limitations |
+| <a id="p24"></a>P24 | Визуальное сравнение исходной и автоматической разводки | Visual comparison of original and automatic routing |
+| <a id="p25"></a>P25 | Отдельная страница результатов девяти тестовых плат | Dedicated results page for all nine test boards |
+| <a id="p26"></a>P26 | Подготовка платы к автотрассировке | Preparing a board for autorouting |
+| <a id="p27"></a>P27 | Экспортируемые профили типовых проектов | Exportable profiles for common projects |
+| <a id="p28"></a>P28 | Подготовка пакета для KiCad Plugin and Content Manager | Prepare a KiCad Plugin and Content Manager package |
+| <a id="p29"></a>P29 | Заявка в каталог KiCad External Tools | Submit to the KiCad External Tools directory |
+| <a id="p30"></a>P30 | Архитектура движка для разработчиков | Routing engine architecture for developers |
+
+### DIY
+
+| ID | Русский | English |
+|---|---|---|
+| <a id="p31"></a>P31 | Разместить интерактивные примеры на GitHub Pages | Host interactive examples on GitHub Pages |
+| <a id="p32"></a>P32 | Первая плата за пять минут | First PCB in five minutes |
+| <a id="p33"></a>P33 | Учебный проект от схемы до Gerber | Tutorial from schematic to Gerber files |
+| <a id="p34"></a>P34 | Пример сборки с помощником по пайке | Hands-on assembly with the soldering assistant |
+| <a id="p35"></a>P35 | Галерея проектов пользователей | Community project gallery |
+| <a id="p36"></a>P36 | Советы и приёмы | Tips and tricks |
+| <a id="p37"></a>P37 | Словарь для начинающих — DRC, переходные, зазоры, seed | Beginner glossary covering DRC, vias, clearance and seeds |
+| <a id="p38"></a>P38 | QR-код для открытия помощника по пайке на телефоне | QR code to open the soldering guide on a phone |
+| <a id="p39"></a>P39 | Сценарии для Arduino, ESP32, RP2040 и ретрокомпьютеров | Walkthroughs for Arduino, ESP32, RP2040 and retro computers |
+| <a id="p40"></a>P40 | Раздел Show and Tell в GitHub Discussions | Show and Tell category in GitHub Discussions |
+
+### Качество и доверие / Quality and trust
+
+| ID | Русский | English |
+|---|---|---|
+| <a id="p41"></a>P41 | Автотесты Linux в GitHub Actions | Automated Linux tests in GitHub Actions |
+| <a id="p42"></a>P42 | Проверки каждого pull request | Checks on every pull request |
+| <a id="p43"></a>P43 | Автоматическая проверка ссылок документации | Automated documentation link checks |
+| <a id="p44"></a>P44 | Автоматическая проверка полноты переводов | Automated translation coverage checks |
+| <a id="p45"></a>P45 | Проверка зависимостей через Dependabot | Dependabot dependency checks |
+| <a id="p46"></a>P46 | Подпись релизов и подтверждение происхождения сборок | Release signing and build provenance attestations |
+| <a id="p47"></a>P47 | Перечень зависимостей SBOM | Software bill of materials (SBOM) |
+| <a id="p48"></a>P48 | Политика конфиденциальности и описание сетевых обращений | Privacy policy and network activity disclosure |
+| <a id="p49"></a>P49 | Инструкция по воспроизводимой сборке | Reproducible build instructions |
+| <a id="p50"></a>P50 | Публичная история регрессионных испытаний | Public regression test history |
+
+## Основной план / Core roadmap
+
 76 предложений в семи разделах. У каждого пункта один номер и общий статус для обоих языков. Некоторые функции уже доступны частично или через CLI. Отметка ✓ означает, что описанный сценарий реализован и проверен.
 
 76 proposals in seven sections. Each item has one ID and a shared status across both languages. Some features are already available in part or through the CLI. A ✓ means the described workflow has been implemented and verified.
