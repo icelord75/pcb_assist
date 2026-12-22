@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - run: python3 website/build.py _site
       - run: node --check _site/app.js && node --check _site/board.js
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: _site
   deploy:
@@ -42,4 +42,4 @@ jobs:
       url: ${{ steps.publish.outputs.page_url }}
     steps:
       - id: publish
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5.0.1
