@@ -12,6 +12,23 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_tool_annotations(tmp_path):
+    anyio = pytest.importorskip('anyio')
+    pytest.importorskip('mcp')
+    from src.mcp_server import server
+
+    tools = anyio.run(server(tmp_path, sys.executable).list_tools)
+    assert {tool.name for tool in tools} == {'inspect_board', 'check_dfm', 'route_board'}
+    for tool in tools:
+        read_only = tool.name in {'inspect_board', 'check_dfm'}
+        hints = tool.annotations
+        assert hints is not None, tool.name
+        assert hints.readOnlyHint is read_only, tool.name
+        assert hints.destructiveHint is False, tool.name
+        assert hints.idempotentHint is read_only, tool.name
+        assert hints.openWorldHint is False, tool.name
+
+
 def test_demo_over_stdio(tmp_path):
     anyio = pytest.importorskip('anyio')
     mcp = pytest.importorskip('mcp')

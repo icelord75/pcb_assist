@@ -119,17 +119,23 @@ def server(runs, kicad_python):
             raise ToolError(f'{data["error"]}. Log: {log_path}')
         return dict(data['result'], run_directory=str(output))
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
+    @mcp.tool(annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+    ))
     async def inspect_board(board: str) -> dict[str, Any]:
         """Summarize a saved .kicad_pcb. Paths are absolute or relative to the server's working directory."""
         return await run('inspect', board)
 
-    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
+    @mcp.tool(annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False,
+    ))
     async def check_dfm(board: str, profile: str) -> dict[str, Any]:
         """Run DRC and DFM on a snapshot using a fabrication profile ID, e.g. rezonit-2-18-adv."""
         return await run('check', board, profile=profile)
 
-    @mcp.tool(annotations=ToolAnnotations(destructiveHint=False, openWorldHint=False))
+    @mcp.tool(annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False,
+    ))
     async def route_board(
         board: str,
         seed: Annotated[int, Field(ge=0, le=4294967295)] = 7,
