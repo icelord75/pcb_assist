@@ -49,6 +49,9 @@ jobs:
           & "$env:ProgramFiles\KiCad\10.0\bin\python.exe" -B -c "from pathlib import Path; files=[*Path('src').glob('*.py'),*Path('windows').glob('*.py'),Path('tools/pcb_assist_action.py'),Path('soldering/solder-helper/export_board.py')]; [compile(p.read_bytes(),str(p),'exec') for p in files]"
       - name: Package portable ZIP and installer
         run: ./windows/build.ps1
+      - name: Test startup errors
+        shell: pwsh
+        run: python windows/launcher_check.py "build\portable\PCB Assist.exe" "$env:ProgramFiles\KiCad\10.0\bin\python.exe"
       - name: Test both packages
         shell: pwsh
         run: |
