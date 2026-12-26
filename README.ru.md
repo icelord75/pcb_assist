@@ -4,11 +4,11 @@
 
 [English](README.md) · **Русский** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · **[Интерактивное демо](https://icelord75.github.io/pcb_assist/?lang=ru)**
 
-[![Windows EXE](https://img.shields.io/badge/Windows%20EXE-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Setup.exe) [![Windows ZIP](https://img.shields.io/badge/Windows%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Linux.tar.gz) [![Трейлер 1:30](https://img.shields.io/badge/%D0%A2%D1%80%D0%B5%D0%B9%D0%BB%D0%B5%D1%80%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/ru.mp4)
+[![Windows EXE](https://img.shields.io/badge/Windows%20EXE-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) [![Windows ZIP](https://img.shields.io/badge/Windows%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) [![Трейлер 1:30](https://img.shields.io/badge/%D0%A2%D1%80%D0%B5%D0%B9%D0%BB%D0%B5%D1%80%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/ru.mp4)
 
-Пакеты 0.1.0 на RU и EN · Исходники на RU, EN, DE и ZH · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/SHA256SUMS.txt)
+Пакеты 0.1.1 на RU, EN, DE и ZH · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
 
-[![v0.1.0](https://img.shields.io/badge/release-v0.1.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
+[![v0.1.1](https://img.shields.io/badge/release-v0.1.1-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.1) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
 
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
@@ -35,7 +35,7 @@
 
 ## Быстрый старт
 
-**v0.1.0** · [Установщик Windows](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Setup.exe) · [Переносимый ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/SHA256SUMS.txt)
+**v0.1.1** · [Установщик Windows](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) · [Переносимый ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
 
 ### Windows 10/11 x64
 
@@ -48,7 +48,7 @@
 
 ### Linux
 
-Распакуйте архив Linux. В папке `PCB-Assist-0.1.0` выполните `python3 -B tools/install.py` без sudo. Запустите `~/.local/bin/pcb-assist`. [Зависимости и плагин](docs/GUI.md#установка-демо-и-запуск-из-kicad). Ниже показан запуск из Git.
+Распакуйте архив Linux. В папке `PCB-Assist-0.1.1` выполните `python3 -B tools/install.py` без sudo. Запустите `~/.local/bin/pcb-assist`. [Зависимости и плагин](docs/GUI.md#установка-демо-и-запуск-из-kicad). Ниже показан запуск из Git.
 
 Нужен Python, в котором доступен модуль KiCad `pcbnew`. Для окна требуется PyQt6 с поддержкой `QProcess.UnixProcessFlag.CreateNewSession`. Проверено на PyQt6 6.10. Встроенные трассировщики используют g++ с C++17. Java нужна только при подключении Freerouting.
 
@@ -61,7 +61,7 @@ g++ --version
 python3 -B gui.py
 ```
 
-В исходных пакетах 0.1.0 доступны RU и EN. Для четырёх языков используйте текущий исходный код. Откроется учебный делитель напряжения со скруглённым контуром и вырезом. Выберите **RU**, **EN**, **DE** или **ZH**, оставьте включёнными расстановку и повороты, добавьте проверку выходов и трассировку. Нажмите **«Запустить»**. Колесо меняет масштаб, перетаскивание сдвигает плату, двойной щелчок возвращает общий вид. Переключатель меняет язык интерфейса. Сообщения KiCad и часть отчётов сохраняют собственный язык.
+Интерфейс доступен на четырёх языках. Откроется учебный делитель напряжения со скруглённым контуром и вырезом. Выберите **RU**, **EN**, **DE** или **ZH**, оставьте включёнными расстановку и повороты, добавьте проверку выходов и трассировку. Нажмите **«Запустить»**. Колесо меняет масштаб, перетаскивание сдвигает плату, двойной щелчок возвращает общий вид. Переключатель меняет язык интерфейса. Сообщения KiCad и часть отчётов сохраняют собственный язык.
 
 Для двухслойного примера без GUI выполните из корня репозитория следующую команду. При повторном запуске укажите новую выходную папку.
 

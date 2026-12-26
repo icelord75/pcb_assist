@@ -37,10 +37,10 @@ const strings = {
             '18 глав за 41 минуту на YouTube. Пройдите весь путь от установки до подготовки к производству.',
             '18 Kapitel in 41 Minuten auf YouTube. Von der Installation bis zur Vorbereitung der Fertigung.',
             'YouTube 上的 18 章教程，全长 41 分钟。从安装软件到准备生产文件。'],
-  versions:['Requires KiCad 10. Packages include English and Russian. Source builds also include German and Simplified Chinese. Windows packages are unsigned.',
-            'Требуется KiCad 10. В пакетах доступны русский и английский. В исходниках есть также немецкий и упрощённый китайский. Сборки Windows без цифровой подписи.',
-            'KiCad 10 erforderlich. Die Pakete enthalten Englisch und Russisch. Der Quellcode unterstützt auch Deutsch und vereinfachtes Chinesisch. Die Windows-Pakete sind unsigniert.',
-            '需要 KiCad 10。安装包支持英语和俄语，源码版还支持德语和简体中文。Windows 软件包未经数字签名。'],
+  versions:['Requires KiCad 10. Packages include English, Russian, German and Simplified Chinese. Windows packages are unsigned.',
+            'Требуется KiCad 10. В пакетах доступны русский, английский, немецкий и упрощённый китайский. Сборки Windows без цифровой подписи.',
+            'KiCad 10 erforderlich. Die Pakete enthalten Englisch, Russisch, Deutsch und vereinfachtes Chinesisch. Die Windows-Pakete sind unsigniert.',
+            '需要 KiCad 10。安装包支持英语、俄语、德语和简体中文。Windows 软件包未经数字签名。'],
   docs:['Installation guide ↗','Инструкция по установке ↗','Installationsanleitung ↗','安装指南 ↗'],
   close:['Close','Закрыть','Schließen','关闭'],
   lang:['Language','Язык','Sprache','语言']
@@ -81,7 +81,7 @@ $('#lang').onchange=e=>{
 };
 localize(pickLanguage());
 for(const n of document.querySelectorAll('[data-file]'))
-  n.href=repo+'/releases/download/v0.1.0/PCB-Assist-0.1.0-'+n.dataset.file;
+  n.href=repo+'/releases/download/v0.1.1/PCB-Assist-0.1.1-'+n.dataset.file;
 $('#play').onclick=()=>{modal.showModal();player.play().catch(()=>{});};
 modal.onclose=()=>player.pause();
 modal.onclick=e=>{if(e.target===modal)modal.close()};

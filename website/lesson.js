@@ -19,10 +19,10 @@ const lessons=[
      'В PCB Assist выберите «Демо» → «Делитель · расстановка и трассировка» → «Открыть копию». Нужен первый пример с прямоугольной платой.',
      'Wähle in PCB Assist Demos → Spannungsteiler · Platzieren und Routen → Kopie öffnen. Nimm das erste Beispiel mit rechteckiger Platine.',
      '在 PCB Assist 中选择“演示 → 分压器 · 放置与布线 → 打开副本”。请选择第一个矩形板示例。'],
-    ['Version 0.1.0 offers EN and RU. Each demo opens in its own folder.',
-     'В версии 0.1.0 есть русский и английский. Для каждой копии создаётся отдельная папка.',
-     'Version 0.1.0 hat nur EN und RU. Auf Englisch wähle Demos → Divider · placement and routing → Open copy.',
-     '0.1.0 版本只有英语和俄语。英文界面请选择 Demos → Divider · placement and routing → Open copy。']
+    ['Each demo opens in its own folder.',
+     'Для каждой копии создаётся отдельная папка.',
+     'Jede Demo wird in einem eigenen Ordner geöffnet.',
+     '每个演示都会在单独的文件夹中打开。']
   ],[
     ['Keep the four parts in place','Оставьте детали на местах','Positionen beibehalten','保持四个元件的位置'],
     ['Find input J1, two 10 kΩ resistors R1 and R2 and the 100 nF capacitor C1. Turn Placement off so the layout matches this example.',

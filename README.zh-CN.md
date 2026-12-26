@@ -4,11 +4,11 @@
 
 [English](README.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · **简体中文** · **[在线互动演示](https://icelord75.github.io/pcb_assist/?lang=zh)**
 
-[![Windows 安装版](https://img.shields.io/badge/Windows%20%E5%AE%89%E8%A3%85%E7%89%88-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Setup.exe) [![便携 ZIP](https://img.shields.io/badge/%E4%BE%BF%E6%90%BA%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Linux.tar.gz) [![预告片 1:30](https://img.shields.io/badge/%E9%A2%84%E5%91%8A%E7%89%87%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/zh-Hans.mp4)
+[![Windows 安装版](https://img.shields.io/badge/Windows%20%E5%AE%89%E8%A3%85%E7%89%88-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) [![便携 ZIP](https://img.shields.io/badge/%E4%BE%BF%E6%90%BA%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) [![预告片 1:30](https://img.shields.io/badge/%E9%A2%84%E5%91%8A%E7%89%87%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/zh-Hans.mp4)
 
-0.1.0 安装包支持俄语和英语 · 源码版另支持德语和简体中文 · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/SHA256SUMS.txt)
+0.1.1 安装包支持俄语、英语、德语和简体中文 · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
 
-[![v0.1.0](https://img.shields.io/badge/release-v0.1.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
+[![v0.1.1](https://img.shields.io/badge/release-v0.1.1-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.1) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
 
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
@@ -35,7 +35,7 @@
 
 ## 快速上手
 
-**v0.1.0** · [Windows 安装程序](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Setup.exe) · [便携版 ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/PCB-Assist-0.1.0-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.0/SHA256SUMS.txt)
+**v0.1.1** · [Windows 安装程序](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) · [便携版 ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
 
 ### Windows 10/11 x64
 
@@ -48,7 +48,7 @@
 
 ### Linux
 
-解压 Linux 压缩包，在 `PCB-Assist-0.1.0` 中运行 `python3 -B tools/install.py`，无需 sudo。用 `~/.local/bin/pcb-assist` 启动。[依赖与插件设置](docs/GUI.md#english)。从源码运行请参考下方命令。
+解压 Linux 压缩包，在 `PCB-Assist-0.1.1` 中运行 `python3 -B tools/install.py`，无需 sudo。用 `~/.local/bin/pcb-assist` 启动。[依赖与插件设置](docs/GUI.md#english)。从源码运行请参考下方命令。
 
 Python 必须能导入 KiCad 的 `pcbnew` 模块。桌面界面需要支持 `QProcess.UnixProcessFlag.CreateNewSession` 的 PyQt6（已在 6.10 上测试）。内置布线器需要支持 C++17 的 g++。只有选用 Freerouting 时才需要 Java。
 
@@ -61,7 +61,7 @@ g++ --version
 python3 -B gui.py
 ```
 
-0.1.0 安装包支持俄语和英语。当前源码还支持德语和简体中文。启动后会显示一块带圆角和开槽的分压器示例板。选择语言，保留布局和旋转，启用焊盘出线检查与布线，点击运行。滚轮缩放，拖动平移，双击显示全板。KiCad 消息和部分报告保留原语言。
+界面支持四种语言。启动后会显示一块带圆角和开槽的分压器示例板。选择语言，保留布局和旋转，启用焊盘出线检查与布线，点击运行。滚轮缩放，拖动平移，双击显示全板。KiCad 消息和部分报告保留原语言。
 
 在仓库根目录运行以下命令即可对双层板布线，无需图形界面。每次使用新的输出目录。
 
