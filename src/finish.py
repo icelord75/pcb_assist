@@ -130,8 +130,8 @@ class Finish:
         self.geometry=fixed(b,self.profile)
         self.gaps=dict(gaps=barriers.report(b))
         self.masks=bad_masks(b,self.report)
-        self.masks.update(contacts.stored(b))
-        self.masks.update(contacts.windows(b,self.rules.get('contact_refs',[])))
+        self.masks.join(contacts.stored(b))
+        self.masks.join(contacts.windows(b,self.rules.get('contact_refs',[])))
         self.held,self.fills=mask_copper(b,self.masks)
         if self.window:
             contacts.audit(b,self.window,root/'contacts-before.json')

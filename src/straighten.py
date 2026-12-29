@@ -228,10 +228,12 @@ def run(src,out,selection,rules,profile,frozen,notify,board):
         raise ValueError('Refill and save the board before smoothing a region')
     masks=contacts.stored(board)
     masks.update(contacts.windows(board,cfg.get('contact_refs',[])))
-    masks.update(bad_masks(board,baseline))
+    found=bad_masks(board,baseline)
+    masks=found.join(masks if found.whole else {**masks,**found})
     mask_ids,fill=mask_copper(board,masks)
     held=set(mask_ids)
     held.update(protected_items(baseline))
+    held.update(uid(t) for t in board.GetTracks() if t.GetClass()!='PCB_VIA' and t.HasSolderMask())  # New tracks have no opening.
     # Preserve the clearance halo around the boundary so a refill cannot
     # cut a new channel just outside the chosen rectangle.
     if rect:

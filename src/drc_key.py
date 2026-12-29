@@ -222,11 +222,26 @@ def new(after, before, count, lost=None):
     return count(comparable(after,cut,lost))-count(comparable(before,cut,lost))
 
 
+class Openings(dict):
+    """{name: (layer, box)} of openings in the mask. whole: all of the board, each with everything that it can reach."""
+    whole = False
+
+    def join(self, rows):
+        """Add more boxes. In a whole set they get names of their own, so that no box and no name of an opening is lost."""
+        for name,row in rows.items():
+            self[self.free(name) if self.whole else name] = row
+        return self
+
+    def free(self, name):
+        n = self.last[name] = self.__dict__.setdefault('last',{}).get(name,1)+1
+        return f'{name} {n}'
+
+
 def outside(report, guarded):
     """The report without the findings about openings in the mask, whose list was full.
 
-    guarded: IDs of all openings of the board. Only for a caller that lets no copper in them change: then no track can cause
-    such a finding. The others are complete, except between pads, and tracks have no part in those.
+    guarded: Openings of the whole board. Only for a caller that lets no copper in them change: then no track can cause such
+    a finding. The others are complete, except between pads, and tracks have no part in those.
     """
     def keep(v):
         return v['type']!='solder_mask_bridge' or not v.get('still') and not any(i.get('uuid') in guarded for i in v.get('items',[]))
@@ -239,9 +254,9 @@ def outside(report, guarded):
 def extra(after, before, count, guarded=()):
     """new() for a decision about copper: a list that may hide errors of tracks counts as an error, and its findings too.
 
-    guarded: the openings that optimize.bad_masks() has found in the report before. See outside().
+    guarded: what optimize.bad_masks() has found. If those are all openings, see outside().
     """
-    if guarded and 'solder_mask_bridge' in before.get('apart',()):
+    if getattr(guarded,'whole',False) and 'solder_mask_bridge' in before.get('apart',()):
         after,before = outside(after,guarded),outside(before,guarded)
     return new(after,before,count,set())+Counter((name,'error','KiCad list is full') for name in hidden(after))
 

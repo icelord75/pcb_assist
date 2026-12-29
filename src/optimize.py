@@ -3,7 +3,6 @@ import argparse
 import os
 from datetime import date
 from collections import defaultdict, Counter
-import itertools
 import json
 import math
 from pathlib import Path
@@ -791,69 +790,102 @@ def check_key(row,mask_ids=()):
             tuple(sorted(json.dumps(i,sort_keys=True) for i in drc_key.known(row))))
 
 
-def bad_masks(board,report):
-    """{ID: (layer, box)} of the openings in the mask that KiCad has found fault with, of all if its list of them was full.
+# What the box of an object on the mask is known to hold. For a table the program cannot even ask KiCad.
+MEASURED=(k.PCB_SHAPE,k.PCB_TEXT,k.PCB_TEXTBOX,k.PCB_DIMENSION_BASE,k.ZONE,k.PAD)
 
-    Objects may share an ID, so the next ones get a number behind it. In a full list only findings about an opening may be
-    set aside, see drc_key.outside(). There an ID that copper has as well, or that is empty, always gets a number: no
-    finding has such a name, and those with the bare ID stay.
+
+def reach(item,layer,margin):
+    """The layer and box of an opening with all copper that KiCad may find fault with."""
+    box=item.GetBoundingBox()
+    if isinstance(item,(k.PCB_SHAPE,k.PCB_TEXT,k.PCB_TEXTBOX)):
+        shape=item.GetEffectiveShape().BBox()  # a text may be longer than its frame
+        if shape.GetWidth()>0 and shape.GetHeight()>0:
+            box.Merge(shape)
+    if isinstance(item,k.PCB_SHAPE):
+        margin+=max(0,item.GetSolderMaskExpansion())
+    return layer,box.GetX()-margin,box.GetY()-margin,box.GetRight()+margin,box.GetBottom()+margin
+
+
+def bad_masks(board,report):
+    """The openings in the mask that KiCad has found fault with, of all if its list of them was full, as drc_key.Openings.
+
+    In a full list the findings about openings are set aside, see drc_key.outside(). Objects may share an ID, so the next
+    ones get a number behind it there. An ID that copper has as well, or that is empty, always gets one: no finding has such
+    a name, and those with the bare ID stay.
     """
-    result={}
-    def put(item,layer,margin=0,taken=()):
-        name=uid(item)
-        if name in taken or name in result:
-            name=next(f'{name} {n}' for n in itertools.count(2) if f'{name} {n}' not in result)
-        box=item.GetBoundingBox()
-        result[name]=(layer,box.GetX()-margin,box.GetY()-margin,box.GetRight()+margin,box.GetBottom()+margin)
-    if 'solder_mask_bridge' in report.get('apart',()):
-        items=[*board.GetDrawings(),*board.Zones(),*board.GetPads(),
-               *(g for fp in board.GetFootprints() for g in [*fp.GraphicalItems(),*fp.GetFields(),*fp.Zones()])]
+    result=drc_key.Openings()
+    items=[*board.GetDrawings(),*board.Zones(),*board.GetPads(),
+           *(g for fp in board.GetFootprints() for g in [*fp.GraphicalItems(),*fp.GetFields(),*fp.Zones()])]
+    openings=[item for item in items if not item.IsOnCopperLayer() and (item.IsOnLayer(k.F_Mask) or item.IsOnLayer(k.B_Mask))]
+    if 'solder_mask_bridge' in report.get('apart',()) and all(isinstance(item,MEASURED) for item in openings):
+        result.whole=True
         taken={drc_key.EMPTY,*(uid(t) for t in board.GetTracks()),*(uid(i) for i in items if i.IsOnCopperLayer())}
         # An opening reaches copper from this distance on, and two that are nearer to each other become one.
         rules=board.GetDesignSettings()
-        margin=rules.m_SolderMaskToCopperClearance+rules.m_SolderMaskMinWidth
-        for item in items:
-            if not item.IsOnCopperLayer():
-                for mask,layer in ((k.F_Mask,k.F_Cu),(k.B_Mask,k.B_Cu)):
-                    if item.IsOnLayer(mask):
-                        put(item,layer,margin,taken)
+        margin=50000+sum(max(0,v) for v in (rules.m_SolderMaskToCopperClearance,rules.m_SolderMaskMinWidth,rules.m_SolderMaskExpansion))
+        for item in openings:
+            for mask,layer in ((k.F_Mask,k.F_Cu),(k.B_Mask,k.B_Cu)):
+                if item.IsOnLayer(mask):
+                    name=uid(item)
+                    result[result.free(name) if name in taken or name in result else name]=reach(item,layer,margin)
         return result
     bad={i['uuid'] for v in report['violations'] if v['type']=='solder_mask_bridge'
          for i in v['items']}
     for item in [*board.GetDrawings(),*(g for fp in board.GetFootprints() for g in fp.GraphicalItems())]:
         layer={k.F_Mask:k.F_Cu,k.B_Mask:k.B_Cu}.get(item.GetLayer())
         if layer is not None and uid(item) in bad:
-            put(item,layer)
+            box=item.GetBoundingBox()
+            result[uid(item)]=(layer,box.GetX(),box.GetY(),box.GetRight(),box.GetBottom())
     return result
+
+
+def touches(t,box):
+    """Whether a track reaches into this box. The box around a long diagonal reaches much farther."""
+    rect=k.BOX2I(k.VECTOR2I(*box[:2]),k.VECTOR2I(box[2]-box[0],box[3]-box[1]))
+    if t.GetClass()!='PCB_TRACK' or rect.Intersects(t.GetStart(),t.GetEnd()):
+        return True
+    x,y,r,d=box
+    corners=((x,y),(r,y),(r,d),(x,d))
+    track=(*ends(t),t.GetWidth()/2)
+    return min(segment_gap(track,(a,b,0)) for a,b in zip(corners,corners[1:]+corners[:1]))<=0
 
 
 def mask_copper(board,masks,via_margin=350000):
     # Take a conservative rectangle, including a halo for nearby zone clearances.
+    # Extra halo guards tracks during smoothing. A via can only be
+    # deleted, never moved. Preserve the full contact clearance.
+    whole=getattr(masks,'whole',False)
     tracks=set()
     fills={}
-    for ref,(l,x,y,r,d) in masks.items():
-        rect=k.BOX2I(k.VECTOR2I(x,y),k.VECTOR2I(r-x,d-y))
-        rect.Inflate(350000)
-        # Extra halo guards tracks during smoothing. A via can only be
-        # deleted, never moved. Preserve the full contact clearance.
-        via_rect=k.BOX2I(k.VECTOR2I(x,y),k.VECTOR2I(r-x,d-y))
-        via_rect.Inflate(via_margin)
+    for layer in {row[0] for row in masks.values()}:
+        rows={ref:row[1:] for ref,row in masks.items() if row[0]==layer}
+        copper=[]
         for t in board.GetTracks():
-            guard=via_rect if t.GetClass()=='PCB_VIA' else rect
-            if t.IsOnLayer(l) and guard.Intersects(t.GetBoundingBox()):
-                tracks.add(uid(t))
-        clip=k.SHAPE_POLY_SET()
-        clip.NewOutline()
-        for a,b in ((x,y),(r,y),(r,d),(x,d)):
-            clip.Append(a,b)
+            if t.IsOnLayer(layer):
+                box=t.GetBoundingBox()
+                copper.append((t,via_margin if t.GetClass()=='PCB_VIA' else 350000,box.GetX(),box.GetY(),box.GetRight(),box.GetBottom()))
+        for x,y,r,d in rows.values():
+            for t,m,a,b,c,e in copper:
+                if a<=r+m and c>=x-m and b<=d+m and e>=y-m and uid(t) not in tracks:
+                    if not whole or touches(t,(x-m,y-m,r+m,d+m)):
+                        tracks.add(uid(t))
+        clips={ref:contacts.rectangle(*row) for ref,row in rows.items()}
         for z in board.Zones():
-            if z.IsOnLayer(l) and not z.GetIsRuleArea():
-                shape=k.SHAPE_POLY_SET(z.GetFilledPolysList(l))
-                shape.BooleanIntersection(clip)
-                name=ref,uid(z),z.GetNetname()
-                if name in fills:  # another zone with the same ID
-                    shape.BooleanAdd(fills[name])
-                fills[name]=shape
+            if z.IsOnLayer(layer) and not z.GetIsRuleArea():
+                fill=k.SHAPE_POLY_SET(z.GetFilledPolysList(layer))
+                if whole:  # many boxes: look only at the fill in them
+                    near=k.SHAPE_POLY_SET()
+                    for clip in clips.values():
+                        near.Append(clip)
+                    near.Simplify()
+                    fill.BooleanIntersection(near)
+                for ref,clip in clips.items():
+                    shape=k.SHAPE_POLY_SET(fill)
+                    shape.BooleanIntersection(clip)
+                    name=ref,uid(z),z.GetNetname()
+                    if name in fills:  # another zone with the same ID
+                        shape.BooleanAdd(fills[name])
+                    fills[name]=shape
     return tracks,fills
 
 
@@ -1214,13 +1246,13 @@ def main():
         from class_widths import on_board
         grid=on_board(b,rules,settings(rules))
         grid = {**grid, **resolve(b, grid, 2)}
-    masks=bad_masks(b,base) if layers==2 or args.width_only else {}
+    masks=bad_masks(b,base) if layers==2 or args.width_only else drc_key.Openings()
     if layers==2 or args.width_only:
-        masks.update(contacts.stored(b))
+        masks.join(contacts.stored(b))
     if grid and grid['contact_refs']:
         if 'origin' not in grid:
             grid['origin']=[math.floor(v*20)/20 for v in Outline(b).require().bounds[:2]]
-        masks.update(contacts.windows(b,grid['contact_refs']))
+        masks.join(contacts.windows(b,grid['contact_refs']))
     if masks:
         k.ZONE_FILLER(b).Fill(b.Zones())
     if grid and grid['contact_refs']:
@@ -1238,6 +1270,8 @@ def main():
         protected.update(uid(t) for t in b.GetTracks()
                          if t.GetNetname() not in power or t.GetClass()!='PCB_TRACK')
     protected.update(uid(t) for t in b.GetTracks() if t.GetNetname() in reserved)
+    if not args.class_widths and not args.width_only:  # New tracks have no opening in the mask, so one with it stays.
+        protected.update(uid(t) for t in b.GetTracks() if t.GetClass()!='PCB_VIA' and t.HasSolderMask())
     fixed={uid(t):(t.GetNetname(),geometry(b,t)) for t in b.GetTracks() if uid(t) in protected}
     def check_fixed(board):
         actual={uid(t):(t.GetNetname(),geometry(board,t)) for t in board.GetTracks() if uid(t) in fixed}

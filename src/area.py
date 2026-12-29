@@ -304,7 +304,8 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
         raise ValueError('Area routing requires full connectivity and schematic parity')
     masks=contacts.windows(board,cfg.get('contact_refs',[]))
     masks.update(contacts.stored(board))
-    masks.update(bad_masks(board,initial))
+    found=bad_masks(board,initial)
+    masks=found.join(masks if found.whole else {**masks,**found})
     held,maskfills=mask_copper(board,masks)
     skip=set(frozen.get('copper',{}))|set(cfg.get('pair',[]))|set(cfg.get('sensitive',[]))
     if four:

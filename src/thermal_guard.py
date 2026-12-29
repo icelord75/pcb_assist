@@ -202,8 +202,8 @@ def protect(pcb,cfg,skip=(),via_limit=None,floor=None):
     original = load(current)
     locks = locked_signature(original)
     masks = bad_masks(original,report)
-    masks.update(contacts.stored(original))
-    masks.update(contacts.windows(original,cfg.get('contact_refs',[])))
+    masks.join(contacts.stored(original))
+    masks.join(contacts.windows(original,cfg.get('contact_refs',[])))
     held,fills = mask_copper(original,masks) if masks else (set(),{})
     def checks(data):
         if not masks:

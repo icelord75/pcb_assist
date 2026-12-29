@@ -534,6 +534,12 @@ def under_a_window(pairs):
     return b,o
 
 
+def whole(*openings):
+    found = drc_key.Openings({o.m_Uuid.AsString():None for o in openings})
+    found.whole = True
+    return found
+
+
 def test_errors_behind_the_list_about_an_opening(tmp_path, runs):
     """A run without the openings shows what the others do not: a pad whose own opening reaches a track."""
     b,o = under_a_window(120)
@@ -545,7 +551,7 @@ def test_errors_behind_the_list_about_an_opening(tmp_path, runs):
     assert len(runs)==3 and report['apart']==['solder_mask_bridge']
     assert drc_key.hidden(report)==['solder_mask_bridge']
     assert near.m_Uuid.AsString() in names(copper(report,'solder_mask_bridge'))
-    ids = {o.m_Uuid.AsString()}
+    ids = whole(o)
     clear = drc_key.outside(report,ids)
     assert not drc_key.hidden(clear) and drc_key.hidden(report)
     assert [near.m_Uuid.AsString() in names([v]) for v in clear['violations'] if v['type']=='solder_mask_bridge']==[True]
@@ -558,15 +564,16 @@ def test_a_new_error_is_seen_beside_a_full_list_about_an_opening(tmp_path):
         pad(b,30,90,'T',1,.5).SetLocalSolderMaskMargin(300000)
         add(b,k.NETINFO_ITEM(b,'U'))
         track(b,(x,85),(x,95),'U')
-        return drc(save(b,tmp_path/str(x),dict(min_hole_clearance=0))),{o.m_Uuid.AsString()}
+        return drc(save(b,tmp_path/str(x),dict(min_hole_clearance=0))),whole(o)
     checks = lambda r:Counter(v['type'] for v in r['violations'] if v['severity']=='error')
     far,ids = report(32)
     near,more = report(30.75)
-    ids |= more
+    ids.update(more)
+    part = drc_key.Openings(ids)
     assert not drc_key.extra(far,far,checks,ids)
     assert drc_key.extra(near,far,checks,ids)==Counter(solder_mask_bridge=1)
     assert not drc_key.extra(far,near,checks,ids)
-    assert drc_key.extra(far,far,checks)                       # no word about the openings
+    assert drc_key.extra(far,far,checks) and drc_key.extra(far,far,checks,part)          # nothing known about the openings, or not all
     blind = {key:value for key,value in far.items() if key!='apart'}
     assert drc_key.extra(far,blind,checks,ids)
     assert drc_key.extra(blind,far,checks,ids)
@@ -665,28 +672,106 @@ def test_a_pour_does_not_grow_towards_an_opening(tmp_path):
     assert not mask_errors(optimized(pcb,tmp_path),tmp_path/'after',big)
 
 
-def test_names_of_openings():
-    """No finding about copper may pass for one about an opening, and every opening has its place."""
+def test_names_of_openings(tmp_path):
+    """No finding about copper may pass for one about an opening, and every opening keeps its place."""
     from optimize import bad_masks
     b = k.BOARD()
     p = pad(b,30,30,'P')
-    openings = [window(b,x,1,x+1,2) for x in (1,3,5,7,9)]
-    ids = [item.m_Uuid.AsString() for item in openings]
-    names = {ids[1]:ids[0],ids[2]:p.m_Uuid.AsString(),ids[3]:drc_key.EMPTY}
-    class Twin:
-        def __init__(self, item, name):
-            self.item,self.m_Uuid = item,k.KIID(name)
-        def __getattr__(self, name):
-            return getattr(self.item,name)
-    class Board:
-        def __getattr__(self, name):
-            return getattr(b,name)
-        def GetDrawings(self):
-            return [Twin(item,names.get(name,name)) for item,name in zip(openings,ids)]
-    b.GetDesignSettings().m_SolderMaskToCopperClearance = 100000
-    found = bad_masks(Board(),dict(violations=[],apart=['solder_mask_bridge']))
-    assert sorted(round(box[1]/1e6,1) for box in found.values())==[.9,2.9,4.9,6.9,8.9]
-    assert {ids[0],ids[4]}=={name for name in found if ' ' not in name}
+    ids = [window(b,x,1,x+1,2).m_Uuid.AsString() for x in (1,3,5,7,9)]
+    pcb = save(b,tmp_path/'src')
+    text = pcb.read_text()
+    for i,name in ((1,ids[0]),(2,p.m_Uuid.AsString()),(3,drc_key.EMPTY)):
+        text = text.replace(ids[i],name)
+    pcb.write_text(text)
+    full = dict(violations=[],apart=['solder_mask_bridge'])
+    found = bad_masks(k.LoadBoard(str(pcb)),full)
+    assert found.whole and len(found)==5
+    assert {name for name in found if ' ' not in name}=={ids[0],ids[4]}
+    boxes = dict(found)
+    found.join({ids[0]:(k.F_Cu,0,0,1,1),'new':(k.F_Cu,0,0,2,2)}).join({ids[0]:(k.F_Cu,0,0,3,3)})
+    assert len(found)==8 and boxes.items()<=found.items() and 'new' not in found    # areas of contacts replace nothing
+    assert not bad_masks(k.LoadBoard(str(pcb)),dict(violations=[]))
+
+
+def test_place_of_openings():
+    from optimize import bad_masks
+    full = dict(violations=[],apart=['solder_mask_bridge'])
+    def found(b):
+        rows = bad_masks(b,full)
+        return rows.whole,[tuple(v/1e6 for v in row[1:]) for row in rows.values()]
+    b = k.BOARD()
+    window(b,10,10,12,12)
+    rules = b.GetDesignSettings()
+    rules.m_SolderMaskToCopperClearance,rules.m_SolderMaskMinWidth,rules.m_SolderMaskExpansion = 100000,200000,300000
+    (known,(box,)) = found(b)
+    assert known and box[0]<=9.4 and box[3]>=12.6
+    b = k.BOARD()
+    t = k.PCB_TEXTBOX(b)                                      # its text is longer than the frame
+    t.SetLayer(k.F_Mask)
+    t.SetStart(mm(60,62))
+    t.SetEnd(mm(66,64))
+    t.SetTextSize(mm(1.5,1.5))
+    t.SetText('HHHH\n'*6)
+    add(b,t)
+    (known,(box,)) = found(b)
+    assert known and box[1]<57 and box[3]>69
+    table = k.PCB_TABLE(b,100000)                             # nobody knows its size
+    table.SetLayer(k.F_Mask)
+    add(b,table)
+    assert not found(b)[0]
+
+
+def test_an_opening_beside_a_diagonal(tmp_path):
+    """An opening in the box around a track, but far from the track, does not stop the work on the board."""
+    b,o = under_a_window(120)
+    steps = [(20+i//2+i%2,70+i//2) for i in range(31)]
+    for x,y in (steps[0],steps[-1]):
+        pad(b,x,y,'T',.8,.4)
+    for start,end in zip(steps,steps[1:]):
+        track(b,start,end,'T')
+    window(b,32,71,33,72)
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0))
+    result = k.LoadBoard(str(optimized(pcb,tmp_path)))
+    assert sum(t.GetNetname()=='T' for t in result.GetTracks())<=3
+
+
+def test_contact_areas_replace_no_opening(tmp_path):
+    """The stored area of a contact has the ID of its opening, but is smaller than what must be watched."""
+    import contacts
+    b,o = under_a_window(120)
+    add(b,k.NETINFO_ITEM(b,'Q'))
+    track(b,(15,80.5),(15,81.5),'Q')
+    for x in (8,22):
+        pad(b,x,88,'T',.8,.4)
+    around = [(8,88),(8,82.6),(22,82.6),(22,88)]
+    for start,end in zip(around,around[1:]):
+        track(b,start,end,'T')
+    pad(b,30,85,'GND',1,.5)
+    w = window(b,10,80,20,82)
+    area = zone(b,9.95,79.95,20.05,82.05)
+    area.SetZoneName(contacts.PREFIX+w.m_Uuid.AsString())
+    area.SetDoNotAllowTracks(False)
+    area.SetDoNotAllowPads(False)
+    area.SetDoNotAllowVias(True)
+    area.SetDoNotAllowZoneFills(True)
+    zone(b,5,82.08,35,95,'GND').SetLocalClearance(200000)
+    k.ZONE_FILLER(b).Fill(b.Zones())
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0,solder_mask_to_copper_clearance=.1))
+    big = o.m_Uuid.AsString()
+    assert not mask_errors(pcb,tmp_path/'before',big)
+    assert not mask_errors(optimized(pcb,tmp_path),tmp_path/'after',big)
+
+
+def test_an_open_track_keeps_its_opening(tmp_path):
+    b = crowd(1)
+    steps = [(20,80),(21,80),(21,81),(22,81),(22,82),(30,82)]
+    for x,y in (steps[0],steps[-1]):
+        pad(b,x,y,'M',.8,.4)
+    for start,end in zip(steps,steps[1:]):
+        track(b,start,end,'M').SetHasSolderMask(True)
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0))
+    result = k.LoadBoard(str(optimized(pcb,tmp_path)))
+    assert [t.HasSolderMask() for t in result.GetTracks()]==[True]*5
 
 
 def test_smoothing_of_a_region_ends_beside_an_opening(tmp_path):
