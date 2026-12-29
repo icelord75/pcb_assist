@@ -226,14 +226,18 @@ class Openings(dict):
     """{name: (layer, box)} of openings in the mask. whole: all of the board, each with everything that it can reach."""
     whole = False
 
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.last = {}
+
     def join(self, rows):
-        """Add more boxes. In a whole set they get names of their own, so that no box and no name of an opening is lost."""
+        """Add more boxes. In a whole set, and for an ID that repeats, they get names of their own, so that no box is lost."""
         for name,row in rows.items():
-            self[self.free(name) if self.whole else name] = row
+            self[self.free(name) if self.whole or name in self.last else name] = row
         return self
 
     def free(self, name):
-        n = self.last[name] = self.__dict__.setdefault('last',{}).get(name,1)+1
+        n = self.last[name] = self.last.get(name,1)+1
         return f'{name} {n}'
 
 

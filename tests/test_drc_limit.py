@@ -619,13 +619,13 @@ def mask_errors(pcb, folder, big):
     return copper(plain(folder/'a.kicad_pcb',*ALL),'solder_mask_bridge')
 
 
-def optimized(pcb, folder):
+def optimized(pcb, folder, *args, power=None):
     import optimize
     from freeze import capture
-    (folder/'profile.json').write_text('{}')
+    (folder/'profile.json').write_text(json.dumps(dict(power_widths=power) if power else {}))
     (folder/'frozen.json').write_text(json.dumps(capture(k.LoadBoard(str(pcb)),[])))
     done = subprocess.run([sys.executable,'-B',optimize.__file__,pcb,folder/'out','--profile',folder/'profile.json',
-                           '--frozen',folder/'frozen.json'],text=True,capture_output=True,timeout=300)
+                           '--frozen',folder/'frozen.json',*args],text=True,capture_output=True,timeout=300)
     assert done.returncode in (0,2),done.stdout+done.stderr
     return folder/'out/report'/pcb.name
 
@@ -760,6 +760,60 @@ def test_contact_areas_replace_no_opening(tmp_path):
     big = o.m_Uuid.AsString()
     assert not mask_errors(pcb,tmp_path/'before',big)
     assert not mask_errors(optimized(pcb,tmp_path),tmp_path/'after',big)
+
+
+@pytest.mark.parametrize('open',[False,True])
+def test_an_open_track_does_not_widen_into_an_opening(tmp_path, open):
+    """The opening of a track grows with it. In a full list nobody would hear of the one it meets."""
+    b,o = under_a_window(120)
+    add(b,k.NETINFO_ITEM(b,'Q'))
+    track(b,(24,80),(24.6,80),'Q')
+    window(b,23.5,79.8,25.1,80.3)
+    for x,y in ((20,80),(30,84)):
+        pad(b,x,y,'T',.8,.4)
+    around = [(20,80),(20,82),(30,82),(30,84)]
+    for start,end in zip(around,around[1:]):
+        t = track(b,start,end,'T')
+        t.SetHasSolderMask(open)
+        if open:
+            t.SetLocalSolderMaskMargin(1300000)
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0))
+    big = o.m_Uuid.AsString()
+    assert not mask_errors(pcb,tmp_path/'before',big)
+    result = optimized(pcb,tmp_path,'--class-widths',power=dict(T=1.))
+    assert not mask_errors(result,tmp_path/'after',big)
+    assert {t.GetWidth() for t in k.LoadBoard(str(result)).GetTracks() if t.GetNetname()=='T'}=={200000 if open else 1000000}
+
+
+def test_repeated_ids_without_a_full_list(tmp_path):
+    from optimize import bad_masks
+    b = k.BOARD()
+    ids = [window(b,x,1,x+1,2).m_Uuid.AsString() for x in (1,3)]
+    pcb = save(b,tmp_path/'src')
+    pcb.write_text(pcb.read_text().replace(ids[1],ids[0]))
+    found = bad_masks(k.LoadBoard(str(pcb)),dict(violations=[dict(type='solder_mask_bridge',items=[dict(uuid=ids[0])])]))
+    boxes = dict(found)
+    assert not found.whole and sorted(round(row[1]/1e6) for row in boxes.values())==[1,3]
+    found.join({ids[0]:(k.F_Cu,0,0,1,1),'new':(k.F_Cu,0,0,2,2)})
+    assert boxes.items()<=found.items() and 'new' in found
+
+
+def test_an_open_power_track_on_four_layers(tmp_path):
+    """Its width follows the class there, and it keeps its opening."""
+    b = crowd(1)
+    b.SetCopperLayerCount(4)
+    for x in (20,50):
+        pad(b,x,80,'+12V',1.6,.8)
+    t = track(b,(20,80),(50,80),'+12V')
+    t.SetWidth(400000)
+    t.SetHasSolderMask(True)
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0))
+    data = json.loads(pcb.with_suffix('.kicad_pro').read_text())
+    data['net_settings']['classes'].append(dict(data['net_settings']['classes'][0],name='Power',track_width=1.,priority=0))
+    data['net_settings']['netclass_patterns'] = [dict(netclass='Power',pattern='+12V')]
+    pcb.with_suffix('.kicad_pro').write_text(json.dumps(data))
+    rows = [t for t in k.LoadBoard(str(optimized(pcb,tmp_path))).GetTracks()]
+    assert rows and all(t.HasSolderMask() for t in rows)
 
 
 def test_an_open_track_keeps_its_opening(tmp_path):

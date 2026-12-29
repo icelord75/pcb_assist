@@ -835,7 +835,8 @@ def bad_masks(board,report):
         layer={k.F_Mask:k.F_Cu,k.B_Mask:k.B_Cu}.get(item.GetLayer())
         if layer is not None and uid(item) in bad:
             box=item.GetBoundingBox()
-            result[uid(item)]=(layer,box.GetX(),box.GetY(),box.GetRight(),box.GetBottom())
+            name=uid(item)
+            result[result.free(name) if name in result else name]=(layer,box.GetX(),box.GetY(),box.GetRight(),box.GetBottom())
     return result
 
 
@@ -1270,7 +1271,8 @@ def main():
         protected.update(uid(t) for t in b.GetTracks()
                          if t.GetNetname() not in power or t.GetClass()!='PCB_TRACK')
     protected.update(uid(t) for t in b.GetTracks() if t.GetNetname() in reserved)
-    if not args.class_widths and not args.width_only:  # New tracks have no opening in the mask, so one with it stays.
+    # New tracks have no opening in the mask, so one with it stays. A wider one takes its opening along, up to the others.
+    if masks.whole or layers==2 and not args.class_widths and not args.width_only:
         protected.update(uid(t) for t in b.GetTracks() if t.GetClass()!='PCB_VIA' and t.HasSolderMask())
     fixed={uid(t):(t.GetNetname(),geometry(b,t)) for t in b.GetTracks() if uid(t) in protected}
     def check_fixed(board):
