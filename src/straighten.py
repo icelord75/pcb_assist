@@ -325,7 +325,7 @@ def run(src,out,selection,rules,profile,frozen,notify,board):
         k.SaveBoard(str(candidate),b,True)
         b=k.LoadBoard(str(candidate))
         audit=drc(candidate)
-        extra=drc_key.extra(audit,baseline,fingerprint)
+        extra=drc_key.extra(audit,baseline,fingerprint,masks)
         if extra:
             ids={item['uuid'] for v in violations(audit) if check_key(v) in extra for item in v['items']}
             bad={created[i] for i in ids if i in created}

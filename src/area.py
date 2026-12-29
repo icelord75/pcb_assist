@@ -386,7 +386,7 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
     if status not in (0,2) or not (report/'metrics.json').is_file():
         raise RuntimeError('Area audit failed')
     result=drc(final)
-    if result['unconnected_items'] or result.get('schematic_parity') or drc_key.extra(result,initial,signature):
+    if result['unconnected_items'] or result.get('schematic_parity') or drc_key.extra(result,initial,signature,masks):
         raise ValueError('Area result failed DRC or connectivity check')
     saved=k.LoadBoard(str(final))
     validate(saved,removed)

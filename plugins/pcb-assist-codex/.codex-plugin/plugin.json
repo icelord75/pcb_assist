@@ -1,6 +1,6 @@
 {
   "name": "pcb-assist",
-  "version": "0.2.0",
+  "version": "0.1.1",
   "description": "Inspect KiCad boards, check DFM and route two-layer copies.",
   "skills": "./skills",
   "mcpServers": "./.mcp.json"

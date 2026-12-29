@@ -103,8 +103,11 @@ def limited(report):
     return report.get('limited') or (dict(types=lost,hidden=lost) if lost else None)
 
 
-def quiet(command, project, rules, timeout):
-    """The report of the same board where pads, graphics and text do not disturb each other, or None."""
+def quiet(command, project, rules, timeout, openings=True):
+    """The report of the same board where pads, graphics and text do not disturb each other, or None.
+
+    openings=False: also without the openings that are drawn on the solder mask. They lie on the paste there, which has no checks.
+    """
     pcb = Path(command[-1])
     saved = '--save-board' in command  # then the fill in the file is the one of the first report
     drop = {'--save-board','--schematic-parity',*(['--refill-zones'] if saved else [])}
@@ -119,6 +122,8 @@ def quiet(command, project, rules, timeout):
             text,n = re.subn(rb'(\(allow_soldermask_bridges_in_footprints )\w+',rb'\1yes',text)
             if not n:
                 text = re.sub(rb'\(setup\b',b'(setup (allow_soldermask_bridges_in_footprints yes)',text,count=1)
+            if not openings:
+                text = OPENING.sub(lambda m:m[0].replace('.Mask','.Paste'),text.decode(errors='surrogateescape')).encode(errors='surrogateescape')
             copy.write_bytes(text)
             if project is not None:
                 copy.with_suffix('.kicad_pro').write_bytes(project)
@@ -137,7 +142,8 @@ def run(command, **options):
 
     A board can have more errors of its own than KiCad lists. Then a second run without them names all errors of tracks,
     vias and zones, and those that are missing are added to the report. "limited" in the report names the types with a full
-    list, and as "hidden" those that may still lack errors of tracks.
+    list, and as "hidden" those that may still lack errors of tracks. "apart" names those that lack only findings about
+    an OPENING, which a third run without the openings has shown. See outside().
     """
     pcb = Path(command[-1])
     project,rules = (file.read_bytes() if file.is_file() else None
@@ -157,14 +163,20 @@ def run(command, **options):
         def same(v):
             return (v['type'],v.get('description'),
                     *sorted((i.get('description',''),*i.get('pos',{}).values()) for i in v.get('items',[])))
-        known = Counter(map(same,report['violations']))
-        types = cut|COPPER if cut&COPPER else cut
-        for v in second['violations']:
-            if v['type'] in types and not fixed(v,every,copper,opened):
-                if known[same(v)]:
-                    known[same(v)] -= 1
-                else:
-                    report['violations'].append(v)
+        def add(found, types):
+            known = Counter(map(same,report['violations']))
+            for v in found['violations']:
+                if v['type'] in types and not fixed(v,every,copper,opened):
+                    if known[same(v)]:
+                        known[same(v)] -= 1
+                    else:
+                        report['violations'].append(v)
+        add(second,cut|COPPER if cut&COPPER else cut)
+        if opened&full(second):
+            third = quiet(command,project,rules or b'',options.get('timeout',900),False)
+            if third and not opened&full(third):
+                add(third,opened)
+                report['apart'] = sorted(opened)
     lost = set(hidden(report)) - (SILENT-opened-full(second) if second else set())
     report['limited'] = dict(types=sorted(cut&SILENT|lost),hidden=sorted(lost))
     path.write_text(json.dumps(report,ensure_ascii=False,indent=4))
@@ -210,8 +222,27 @@ def new(after, before, count, lost=None):
     return count(comparable(after,cut,lost))-count(comparable(before,cut,lost))
 
 
-def extra(after, before, count):
-    """new() for a decision about copper: a list that may hide errors of tracks counts as an error, and its findings too."""
+def outside(report, guarded):
+    """The report without the findings about openings in the mask, whose list was full.
+
+    guarded: IDs of all openings of the board. Only for a caller that lets no copper in them change: then no track can cause
+    such a finding. The others are complete, except between pads, and tracks have no part in those.
+    """
+    def keep(v):
+        return v['type']!='solder_mask_bridge' or not v.get('still') and not any(i.get('uuid') in guarded for i in v.get('items',[]))
+    limited = report.get('limited')
+    if limited and 'solder_mask_bridge' in report.get('apart',()):
+        limited = dict(limited,hidden=[name for name in limited['hidden'] if name!='solder_mask_bridge'])
+    return dict(report,violations=list(filter(keep,report['violations'])),**(dict(limited=limited) if limited else {}))
+
+
+def extra(after, before, count, guarded=()):
+    """new() for a decision about copper: a list that may hide errors of tracks counts as an error, and its findings too.
+
+    guarded: the openings that optimize.bad_masks() has found in the report before. See outside().
+    """
+    if guarded and 'solder_mask_bridge' in before.get('apart',()):
+        after,before = outside(after,guarded),outside(before,guarded)
     return new(after,before,count,set())+Counter((name,'error','KiCad list is full') for name in hidden(after))
 
 
@@ -230,6 +261,8 @@ def load(path):
     for row in (row for group in GROUPS for row in report.get(group,[])):
         if fixed(row,count,copper,opened):
             row['fixed'] = True
+        elif row['type']=='solder_mask_bridge' and fixed(row,count,copper,False):
+            row['still'] = True
         for item in row.get('items',[]):
             if count[item.get('uuid')]>1:
                 item['shared'] = True

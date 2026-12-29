@@ -108,7 +108,7 @@ Blende die Funktionsblöcke für Versorgung, USB, Analog- und Digitaltechnik ein
 
 **Wo konzentriert sich der Strom?** Öffne nach dem Routing **Versorgung → DC**. Bei 100 mA Prüflast beträgt der geschätzte Spannungsabfall von L2.2 bis U2.8 etwa 9,42 mV. Die Farbe zeigt die Stromdichte in der +3V3-Fläche auf In2.Cu. Die Kupfertemperatur gibst du vor.
 
-Aktiviere **Fluss ▶**. Die weißen Punkte folgen der berechneten Stromrichtung. Ihre Geschwindigkeit dient der Veranschaulichung.
+Aktiviere **Stromfluss ▶**. Die weißen Punkte folgen der berechneten Stromrichtung. Ihre Geschwindigkeit dient der Veranschaulichung.
 
 ![Stromrichtung in der +3V3-Fläche](docs/screenshots/flow.gif)
 

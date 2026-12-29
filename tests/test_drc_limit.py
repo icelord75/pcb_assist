@@ -510,6 +510,96 @@ def test_smoothing_over_an_opening_in_the_mask(tmp_path, kind, pairs):
     assert json.loads((out/'refill.json').read_text()).get('limited')==(dict(types=lost,hidden=lost) if pairs==300 else None)
 
 
+def window(b, x, y, u, v):
+    """An opening in the mask that is drawn on the board."""
+    o = k.PCB_SHAPE(b,k.SHAPE_T_RECT)
+    o.SetFilled(True)
+    o.SetWidth(0)
+    o.SetStart(mm(x,y))
+    o.SetEnd(mm(u,v))
+    o.SetLayer(k.F_Mask)
+    return add(b,o)
+
+
+def under_a_window(pairs):
+    """So many pairs of tracks of different nets under one opening. KiCad finds fault with each of them."""
+    b = crowd(1)
+    for p in b.GetPads():
+        p.SetLocalSolderMaskMargin(-100000)
+    for i in range(2*pairs):
+        x,y = 3+i%60*1.8,20+i//60*4
+        add(b,k.NETINFO_ITEM(b,f'W{i}'))
+        track(b,(x,y),(x,y+3),f'W{i}')
+    o = window(b,2,19,112,20+2*pairs//60*4+4)
+    return b,o
+
+
+def test_errors_behind_the_list_about_an_opening(tmp_path, runs):
+    """A run without the openings shows what the others do not: a pad whose own opening reaches a track."""
+    b,o = under_a_window(120)
+    pad(b,30,90,'T',1,.5).SetLocalSolderMaskMargin(300000)
+    add(b,k.NETINFO_ITEM(b,'U'))
+    near = track(b,(30.75,85),(30.75,95),'U')
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0))
+    report = drc(pcb)
+    assert len(runs)==3 and report['apart']==['solder_mask_bridge']
+    assert drc_key.hidden(report)==['solder_mask_bridge']
+    assert near.m_Uuid.AsString() in names(copper(report,'solder_mask_bridge'))
+    ids = {o.m_Uuid.AsString()}
+    clear = drc_key.outside(report,ids)
+    assert not drc_key.hidden(clear) and drc_key.hidden(report)
+    assert [near.m_Uuid.AsString() in names([v]) for v in clear['violations'] if v['type']=='solder_mask_bridge']==[True]
+
+
+def test_a_new_error_is_seen_beside_a_full_list_about_an_opening(tmp_path):
+    """Only with the openings named by the caller, and only when the report before could be told apart."""
+    def report(x):
+        b,o = under_a_window(120)
+        pad(b,30,90,'T',1,.5).SetLocalSolderMaskMargin(300000)
+        add(b,k.NETINFO_ITEM(b,'U'))
+        track(b,(x,85),(x,95),'U')
+        return drc(save(b,tmp_path/str(x),dict(min_hole_clearance=0))),{o.m_Uuid.AsString()}
+    checks = lambda r:Counter(v['type'] for v in r['violations'] if v['severity']=='error')
+    far,ids = report(32)
+    near,more = report(30.75)
+    ids |= more
+    assert not drc_key.extra(far,far,checks,ids)
+    assert drc_key.extra(near,far,checks,ids)==Counter(solder_mask_bridge=1)
+    assert not drc_key.extra(far,near,checks,ids)
+    assert drc_key.extra(far,far,checks)                       # no word about the openings
+    blind = {key:value for key,value in far.items() if key!='apart'}
+    assert drc_key.extra(far,blind,checks,ids)
+    assert drc_key.extra(blind,far,checks,ids)
+
+
+@pytest.mark.parametrize('pairs',[20,120])
+def test_copper_is_optimized_beside_an_opening(tmp_path, pairs):
+    """A large opening fills the list of KiCad. Tracks beside it still get straight, those in it stay as they are."""
+    import optimize
+    from freeze import capture
+    b,o = under_a_window(pairs)
+    steps = [(20,80),(21,80),(21,81),(22,81),(22,82),(23,82),(23,83),(24,83),(24,84),(30,84)]
+    for net,up in (('T',0),('N',-16)):                        # N lies in an opening of its own
+        for x,y in (steps[0],steps[-1]):
+            pad(b,x,y+up,net,.8,.4)
+        for start,end in zip(steps,steps[1:]):
+            track(b,(start[0],start[1]+up),(end[0],end[1]+up),net)
+    window(b,18,62,32,70)
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0))
+    (tmp_path/'profile.json').write_text('{}')
+    (tmp_path/'frozen.json').write_text(json.dumps(capture(b,[])))
+    done = subprocess.run([sys.executable,'-B',optimize.__file__,pcb,tmp_path/'out','--profile',tmp_path/'profile.json',
+                           '--frozen',tmp_path/'frozen.json'],text=True,capture_output=True,timeout=300)
+    assert done.returncode in (0,2),done.stdout+done.stderr
+    result = k.LoadBoard(str(tmp_path/'out/report'/pcb.name))
+    def path(board,net):
+        return sorted(sorted(((t.GetStart().x,t.GetStart().y),(t.GetEnd().x,t.GetEnd().y))) for t in board.GetTracks() if t.GetNetname()==net)
+    assert len(path(result,'T'))<=3,done.stdout
+    if pairs==120:                                            # else KiCad has listed all, and nothing about that opening
+        assert path(result,'N')==path(b,'N')
+    assert not drc_key.new(plain(tmp_path/'out/report'/pcb.name,*ALL),plain(pcb,*ALL),lambda r:Counter(v['type'] for v in r['violations']))
+
+
 def test_error_that_names_no_track(tmp_path):
     """KiCad may name an opening in the mask and a pad for an error that a track has caused."""
     b = crowd(1)

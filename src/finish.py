@@ -73,7 +73,8 @@ def signature(report, masks):
 
 
 def extra(report, before, masks, compare=drc_key.extra):
-    return compare(report,before,lambda r:signature(r,masks))
+    known=dict(guarded=masks) if compare is drc_key.extra else {}
+    return compare(report,before,lambda r:signature(r,masks),**known)
 
 
 def fixed(b,profile):

@@ -126,9 +126,15 @@ def schematic(pcb,r):
             return subprocess.run(['kicad-cli','sch','export','netlist','-o',str(Path(folder)/'a.net'),str(sheet)],
                                   capture_output=True).returncode==0
 
+    def short(path):
+        try:
+            return os.path.relpath(path,pcb.parent)
+        except ValueError:  # Another drive on Windows.
+            return str(path)
+
     def absent(path,ref):
         # The snapshot takes only regular files of the project folder.
-        origin = Path(skipped.get(os.path.relpath(path,pcb.parent),''))
+        origin = Path(skipped.get(short(path),''))
         if not origin.is_file():
             text = LOST_SHEET
         else:
@@ -162,7 +168,7 @@ def schematic(pcb,r):
     visit(pcb.parent,top_sheets(pcb))
     for sheet in sheets:
         if not (whole and sheet==top) and not opens(sheet):
-            add(r,'DRC','schematic',os.path.relpath(sheet,pcb.parent)+' · '+BAD_SHEET)
+            add(r,'DRC','schematic',short(sheet)+' · '+BAD_SHEET)
             if sheet==top:
                 return False
             continue

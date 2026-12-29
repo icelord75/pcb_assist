@@ -106,3 +106,21 @@ assert shown==[True,(1,-2),False,(1,-2)]
 """
     subprocess.run([sys.executable,'-B','-c',code,DEMO,tmp_path/'result.kicad_pcb'],
                    env=dict(os.environ,QT_QPA_PLATFORM='offscreen'),check=True,timeout=30)
+
+
+def test_sheet_on_another_drive(tmp_path, monkeypatch):
+    """Windows has no relative path from one drive to another."""
+    import dfm
+    pcb=tmp_path/'a.kicad_pcb'
+    pcb.write_text('')
+    pcb.with_suffix('.kicad_sch').write_text('(kicad_sch (sheet (property "Sheetfile" "/other/drive/x.kicad_sch")))')
+    real=dfm.os.path.relpath
+    def relpath(path,start):
+        if not str(path).startswith(str(tmp_path)):
+            raise ValueError("path is on mount 'E:', start on mount 'C:'")
+        return real(path,start)
+    monkeypatch.setattr(dfm.os.path,'relpath',relpath)
+    monkeypatch.setattr(dfm.subprocess,'run',lambda *args,**options:dfm.subprocess.CompletedProcess(args,0))
+    r=dict(findings=[],errors=[],warnings=[],notes=[])
+    dfm.schematic(pcb,r)
+    assert any('x.kicad_sch' in str(row) for row in r['findings'])

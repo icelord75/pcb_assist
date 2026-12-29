@@ -287,7 +287,7 @@ def search(args, out, pcb, board, cfg, wide, binary, limits):
     if keep and result.returncode not in (0,1,2):
         # The spokes must never cost the route.
         failed=f'router exit {result.returncode}, routed again without them'
-        (out/'passes.log').rename(out/'passes.spokes.log')
+        move(out/'passes.log',out/'passes.spokes.log')
         result=run_state.engine(command,out,seconds,watch=watch)
     plan.report(failed)
     if result.returncode:
@@ -303,11 +303,21 @@ def said(out, starts):
         return list(dict.fromkeys(line.strip() for line in log if line.startswith(starts)))
 
 
+def move(file, dest):
+    """rename(). On Windows the window may be reading the file at this moment."""
+    for wait in (.02,.05,.1,.2,.5,1):
+        try:
+            return file.rename(dest)
+        except PermissionError:
+            time.sleep(wait)
+    return file.rename(dest)
+
+
 def aside(out, names, dest):
     """Move the files of a try to its own folder, or back."""
     dest.mkdir(exist_ok=True)
     for name in names:
-        (out/name).rename(dest/name)
+        move(out/name,dest/name)
 
 
 def further(board, cfg, history, own_gap):

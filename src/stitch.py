@@ -158,7 +158,7 @@ def run(src,out,raw,rules,profile,frozen,notify,board):
         dest=copy_project(src,out/f'trial-{trial}')
         k.SaveBoard(str(dest),b,True)
         try:
-            if drc_key.extra(drc(dest),baseline,fingerprint):
+            if drc_key.extra(drc(dest),baseline,fingerprint,masks):
                 raise ValueError('New DRC findings')
             b=k.LoadBoard(str(dest))
             guard(b,added,records)

@@ -791,6 +791,8 @@ def check_key(row,mask_ids=()):
 
 
 def bad_masks(board,report):
+    """{ID: (layer, box)} of the openings in the mask that KiCad has found fault with, of all if its list of them was full."""
+    every='solder_mask_bridge' in report.get('apart',())
     bad={i['uuid'] for v in report['violations'] if v['type']=='solder_mask_bridge'
          for i in v['items']}
     result={}
@@ -799,6 +801,15 @@ def bad_masks(board,report):
         if layer is not None and uid(item) in bad:
             box=item.GetBoundingBox()
             result[uid(item)]=(layer,box.GetX(),box.GetY(),box.GetRight(),box.GetBottom())
+    if every:
+        for item in [*board.GetDrawings(),*board.Zones(),*board.GetPads(),
+                     *(g for fp in board.GetFootprints() for g in [*fp.GraphicalItems(),*fp.GetFields(),*fp.Zones()])]:
+            if not item.IsOnCopperLayer():
+                box=item.GetBoundingBox()
+                for mask,layer in ((k.F_Mask,k.F_Cu),(k.B_Mask,k.B_Cu)):
+                    if item.IsOnLayer(mask):
+                        name=uid(item)+('' if uid(item) not in result or result[uid(item)][0]==layer else ' back')
+                        result[name]=(layer,box.GetX(),box.GetY(),box.GetRight(),box.GetBottom())
     return result
 
 
@@ -1227,7 +1238,8 @@ def main():
         # Widening removes the tracks that are too narrow for a rule, so a full list of them hides nothing.
         if least and any(map(class_widths.narrow_list,pair)):
             pair=map(class_widths.without_narrow,pair)
-        return compare(*pair,lambda r:Counter(map(key,violations(r))))
+        known=dict(guarded=masks) if compare is drc_key.extra else {}
+        return compare(*pair,lambda r:Counter(map(key,violations(r))),**known)
     guard=spoke_guard.Guard(src,b)
     watch=barriers.trusted(src)
     stats={'before':metrics(b,power),'via_limit':cfg.get('via_limit')}

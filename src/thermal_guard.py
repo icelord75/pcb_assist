@@ -167,10 +167,10 @@ def override(text, changes):
     return text
 
 
-def acceptable(old,new,checks=None):
+def acceptable(old,new,checks=None,masks=()):
     if checks is None:
         from grid2 import diagnostics as checks
-    return len(failed(new))<len(failed(old)) and not drc_key.extra(new,old,checks)
+    return len(failed(new))<len(failed(old)) and not drc_key.extra(new,old,checks,masks)
 
 
 def protect(pcb,cfg,skip=(),via_limit=None,floor=None):
@@ -365,7 +365,7 @@ def protect(pcb,cfg,skip=(),via_limit=None,floor=None):
             if useful and not job:
                 trial(stage,offset,angle,nominal,useful)
             return
-        if empty or not acceptable(report,result,checks):
+        if empty or not acceptable(report,result,checks,masks):
             return
         after = spokes.survey(saved)
         if spokes.cut_off(saved,after)-cut:

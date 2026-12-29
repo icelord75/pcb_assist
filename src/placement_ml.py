@@ -282,10 +282,6 @@ def main():
         print(json.dumps(dict(groups=len(pools), held_out=report,
                               status='ok' if report else 'insufficient data'), indent=2))
     else:
-        if args.model.is_dir():
-            from placement_multi import hybrid_scores
-            print(json.dumps(hybrid_scores(args.model,json.load(sys.stdin)),allow_nan=False))
-            return
         from catboost import CatBoostRanker
         model = CatBoostRanker()
         model.load_model(str(args.model))

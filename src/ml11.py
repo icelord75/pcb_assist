@@ -2,7 +2,9 @@
 import json,subprocess,tempfile
 from collections import Counter
 from pathlib import Path
-from full_learning import valid
+
+def valid(result):
+    return result['status']=='routed' and not result['opens'] and not result['added']
 
 def select_retry(order,results,limit=2):
     ids=list(dict.fromkeys(order))[:limit]
@@ -36,7 +38,7 @@ def probe(src,board,original,tmp):
     with tempfile.TemporaryDirectory(dir=tmp) as folder:
         from assist import snapshot
         pcb=snapshot(src,Path(folder))
-        pcb.rename(pcb.with_suffix('.bak-20261223-input'))
+        pcb.rename(pcb.with_suffix('.bak-input'))
         if not k.SaveBoard(str(pcb),board,True):raise ValueError('Could not save zone probe')
         audit=pcb.parent/'probe.json'
         subprocess.run(['kicad-cli','pcb','drc','--all-track-errors','--severity-all','--refill-zones',

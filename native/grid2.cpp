@@ -485,7 +485,7 @@ int run(int argc,char**argv){
         if(smooth){
             string raw=string(argv[1])+".raw";
             output(raw+".tmp");
-            if(rename((raw+".tmp").c_str(),raw.c_str()))throw runtime_error("raw output");
+            filesystem::rename(raw+".tmp",raw);
 #ifdef GRID2_RELIEF
             spokes::polish();
 #else
