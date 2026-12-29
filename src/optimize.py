@@ -3,6 +3,7 @@ import argparse
 import os
 from datetime import date
 from collections import defaultdict, Counter
+import itertools
 import json
 import math
 from pathlib import Path
@@ -791,25 +792,38 @@ def check_key(row,mask_ids=()):
 
 
 def bad_masks(board,report):
-    """{ID: (layer, box)} of the openings in the mask that KiCad has found fault with, of all if its list of them was full."""
-    every='solder_mask_bridge' in report.get('apart',())
+    """{ID: (layer, box)} of the openings in the mask that KiCad has found fault with, of all if its list of them was full.
+
+    Objects may share an ID, so the next ones get a number behind it. In a full list only findings about an opening may be
+    set aside, see drc_key.outside(). There an ID that copper has as well, or that is empty, always gets a number: no
+    finding has such a name, and those with the bare ID stay.
+    """
+    result={}
+    def put(item,layer,margin=0,taken=()):
+        name=uid(item)
+        if name in taken or name in result:
+            name=next(f'{name} {n}' for n in itertools.count(2) if f'{name} {n}' not in result)
+        box=item.GetBoundingBox()
+        result[name]=(layer,box.GetX()-margin,box.GetY()-margin,box.GetRight()+margin,box.GetBottom()+margin)
+    if 'solder_mask_bridge' in report.get('apart',()):
+        items=[*board.GetDrawings(),*board.Zones(),*board.GetPads(),
+               *(g for fp in board.GetFootprints() for g in [*fp.GraphicalItems(),*fp.GetFields(),*fp.Zones()])]
+        taken={drc_key.EMPTY,*(uid(t) for t in board.GetTracks()),*(uid(i) for i in items if i.IsOnCopperLayer())}
+        # An opening reaches copper from this distance on, and two that are nearer to each other become one.
+        rules=board.GetDesignSettings()
+        margin=rules.m_SolderMaskToCopperClearance+rules.m_SolderMaskMinWidth
+        for item in items:
+            if not item.IsOnCopperLayer():
+                for mask,layer in ((k.F_Mask,k.F_Cu),(k.B_Mask,k.B_Cu)):
+                    if item.IsOnLayer(mask):
+                        put(item,layer,margin,taken)
+        return result
     bad={i['uuid'] for v in report['violations'] if v['type']=='solder_mask_bridge'
          for i in v['items']}
-    result={}
     for item in [*board.GetDrawings(),*(g for fp in board.GetFootprints() for g in fp.GraphicalItems())]:
         layer={k.F_Mask:k.F_Cu,k.B_Mask:k.B_Cu}.get(item.GetLayer())
         if layer is not None and uid(item) in bad:
-            box=item.GetBoundingBox()
-            result[uid(item)]=(layer,box.GetX(),box.GetY(),box.GetRight(),box.GetBottom())
-    if every:
-        for item in [*board.GetDrawings(),*board.Zones(),*board.GetPads(),
-                     *(g for fp in board.GetFootprints() for g in [*fp.GraphicalItems(),*fp.GetFields(),*fp.Zones()])]:
-            if not item.IsOnCopperLayer():
-                box=item.GetBoundingBox()
-                for mask,layer in ((k.F_Mask,k.F_Cu),(k.B_Mask,k.B_Cu)):
-                    if item.IsOnLayer(mask):
-                        name=uid(item)+('' if uid(item) not in result or result[uid(item)][0]==layer else ' back')
-                        result[name]=(layer,box.GetX(),box.GetY(),box.GetRight(),box.GetBottom())
+            put(item,layer)
     return result
 
 
@@ -836,7 +850,10 @@ def mask_copper(board,masks,via_margin=350000):
             if z.IsOnLayer(l) and not z.GetIsRuleArea():
                 shape=k.SHAPE_POLY_SET(z.GetFilledPolysList(l))
                 shape.BooleanIntersection(clip)
-                fills[ref,uid(z)]=shape
+                name=ref,uid(z),z.GetNetname()
+                if name in fills:  # another zone with the same ID
+                    shape.BooleanAdd(fills[name])
+                fills[name]=shape
     return tracks,fills
 
 

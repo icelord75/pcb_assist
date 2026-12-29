@@ -600,6 +600,124 @@ def test_copper_is_optimized_beside_an_opening(tmp_path, pairs):
     assert not drc_key.new(plain(tmp_path/'out/report'/pcb.name,*ALL),plain(pcb,*ALL),lambda r:Counter(v['type'] for v in r['violations']))
 
 
+def mask_errors(pcb, folder, big):
+    """What KiCad says about the mask without the large opening that fills its list."""
+    b = k.LoadBoard(str(pcb))
+    for g in list(b.GetDrawings()):
+        if g.m_Uuid.AsString()==big:
+            b.Delete(g)
+    folder.mkdir()
+    k.SaveBoard(str(folder/'a.kicad_pcb'),b)
+    shutil.copy(pcb.with_suffix('.kicad_pro'),folder)
+    return copper(plain(folder/'a.kicad_pcb',*ALL),'solder_mask_bridge')
+
+
+def optimized(pcb, folder):
+    import optimize
+    from freeze import capture
+    (folder/'profile.json').write_text('{}')
+    (folder/'frozen.json').write_text(json.dumps(capture(k.LoadBoard(str(pcb)),[])))
+    done = subprocess.run([sys.executable,'-B',optimize.__file__,pcb,folder/'out','--profile',folder/'profile.json',
+                           '--frozen',folder/'frozen.json'],text=True,capture_output=True,timeout=300)
+    assert done.returncode in (0,2),done.stdout+done.stderr
+    return folder/'out/report'/pcb.name
+
+
+@pytest.mark.parametrize('mode',['own','repeated','empty'])
+def test_openings_with_the_same_id_are_all_guarded(tmp_path, mode):
+    """Boards of KiCad 5 repeat IDs. A track must not enter the opening whose ID another one has as well."""
+    b,o = under_a_window(120)
+    add(b,k.NETINFO_ITEM(b,'Q'))
+    track(b,(25,79),(25,80.5),'Q')
+    for x,y in ((20,80),(30,84)):
+        pad(b,x,y,'T',.8,.4)
+    around = [(20,80),(20,83),(21,83),(21,84),(30,84)]
+    for start,end in zip(around,around[1:]):
+        track(b,start,end,'T')
+    ids = [window(b,*box).m_Uuid.AsString() for box in ((21.5,79.8,25.2,82.5),(60,90,62,92))]
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0))
+    text = pcb.read_text()
+    for name in ids if mode!='own' else ():
+        text = text.replace(name,ids[0] if mode=='repeated' else drc_key.EMPTY)
+    pcb.write_text(text)
+    big = o.m_Uuid.AsString()
+    assert not mask_errors(pcb,tmp_path/'before',big)
+    assert not mask_errors(optimized(pcb,tmp_path),tmp_path/'after',big)
+
+
+def test_a_pour_does_not_grow_towards_an_opening(tmp_path):
+    """With a distance between mask and copper in the rules KiCad finds fault before the pour reaches the opening."""
+    b,o = under_a_window(120)
+    add(b,k.NETINFO_ITEM(b,'Q'))
+    track(b,(15,80.5),(15,81.5),'Q')
+    for x in (8,22):
+        pad(b,x,88,'T',.8,.4)
+    around = [(8,88),(8,82.5),(22,82.5),(22,88)]
+    for start,end in zip(around,around[1:]):
+        track(b,start,end,'T')
+    pad(b,30,85,'GND',1,.5)
+    window(b,10,80,20,82)
+    zone(b,5,82.08,35,95,'GND').SetLocalClearance(200000)
+    k.ZONE_FILLER(b).Fill(b.Zones())
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0,solder_mask_to_copper_clearance=.1))
+    big = o.m_Uuid.AsString()
+    assert not mask_errors(pcb,tmp_path/'before',big)
+    assert not mask_errors(optimized(pcb,tmp_path),tmp_path/'after',big)
+
+
+def test_names_of_openings():
+    """No finding about copper may pass for one about an opening, and every opening has its place."""
+    from optimize import bad_masks
+    b = k.BOARD()
+    p = pad(b,30,30,'P')
+    openings = [window(b,x,1,x+1,2) for x in (1,3,5,7,9)]
+    ids = [item.m_Uuid.AsString() for item in openings]
+    names = {ids[1]:ids[0],ids[2]:p.m_Uuid.AsString(),ids[3]:drc_key.EMPTY}
+    class Twin:
+        def __init__(self, item, name):
+            self.item,self.m_Uuid = item,k.KIID(name)
+        def __getattr__(self, name):
+            return getattr(self.item,name)
+    class Board:
+        def __getattr__(self, name):
+            return getattr(b,name)
+        def GetDrawings(self):
+            return [Twin(item,names.get(name,name)) for item,name in zip(openings,ids)]
+    b.GetDesignSettings().m_SolderMaskToCopperClearance = 100000
+    found = bad_masks(Board(),dict(violations=[],apart=['solder_mask_bridge']))
+    assert sorted(round(box[1]/1e6,1) for box in found.values())==[.9,2.9,4.9,6.9,8.9]
+    assert {ids[0],ids[4]}=={name for name in found if ' ' not in name}
+
+
+def test_smoothing_of_a_region_ends_beside_an_opening(tmp_path):
+    """The check of the finished board sets aside the same findings as the one before it."""
+    import straighten
+    b,o = under_a_window(120)
+    steps = [(20,80),(21,80),(21,81),(22,81),(22,82),(23,82),(23,83),(24,83),(24,84),(30,84)]
+    for x,y in (steps[0],steps[-1]):
+        pad(b,x,y,'T',.8,.4)
+    for start,end in zip(steps,steps[1:]):
+        track(b,start,end,'T')
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0))
+    out = tmp_path/'out'
+    straighten.run(pcb,out,dict(net='T'),{},{},{},lambda *args,**options:None,k.LoadBoard(str(pcb)))
+    assert json.loads((out/'summary.json').read_text())['accepted']
+
+
+def test_ground_vias_beside_an_opening(tmp_path):
+    import stitch
+    b,o = under_a_window(120)
+    pad(b,30,85,'GND',1,.5)
+    for layer in (k.F_Cu,k.B_Cu):
+        zone(b,5,75,60,95,'GND').SetLayer(layer)
+    k.ZONE_FILLER(b).Fill(b.Zones())
+    pcb = save(b,tmp_path/'src',dict(min_hole_clearance=0))
+    out = tmp_path/'out'
+    stitch.run(pcb,out,dict(limit=3,via_mm=.6,drill_mm=.3),{},dict(signal_check={}),{},lambda *args,**options:None,k.LoadBoard(str(pcb)))
+    assert len(json.loads((out/'summary.json').read_text())['added'])==3
+    assert not mask_errors(out/'report'/pcb.name,tmp_path/'after',o.m_Uuid.AsString())
+
+
 def test_error_that_names_no_track(tmp_path):
     """KiCad may name an opening in the mask and a pad for an error that a track has caused."""
     b = crowd(1)
@@ -661,9 +779,12 @@ def test_tracks_below_a_minimum_fill_a_list():
     assert class_widths.hidden(cut)==['clearance']
 
 
-def test_finishing_behind_a_full_list(tmp_path):
-    """A list that may hide errors of tracks forbids changes of copper only."""
+@pytest.mark.parametrize('told',[False,True])
+def test_finishing_behind_a_full_list(tmp_path, monkeypatch, told):
+    """A list that may hide errors of tracks forbids changes of copper only. told: a run without the opening names the rest."""
     from finish import Finish
+    if not told:
+        monkeypatch.setattr(drc_key,'quiet',lambda *args:None)
     b = crowd(300)
     for p in b.GetPads():
         p.SetLocalSolderMaskMargin(100000)
@@ -681,7 +802,8 @@ def test_finishing_behind_a_full_list(tmp_path):
     work.run(None)
     assert [(row['stage'],row['status']) for row in work.history if row['stage']=='text']==[('text','accepted')]
     assert not work.copper and (tmp_path/'out/result'/src.name).is_file()
-    assert work.trial('thermals',lambda b,p:dict(text=True))[2]==['solder_mask_bridge']
+    assert ('apart' in work.report)==told
+    assert work.trial('thermals',lambda b,p:dict(text=True))[2]==([] if told else ['solder_mask_bridge'])
 
 
 def test_placement_with_a_full_list():

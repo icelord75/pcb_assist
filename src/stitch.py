@@ -178,7 +178,8 @@ def run(src,out,raw,rules,profile,frozen,notify,board):
     build_report([sys.executable,'-B',Path(__file__).with_name('assist.py'),source,report,
                   '--base',src,'--profile',config],report)
     final=report/src.name
-    if (drc_key.extra if accepted else drc_key.new)(drc(final),baseline,fingerprint):
+    audit=drc(final)
+    if drc_key.extra(audit,baseline,fingerprint,masks) if accepted else drc_key.new(audit,baseline,fingerprint):
         raise ValueError('New DRC findings in final board')
     b=k.LoadBoard(str(final))
     if ids:

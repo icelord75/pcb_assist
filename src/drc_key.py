@@ -172,7 +172,7 @@ def run(command, **options):
                     else:
                         report['violations'].append(v)
         add(second,cut|COPPER if cut&COPPER else cut)
-        if opened&full(second):
+        if opened&cut:
             third = quiet(command,project,rules or b'',options.get('timeout',900),False)
             if third and not opened&full(third):
                 add(third,opened)

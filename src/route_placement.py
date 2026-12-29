@@ -331,7 +331,7 @@ def search(src,out,allowed,unlock,binary,seed,seconds,step,limit,feedback=None,
     moves=placement_context.enrich(board,moves)
     ordered=placement_ml.rank(moves,model,ml_python,keep_first)
     if model:
-        method='gain' if ordered is moves else ('hybrid' if keep_first or Path(model).is_dir() else 'catboost')
+        method='gain' if ordered is moves else ('hybrid' if keep_first else 'catboost')
         dump(out/'ranking.json',dict(method=method,
                                      model=Path(model).name))
     if drc_model and drc_shortlist and ordered:
