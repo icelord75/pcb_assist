@@ -380,3 +380,38 @@ def test_every_reason_is_translated():
     said = {node.args[0].value for path in SRC.glob('*.py') for node in ast.walk(ast.parse(path.read_text(encoding='utf-8')))
             if isinstance(node, ast.Call) and getattr(node.func, 'id', '') == 'say' and isinstance(node.args[0], ast.Constant)}
     assert said <= replace_words.TEXT.keys()
+
+
+def test_a_closed_outline_leads_to_the_result(tmp_path):
+    """The run closes the outline in its result only. The button must say so instead of asking for the same again."""
+    board = sample()
+    whole = next(d for d in board.GetDrawings() if d.GetLayer() == k.Edge_Cuts)
+    corners = whole.GetRectCorners()
+    board.Delete(whole)
+    for n, corner in enumerate(corners):
+        line = k.PCB_SHAPE(board, k.SHAPE_T_SEGMENT)
+        line.SetLayer(k.Edge_Cuts)
+        line.SetStart(corner)
+        line.SetEnd(corners[(n+1) % 4]+k.VECTOR2I(0 if n else 12000, 0))  # 12 µm past the corner
+        board.Add(line)
+    window(tmp_path, OPEN+"""
+from PyQt6.QtWidgets import QFileDialog
+w.language.setCurrentText('EN')
+source=w.src.read_bytes(); offered=[]
+QFileDialog.getOpenFileName=lambda parent,title,start,kinds:(offered.append(Path(start)) or (start if start.endswith('.kicad_pcb') else ''),'')
+assert w.base['edges']['status']=='ready' and w.repair.isChecked()
+assert not w.replace_btn.isEnabled() and 'Close gaps on copy' in w.replace_btn.toolTip(),w.replace_btn.toolTip()
+w.choose(); assert offered==[w.src.parent]
+for box in (w.place,w.route): box.setChecked(False)
+w.go.click(); wait(lambda:w.proc is None)
+assert w.result and w.result.is_file(),w.log.toPlainText()
+assert not w.replace_btn.isEnabled()
+seen=set()
+for lang in ('RU','DE','ZH','EN'):
+    w.language.setCurrentText(lang); seen.add(w.replace_btn.toolTip())
+assert len(seen)==4 and 'choose the result' in w.replace_btn.toolTip(),seen
+result=w.result; w.choose(); wait(lambda:w.proc is None)
+assert offered[-1]==result and w.src==result.resolve() and w.base['edges']['status']=='ok'
+assert w.replace_btn.isEnabled(),w.replace_btn.toolTip()
+w.choose(); assert offered[-1]==w.src.parent       # nothing left to offer
+""", saved(tmp_path, board))

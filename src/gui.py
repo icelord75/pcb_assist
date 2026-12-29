@@ -1660,8 +1660,8 @@ class Window(QWidget):
             QMessageBox.warning(self,'PCB Assist',str(exc))
 
     def choose(self):
-        name,_=QFileDialog.getOpenFileName(self,self.t('Открыть плату','Open board'),
-                    str(self.src.parent if self.src else Path.home()),'KiCad (*.kicad_pcb)')
+        start=self.closed_result() or (self.src.parent if self.src else Path.home())
+        name,_=QFileDialog.getOpenFileName(self,self.t('Открыть плату','Open board'),str(start),'KiCad (*.kicad_pcb)')
         if name:
             self.load_board(Path(name))
 
@@ -1931,9 +1931,20 @@ class Window(QWidget):
         if self.zone.isChecked():
             return self.t('Снимите галочку «В рамке»: детали переставляются на всей плате',
                           'Turn “In selection” off: parts are rearranged on the whole board')
-        if self.base.get('edges',{}).get('status','ok')!='ok':
+        status=self.base.get('edges',{}).get('status','ok')
+        if status!='ok' and self.closed_result():
+            return self.t('Контур замкнут в результате, а здесь открыт исходный файл. Нажмите «Открыть плату» и выберите результат',
+                          'The outline is closed in the result, but the original file is open here. Press “Open board” and choose the result')
+        if status=='ready':
+            return self.t('Сначала замкните контур: отметьте «Замкнуть на копии», нажмите «Запустить» и откройте результат',
+                          'Close the outline first: tick “Close gaps on copy”, press “Run” and open the result')
+        if status!='ok':
             return self.t('Сначала замкните контур платы','Close the board outline first')
         return ''
+
+    def closed_result(self):
+        """The result of a run that closed the outline of this board. The window still has the original open."""
+        return self.result if self.repaired and self.result and self.result.is_file() else None
 
     def rearrange(self):
         dialog=replace_gui.Rearrange(self,self.job_inputs())

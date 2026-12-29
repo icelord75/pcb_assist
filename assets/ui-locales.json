@@ -1211,6 +1211,8 @@
   "Only for two-layer boards": ["Nur für zweilagige Platinen", "仅支持两层板"],
   "Turn “In selection” off: parts are rearranged on the whole board": ["Schalten Sie „Im Auswahlbereich“ aus: Bauteile werden auf der ganzen Platine neu angeordnet", "请关闭“选区内”：元件会在整块板上重新排列"],
   "Close the board outline first": ["Schließen Sie zuerst den Platinenumriss", "请先闭合板框"],
+  "The outline is closed in the result, but the original file is open here. Press “Open board” and choose the result": ["Im Ergebnis ist der Umriss geschlossen, hier ist aber noch die Originaldatei geöffnet. Klicken Sie auf „Platine öffnen“ und wählen Sie das Ergebnis", "结果中的板框已闭合，但此处打开的仍是原始文件。请点击“打开电路板”并选择该结果"],
+  "Close the outline first: tick “Close gaps on copy”, press “Run” and open the result": ["Schließen Sie zuerst den Umriss: „Lücken in Kopie schließen“ anhaken, starten und das Ergebnis öffnen", "请先闭合板框：勾选“在副本上闭合缺口”，运行后打开结果"],
   "New places for the parts on a copy. Connectors stay. Experimental.": ["Neue Plätze für die Bauteile auf einer Kopie. Stecker bleiben. Experimentell.", "在副本上为元件寻找新位置。连接器不动。实验性功能。"],
   "Preparing the copy": ["Kopie wird vorbereitet", "正在准备副本"],
   "Looking for new places": ["Neue Plätze werden gesucht", "正在寻找新位置"],
