@@ -36,3 +36,13 @@ def test_windows_builds_every_program_of_the_app():
         if 'desktop_runtime.program(' in text:
             used|=set(re.findall(r"'(\w+)\.cpp'",text))
     assert {'grid','grid2','anneal','microstrip'}<=used and used<=built,used-built
+
+
+def test_constants_that_windows_lacks():
+    """MinGW has no M_PI and the like with -std=c++17, and the packages are built on Windows only."""
+    import re
+    root = Path(__file__).resolve().parents[1]
+    for file in [*(root/'native').iterdir(),*(root/'windows').glob('*.cpp')]:
+        if file.suffix in ('.h','.cpp'):
+            code = re.sub(r'//.*','',file.read_text(encoding='utf-8'))
+            assert not re.search(r'\bM_[A-Z]\w*',code),file.name

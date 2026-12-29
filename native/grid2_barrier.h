@@ -105,10 +105,11 @@ template<class Nets> void setup(const Nets& nets,const map<int,int>& wide){
         }
     };
     size(radius);size(viaRadius);
+    const double turn=acos(-1.)/4;                      // M_PI is missing on Windows
     auto circle=[&](double half){                       // the maps are made for a track of the usual width
         Rim cells;
         if(const double far=(half-radius)/pitch;far>0)for(int k:{0,1,2,3,4,5,6,7})
-            cells.push_back({int(lround(cos(k*M_PI/4)*far)),int(lround(sin(k*M_PI/4)*far))});
+            cells.push_back({int(lround(cos(k*turn)*far)),int(lround(sin(k*turn)*far))});
         else cells={{0,0}};
         return cells;
     };
