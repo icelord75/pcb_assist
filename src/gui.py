@@ -5,14 +5,20 @@ from project_paths import ASSETS, ROOT, SRC
 import desktop_runtime
 import crash_report
 import live_race
+import net_answers
 import demos
+import drc_key
 import desktop_options
 import artwork
+import board_frame
+import busy
 import viewer3d
 import copy
 from manual import draft, pose
 from net_pick import candidates as net_hits, pad_path
 import hashlib
+import replace_gui
+import route_note
 import run_history
 import run_state
 import run_workspace
@@ -26,7 +32,7 @@ import signal
 import subprocess
 import sys
 import time
-from PyQt6.QtCore import Qt, QTimer, QProcess, QProcessEnvironment, QPointF, QRectF, QSettings, QUrl
+from PyQt6.QtCore import Qt, QTimer, QEasingCurve, QVariantAnimation, QProcess, QProcessEnvironment, QPointF, QRectF, QSettings, QUrl
 from PyQt6.QtGui import (QPainter, QPainterPath, QColor, QPen, QIcon, QFont,
                          QDesktopServices, QKeySequence)
 from PyQt6.QtWidgets import (QApplication, QWidget, QLabel, QFrame, QVBoxLayout,
@@ -150,6 +156,11 @@ class Board(QWidget):
         self.parallel_mark=(None,None)
         self.zoom=1.
         self.pan=QPointF()
+        self.around=None  # board_frame.frame(), None for the board alone
+        self.slide=QVariantAnimation(self)
+        self.slide.setDuration(600)
+        self.slide.setEasingCurve(QEasingCurve.Type.InOutCubic)
+        self.slide.valueChanged.connect(self.update)
         self.moving=None
         self.anchor=None
         self.drag=None
@@ -169,8 +180,26 @@ class Board(QWidget):
         self.pan=QPointF()
         self.sync_view()
 
+    def aim(self,around,smooth=False):
+        """Show this rectangle, or the board alone. Another one takes back the zoom of the user."""
+        if around==self.around:
+            return
+        start=self.visible_part() if smooth else None
+        self.slide.stop()
+        self.around=around
+        if smooth:
+            self.slide.setStartValue(QRectF(*start))
+            self.slide.setEndValue(QRectF(*(around or self.app.base['bounds'])))
+            self.slide.start()
+        self.fit()
+
+    def visible_part(self):
+        if self.slide.state()==QVariantAnimation.State.Running:
+            return self.slide.currentValue().getRect()
+        return self.around or self.app.base['bounds']
+
     def transform(self):
-        x,y,w,h=self.app.base['bounds']
+        x,y,w,h=self.visible_part()
         margin=146 if hasattr(self,'editor') else 50
         self.scale=min((self.width()-margin)/max(.01,w),(self.height()-margin)/max(.01,h))*self.zoom
         self.sign=-1 if self.layer=='B.Cu' else 1
@@ -734,6 +763,7 @@ class Window(QWidget):
         self.decoupling={}
         self.signal_settings=None
         self.power_widths={}
+        self.power_targets={}
         self.region=None
         self.region_info=(0,0)
         self.region_colors={}
@@ -741,16 +771,20 @@ class Window(QWidget):
         self.race=None
         self.standings=None
         self.results_dialog=None
+        self.replaced=None
+        self.outcome=None
         self.rule_set=None
         self.profile_locks=set()
         self.files={}
         self.proc=None
+        self.usual=None  # minutes that a run with new places takes as a rule
         self.phase='empty'
         self.rejects=[]
         self.marker_timeout=QTimer(self)
         self.marker_timeout.setSingleShot(True)
         self.marker_timeout.timeout.connect(self.clear_marks)
         self.src=self.base=self.active=self.root=self.result=None
+        self.routing=False  # the tracks of this run are being made, or are finished
         self.findings=[]
         self.passes=[]
         self.last_part=''
@@ -820,6 +854,7 @@ class Window(QWidget):
         self.pair_btn=self.button(pair_row,'Пара…','Pair…',self.pair_route)
         self.smooth_btn=self.button(pair_row,'Сгладить…','Straighten…',self.straighten)
         self.length_btn=self.button(left,"Выравнивание длин…","Match lengths…",self.match_lengths)
+        self.replace_btn=self.button(left,'Переставить детали…','Rearrange parts…',self.rearrange)
         self.config_note=label(left,'','muted')
         self.config_note.setWordWrap(True)
         left.addSpacing(6)
@@ -894,6 +929,7 @@ class Window(QWidget):
         self.button(nav,'Вписать','Fit',lambda:self.canvas.fit())
         self.art_btn=self.button(nav,'Постер…','Artwork…',lambda:artwork.dialog(self))
         self.view3d=self.button(nav,"3D","3D",lambda:viewer3d.show(self))
+        self.busy=busy.Banner(self,mid)
         split=QSplitter(Qt.Orientation.Vertical)
         self.canvas=Board(self)
         self.motion=live_race.Motion(self.canvas)
@@ -947,10 +983,11 @@ class Window(QWidget):
         self.issues.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Expanding)
         self.issues.currentRowChanged.connect(self.locate)
         right.addWidget(self.issues,1)
+        self.variants_btn=self.button(right,'Сравнение вариантов…','Compare variants…',self.show_outcome)
         self.dashboard_btn=self.button(right,'Итоги и карта…','Dashboard…',self.dashboard)
         self.kicad=self.button(right,'Открыть в KiCad','Open in KiCad',self.open_pcb)
         self.html=self.button(right,'HTML-отчёт','HTML report',lambda:self.open_path(self.report/'index.html'))
-        self.stack_btn=self.button(right,"Стек и импеданс…","Stackup & impedance…",self.edit_stack)
+        self.stack_btn=self.button(right,"Стек и импеданс…","Stackup and impedance…",self.edit_stack)
         self.finish_btn=self.button(right,'Автодоводка…','Auto-finish…',self.auto_finish)
         self.fab=self.button(right,"Производство…","Fabrication…",self.export_fab)
         self.assembly_btn=self.button(right,"Сборка…","Assembly…",self.export_assembly)
@@ -1024,6 +1061,11 @@ class Window(QWidget):
         self.side_change()
         if self.standings and self.results_dialog:
             self.results_dialog.refresh(self.standings)
+        if self.outcome and self.outcome.isVisible():
+            number=self.outcome.number
+            self.show_outcome(self.outcome.root)
+            if number in self.outcome.pick:
+                self.outcome.choose(number)
         self.stats()
         self.enable()
 
@@ -1034,14 +1076,16 @@ class Window(QWidget):
                 'route':('Трассировка','Routing'),'audit':('Проверка','Checking'),
                 'start':('Подготовка','Preparing'),'done':('Завершено','Finished'),
                 'review':('Есть замечания','Review needed'),'error':('Ошибка','Error'),
+                'replace':('Новые места','New places'),'kept':('Осталась прежняя','Places kept'),'refused':('Отказ','Refused'),
                 'paused':('Пауза','Paused'),'stop':('Остановка','Stopping'),'stopped':('Остановлено','Stopped')}
-        self.progress.setVisible(self.phase=='optimize' and not self.result)
+        self.progress.setVisible(self.phase=='replace' or self.phase=='optimize' and not self.result)
         self.status.setText(self.t(*states[self.phase]))
-        self.status.setStyleSheet('background:#593932;color:#ffd299' if self.phase in ('error','review','stopped','no_winner') else '')
+        self.status.setStyleSheet('background:#593932;color:#ffd299' if self.phase in ('error','review','stopped','no_winner','refused') else '')
         self.pause_btn.setEnabled(bool(self.proc and not self.previewing and not self.stopping
             and not self.pausing and self.phase in ('route','race')))
         if self.pausing:
             self.status.setText(self.t('Сохраняю…','Saving…'))
+        self.busy.refresh()  # after the state above, which it repeats
         if not self.base:
             self.info.setText('—')
             self.summary.setText('—')
@@ -1070,12 +1114,15 @@ class Window(QWidget):
                 head=f'{max(0,1-n/self.initial_opens)*100:.1f} %'
             else:
                 head=self.t('Итоги','Results')
-            detail=self.t('Связность по KiCad','KiCad connectivity') if self.job['route'] else self.t('Проверка KiCad','KiCad audit')
+            detail=self.side_line(a) or (self.t('Связность по KiCad','KiCad connectivity') if self.job['route'] else self.t('Проверка KiCad','KiCad audit'))
         elif self.standings and self.phase in ('race','no_winner'):
             rows=self.standings['rows']
             finished=sum(r['state'] in ('ok','review','failed') for r in rows)
             head=f'{finished} / {len(rows)}'
             detail=self.t('Варианты','Attempts')+' · '+self.t('процессы ','workers ')+str(self.standings['workers'])
+        elif self.phase=='replace':
+            head=self.replace_step
+            detail=self.t(*replace_gui.STAGES[self.replace_stage])
         elif self.phase=='area':
             head=self.area_progress
             detail=self.last_part
@@ -1092,7 +1139,9 @@ class Window(QWidget):
         elif a.get('live') and self.phase=='route' and self.live_view.isChecked():
             frame=a['live']
             head=f"{frame['step']} / {self.grid_limit}"
-            if frame['total']<0:
+            if frame['net']=='@spokes':
+                detail=self.t('Сохраняю мостики · повреждено площадок','Keeping thermal spokes · damaged pads')+f" · {frame['routed']}"
+            elif frame['total']<0:
                 detail=self.t('Цепей за проход','Nets this pass')+f" · {frame['routed']} · {frame['net']}"
             else:
                 detail=self.t('Конфликты','Conflict points')+f" · {frame['total']}"
@@ -1107,7 +1156,7 @@ class Window(QWidget):
         if self.standings and self.phase=='race' and self.attempt:
             detail+=f' · Seed {self.attempt}'
         if self.standings and self.result:
-            detail=f"★ Seed {self.standings['winner']} · "+self.t('Победитель','Winner')
+            detail=f"★ Seed {self.standings['winner']} · "+self.t('Победитель','Winner')+(f'\n{line}' if (line:=self.side_line(a)) else '')
         self.summary.setText(head)
         self.stage.setToolTip(detail)
         self.stage.setText(detail)
@@ -1192,12 +1241,14 @@ class Window(QWidget):
         self.decouple_btn.setEnabled(bool(ready and self.src.with_suffix('.kicad_sch').is_file()))
         self.decouple_btn.setText(self.t('Развязка','Decouple')+(' •' if self.decoupling.get('pairs') else '…'))
         self.decouple_btn.setToolTip(self.t('Нужна одноимённая схема KiCad','Requires a matching KiCad schematic'))
-        self.power_btn.setEnabled(bool(ready and self.layers in (2,4) and self.base.get('traces') and not self.edits))
-        self.signals_btn.setEnabled(self.power_btn.isEnabled())
+        self.signals_btn.setEnabled(bool(ready and self.layers in (2,4) and self.base.get('traces') and not self.edits))
+        self.power_btn.setEnabled(bool(ready and self.layers in (2,4) and not (self.base.get('traces') and self.edits)))
         self.circuits_btn.setEnabled(bool(ready and not self.edits and self.src.with_suffix('.kicad_sch').is_file()))
         self.circuits_btn.setToolTip(self.t('Исходная плата и схема без несохранённых правок',
                                            'Opened board and schematic without pending edits'))
-        self.power_btn.setToolTip(self.t('Исходная плата без ручных правок','Opened source without manual edits'))
+        self.power_btn.setToolTip(self.t('Исходная плата без ручных правок','Opened source without manual edits')
+                                  if self.base and self.base.get('traces') else
+                                  self.t('Ток и ширина важных цепей до разводки','Current and width of important nets before routing'))
         self.edit.setEnabled(ready)
         self.edit.setText(self.t('Правка','Edit')+f' ({len(self.edits)})')
         self.edit.setToolTip(self.t('ЛКМ — переместить, ПКМ — фиксация и поворот',
@@ -1221,7 +1272,7 @@ class Window(QWidget):
         self.edge_note.setStyleSheet('color:#965100' if QApplication.instance().property('light') else 'color:#ffca80')
         self.repair.setToolTip(self.t('До 0,05 мм включительно. Оригинал сохраняется.',
                                      'Up to 0.05 mm inclusive. Original file stays intact.'))
-        has_profile=('place' in self.rule_set['profile'] if self.rule_set else bool(self.files.get('profile')))
+        has_profile=('place' in self.rule_set['profile'] if self.rule_set else self.has_rules())
         has_profile=has_profile or bool(self.access.get('ports') or self.decoupling.get('pairs'))
         staged=bool(copper and self.layers in (4,6,8) and
                     self.base['locked']==len(self.base['traces'])+len(self.base['vias']))
@@ -1290,6 +1341,12 @@ class Window(QWidget):
         self.smooth_btn.setVisible(copper and self.layers in (2,4))
         self.smooth_btn.setEnabled(bool(ready and self.layers in (2,4) and copper and not self.edits and status=='ok'
                                         and (not local or self.region)))
+        blocked=self.rearrange_blocked()
+        self.replace_btn.setEnabled(bool(ready and not blocked))
+        self.replace_btn.setToolTip(blocked or self.t('Новые места для деталей на копии. Разъёмы остаются. Опытная функция.',
+                                                      'New places for the parts on a copy. Connectors stay. Experimental.'))
+        self.variants_btn.setVisible(bool(self.replaced))
+        self.variants_btn.setEnabled(bool(ready and self.replaced))
         self.clear_zone.setVisible(local)
         self.clear_zone.setEnabled(ready and bool(self.region))
         self.area_note.setVisible(local)
@@ -1360,7 +1417,7 @@ class Window(QWidget):
                 rules=self.rule_set['grid'] if self.rule_set else (
                     read(Path(self.files['grid'])) if self.files.get('grid') else {})
                 request=dict(board=str(self.src),sha256=self.base.get('sha256'),
-                             targets=self.power_widths,gap=rules.get('gap_mm'))
+                             targets=self.power_targets or self.power_widths,gap=rules.get('gap_mm'))
             except (ValueError,OSError,AttributeError) as exc:
                 QMessageBox.warning(self,'PCB Assist',str(exc))
                 return
@@ -1417,18 +1474,74 @@ class Window(QWidget):
             self.signal_settings=dialog.values()
             self.start(signals=self.signal_settings,stitch=dialog.stitch)
 
+    def has_rules(self):
+        """Whether the profile file has more in it than the answers about important nets, which a result gets beside it."""
+        path=self.files.get('profile')
+        try:
+            return bool(path and read(Path(path)).keys()-{'power_widths','important_nets'})
+        except (OSError,ValueError,AttributeError):
+            return True  # the run tells what is wrong with it
+
+    def profile_now(self):
+        """(profile, grid) of the next run."""
+        if self.rule_set:
+            return self.rule_set['profile'],self.rule_set['grid']
+        profile=read(Path(self.files['profile'])) if self.files.get('profile') else {}
+        return profile,read(Path(self.files['grid'])) if self.files.get('grid') else profile.get('escape',{})
+
+    def important(self,owner=None,typed=None):
+        """Ask for the currents of the important nets. The answers go into the settings of the next runs. The answers, None after Cancel.
+
+        typed: power_widths that the user has written in the wizard since.
+        """
+        from important_gui import Questions
+        from power import validate
+        try:
+            profile,grid=self.profile_now()
+            saved,chosen=profile.get('important_nets',{}),validate(self.power_widths)
+            if typed is not None:
+                if saved:
+                    saved=net_answers.follow(net_answers.validate(saved),chosen,typed)
+                chosen=typed
+            dialog=Questions(owner or self,self,self.base,saved,chosen,grid)
+        except (OSError,ValueError,TypeError,KeyError,AttributeError) as exc:
+            QMessageBox.warning(self,'PCB Assist',str(exc))
+            return None
+        answers=None
+        if dialog.exec():
+            answers=dialog.result_answers
+            before,profile=profile,copy.deepcopy(profile)
+            for key,value in [('important_nets',answers if answers['nets'] else None),('power_widths',dialog.result_widths)]:
+                profile.pop(key,None)
+                if value:
+                    profile[key]=value
+            grid=dict(grid,class_widths=True) if dialog.widen else grid
+            self.power_widths=dict(dialog.result_widths)
+            self.power_targets={}
+            if self.rule_set or profile!=before or dialog.widen:
+                self.rule_set=dict(profile=profile,grid=copy.deepcopy(grid),link=bool(self.rule_set and self.rule_set['link']))
+            self.log.appendPlainText(self.t('Важные цепи','Important nets')+' · '+
+                                     (', '.join(f'{n} {v:g} mm' for n,v in sorted(self.power_widths.items())) or '—'))
+            self.stats()
+            self.enable()
+        dialog.deleteLater()
+        return answers
+
     def power(self):
         from power_dialog import PowerDialog
         from power import validate
+        if not self.base.get('traces'):
+            self.important()
+            return
         try:
             grid=self.files.get('grid')
             rules=self.rule_set['grid'] if self.rule_set else (read(Path(grid)) if grid else {})
-            dialog=PowerDialog(self,self.base,validate(self.power_widths),rules.get('power',[]))
+            dialog=PowerDialog(self,self.base,validate(self.power_targets or self.power_widths),rules.get('power',[]))
         except (OSError,ValueError,TypeError,AttributeError) as err:
             QMessageBox.warning(self,'PCB Assist',str(err))
             return
         if dialog.exec():
-            self.power_widths=dialog.selected()
+            self.power_targets=dialog.selected()  # Of this run only. The router follows power_widths.
             self.start(dialog.mode)
 
     def circuits(self,checked=False,*,folder=None):
@@ -1485,6 +1598,7 @@ class Window(QWidget):
         self.decoupling={}
         self.signal_settings=None
         self.power_widths={}
+        self.power_targets={}
         self.contact_refs=[]
         if self.layers==2:
             try:
@@ -1497,6 +1611,7 @@ class Window(QWidget):
             cfg=read(Path(self.files['profile'])) if self.files.get('profile') else {}
             self.signal_settings=cfg.get('signal_check')
             self.power_widths=cfg.get('power_widths',{})
+            self.power_targets={}
             self.profile_locks=set(cfg.get('fixed',{}))
             from access import validate
             validate(cfg.get('access',{}))
@@ -1507,7 +1622,7 @@ class Window(QWidget):
             self.profile_locks=set(self.base['parts'])
         self.canvas.update()
 
-    def show_board(self,before):
+    def show_board(self,before,smooth=False):
         self.edit.setChecked(False)
         self.canvas.moving=None
         self.before.setChecked(before)
@@ -1515,7 +1630,19 @@ class Window(QWidget):
         self.canvas.data=self.base if before else self.active
         self.canvas.hot='' if before else self.last_part
         self.canvas.mark=[]
+        self.aim(smooth)
         self.canvas.update()
+
+    def aim(self,smooth=False):
+        """Parts beside the board are shown with it until they have their places. Routing is shown on the board alone."""
+        data=self.canvas.data
+        if data:
+            self.canvas.aim(board_frame.frame(self.base['bounds'],data['parts'],self.routing and data is not self.base),smooth)
+
+    def start_routing(self):
+        if not self.routing:
+            self.routing=True
+            self.aim(smooth=True)
 
     def open_wizard(self):
         if self.proc:
@@ -1586,6 +1713,7 @@ class Window(QWidget):
             self.contact_refs=grid.get('contact_refs',[]) if self.layers==2 else []
             self.signal_settings=cfg.get('signal_check')
             self.power_widths=cfg.get('power_widths',{})
+            self.power_targets={}
             self.profile_locks=set(cfg.get('fixed',{}))
             self.escape.setChecked(check)
             if 'place' not in cfg:
@@ -1665,6 +1793,11 @@ class Window(QWidget):
             self.results_dialog.hide()
             self.results_dialog.clear_frames()
         self.result=None
+        self.replaced=None
+        self.replace_stage,self.replace_step='start','…'
+        if self.outcome:
+            self.outcome.close()
+            self.outcome=None
         self.last_part=''
         self.passes=[]
         self.chart.values=[]
@@ -1697,11 +1830,15 @@ class Window(QWidget):
         self.decoupling={}
         self.signal_settings=None
         self.power_widths={}
+        self.power_targets={}
         self.race=None
         self.rule_set=None
         self.profile_locks.clear()
         self.src=path.resolve()
         self.base=self.active=self.root=None
+        self.routing=False
+        self.canvas.slide.stop()
+        self.canvas.around=None
         self.reset()
         self.canvas.fit()
         self.title.setText(self.src.name)
@@ -1769,6 +1906,8 @@ class Window(QWidget):
             for f in edge['fixes']:
                 x,y=f['old_nm']
                 self.log.appendPlainText(f"Edge.Cuts   X {x/1e6:.6f}   Y {y/1e6:.6f}   Δ {f['gap_mm']:.6f} mm")
+        for row in data.get('repeats',[]):
+            self.log.appendPlainText('△ '+self.repeat_text(row))
         if self.files['grid']:
             self.log.appendPlainText(self.files['grid'])
         self.log.appendPlainText(self.t('Работаем на копии. Выберите этапы и нажмите «Запустить».',
@@ -1780,6 +1919,62 @@ class Window(QWidget):
         if dialog.exec():
             self.start(pair=dialog.values())
         dialog.deleteLater()
+
+    def rearrange_blocked(self):
+        """Why this board cannot get new places now, or ''. The rest is found by the window itself."""
+        if not self.base:
+            return ''
+        if self.layers!=2:
+            return self.t('Только для двухслойных плат','Only for two-layer boards')
+        if self.edits:
+            return self.t('Сначала сохраните или отмените правку деталей','Save or undo the changes of the parts first')
+        if self.zone.isChecked():
+            return self.t('Снимите галочку «В рамке»: детали переставляются на всей плате',
+                          'Turn “In selection” off: parts are rearranged on the whole board')
+        if self.base.get('edges',{}).get('status','ok')!='ok':
+            return self.t('Сначала замкните контур платы','Close the board outline first')
+        return ''
+
+    def rearrange(self):
+        dialog=replace_gui.Rearrange(self,self.job_inputs())
+        if dialog.exec():
+            self.usual=dialog.usual
+            self.start(replace=dialog.values())
+        dialog.deleteLater()
+
+    def show_outcome(self,root=None):
+        """The table of a run with new places. root: of an earlier run from the history, whose boards can only be opened."""
+        try:
+            dialog=replace_gui.Outcome(self,root or self.root,None if root and (root!=self.root or not self.replaced) else self.show_variant)
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            QMessageBox.warning(self,'PCB Assist',str(exc))
+            return
+        if self.outcome:
+            self.outcome.close()
+        self.outcome=dialog
+        dialog.show()  # beside the main window, which shows the chosen board
+
+    def show_variant(self,number):
+        """Show a board of the run with new places: a number of its table, None for the board of the user."""
+        rows={0:self.replaced.get('present')}|{row['number']:row.get('routed') for row in self.replaced.get('tries',())}
+        if number is None:
+            self.result=self.report=None
+            self.findings=[]
+            self.issues.clear()
+            self.active=copy.deepcopy(self.base)
+        else:
+            board=self.root/rows[number]['board']
+            try:
+                active=read(board.parent/'metrics.json')['active']
+            except (OSError,ValueError,KeyError) as exc:
+                QMessageBox.warning(self,'PCB Assist',str(exc))
+                return
+            self.result,self.report,self.active=board,board.parent,active
+            self.read_findings(self.active)
+        self.last_part=''
+        self.show_board(False)
+        self.stats()
+        self.enable()
 
     def straighten(self):
         dialog=QDialog(self)
@@ -1809,23 +2004,28 @@ class Window(QWidget):
             self.start(straighten=selection)
         dialog.deleteLater()
 
-    def start(self,power_mode=None,signals=None,straighten=None,stitch=None,pair=None,functions=None,auto_grid=False):
-        button=self.pair_btn if pair else self.smooth_btn if straighten is not None else self.power_btn if power_mode or signals else self.go
+    def job_inputs(self):
+        """The board and the settings of this window for a run."""
+        job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
+        if self.layers in (6,8):
+            job['signal_layers']=self.signal_layers
+        if self.rule_set:
+            job['settings']=copy.deepcopy(self.rule_set)
+        if self.decoupling:
+            job['decoupling']=copy.deepcopy(self.decoupling)
+        if self.access:
+            job['access']=copy.deepcopy(self.access)
+        job['edits']=copy.deepcopy(self.edits)
+        job['sha256']=self.base.get('sha256')
+        return job
+
+    def start(self,power_mode=None,signals=None,straighten=None,stitch=None,pair=None,functions=None,auto_grid=False,replace=None):
+        button=self.replace_btn if replace else self.pair_btn if pair else self.smooth_btn if straighten is not None else self.power_btn if power_mode or signals else self.go
         if not button.isEnabled():
             return
-        self.job=dict(board=str(self.src),layers=self.layers,seed=self.seed.value(),**self.files)
-        if self.layers in (6,8):
-            self.job['signal_layers']=self.signal_layers
-        if self.rule_set:
-            self.job['settings']=copy.deepcopy(self.rule_set)
-        if self.decoupling:
-            self.job['decoupling']=copy.deepcopy(self.decoupling)
-        if self.access:
-            self.job['access']=copy.deepcopy(self.access)
+        self.job=self.job_inputs()
         if auto_grid:
             self.job['auto_grid']=True
-        self.job['edits']=copy.deepcopy(self.edits)
-        self.job['sha256']=self.base.get('sha256')
         self.job['fixes']=self.base['edges']['fixes']
         for key in ('place','rotate','escape','route','reroute','repair','optimize'):
             obj=getattr(self,key)
@@ -1834,7 +2034,10 @@ class Window(QWidget):
             self.job.update(auto_sides=True,enclosure=copy.deepcopy(self.enclosure),
                             heights=dict(self.model_heights))
         self.job['adaptive']=self.job['place'] and self.adaptive.isChecked()
-        if pair:
+        if replace:
+            self.job.update(replace=replace,place=False,rotate=False,route=False,adaptive=False,
+                            repair=False,escape=False,reroute=False,optimize=False)
+        elif pair:
             self.job.update(diff_pair=pair,place=False,rotate=False,route=False,adaptive=False,
                             repair=False,escape=False,reroute=False,optimize=False)
         elif straighten is not None:
@@ -1846,12 +2049,12 @@ class Window(QWidget):
             if stitch is not None:
                 self.job['stitch']=stitch
         elif power_mode:
-            self.job.update(power_mode=power_mode,power_widths=self.power_widths,
+            self.job.update(power_mode=power_mode,power_widths=self.power_targets,
                             place=False,rotate=False,route=False,adaptive=False,escape=False,
                             reroute=False,optimize=power_mode=='widen')
         elif self.budget.isEnabled():
             self.job.update(detour=True,optimize=True,via_limit=None if self.budget.value()<0 else self.budget.value())
-        if not pair and straighten is None and not signals and not power_mode and self.zone.isChecked():
+        if not replace and not pair and straighten is None and not signals and not power_mode and self.zone.isChecked():
             self.job.update(area=list(self.region),route=True,reroute=False,optimize=False,place=False,
                             adaptive=False,escape=False,repair=False)
         elif self.race and self.job['route']:
@@ -1874,6 +2077,7 @@ class Window(QWidget):
         run_history.remember(self.settings,root,self.job['board'],'running',self.job)
         self.search.clear()
         self.active=copy.deepcopy(draft(self.base,self.edits))
+        self.routing=False
         self.reset()
         if self.job['reroute']:
             self.active.update(traces=[],vias=[],via_sizes=[],length=0)
@@ -1996,6 +2200,7 @@ class Window(QWidget):
                                              'No change. Enlarge the selection or check the grid origin.'))
         elif kind=='area' and not self.stopping:
             self.phase='area'
+            self.start_routing()
             self.area_progress=f"{event['step']} / {event['total']}"
             self.last_part=event['net']
         elif kind=='adaptive':
@@ -2040,7 +2245,7 @@ class Window(QWidget):
             self.initial_opens=data['drc']['opens']
             self.active=data
             self.last_part=''
-            self.show_board(self.before.isChecked())
+            self.show_board(self.before.isChecked(),smooth=True)
         elif kind=='accepted':
             if not self.stopping:
                 self.active.update(event['copper'])
@@ -2055,6 +2260,7 @@ class Window(QWidget):
             first=self.standings is None
             self.standings=event['summary']
             self.phase='race'
+            self.start_routing()
             self.grid_limit=self.standings['limit']
             self.results_btn.show()
             if first:
@@ -2071,30 +2277,52 @@ class Window(QWidget):
             elif self.standings.get('finished'):
                 self.log.appendPlainText(self.t('Нет победителя. Откройте таблицу seed.',
                                                 'No winner. Open Seed results.'))
+        elif kind=='one_side':
+            self.log.appendPlainText(self.t('Вся медь платы на одной стороне. Сначала ищу путь только на ней, до {minutes} мин.',
+                'All copper of the board is on one side. First only that side is tried, for up to {minutes} min.').replace('{minutes}',str(event['minutes'])))
+        elif kind=='both_sides':
+            self.log.appendPlainText(self.t('На одной стороне не получилось. Развожу на двух.','One side is not enough. Now both sides are used.'))
         elif kind=='windows':
             self.log.appendPlainText(self.t('Проверено контактных окон','Contact windows checked')+f" · {event['count']}")
         elif kind=='verified':
             changed=event['selected'].startswith('try-')
             self.log.appendPlainText(self.t('Обход принят','Detour accepted') if changed else
                                      self.t('Обход не потребовался','No detour needed'))
+        elif kind=='replace':
+            if self.stopping:
+                return
+            self.phase='replace'
+            self.replace_stage,total=event['stage'],event.get('total',0)
+            self.replace_step=f"{event['done']} / {total}" if total else '…'
+            self.progress.setRange(0,total)
+            self.progress.setValue(event.get('done',0))
+            self.log.appendPlainText(self.t(*replace_gui.STAGES[self.replace_stage])+(' · '+self.replace_step if total else ''))
+        elif kind=='replaced':
+            self.replaced=read(self.root/event['file'])
+            if self.replaced.get('chosen'):
+                self.show_variant(self.replaced['chosen'])
         elif kind=='done':
             self.motion.clear()
             self.heat=self.heat_stamp=None
             self.report=self.root/event['folder']
             data=read(self.report/'metrics.json')['active']
             self.read_findings(data)
+            for line in [*filter(None,[self.side_line(data)]),*self.asked_lines(data)]:
+                self.log.appendPlainText(line)
             self.active=data
             self.result=self.root/event['pcb']
             self.last_part=''
-            self.show_board(False)
+            self.show_board(False,smooth=True)
         elif not self.stopping:
             self.phase=kind
+            if kind in ('route','optimize','detour'):
+                self.start_routing()
             if kind=='optimize':
                 self.opt_stages=event.get('stages',list(OPT_STAGES))
                 self.progress.setRange(0,len(self.opt_stages))
                 self.opt_stage='baseline'
                 if self.root and self.job['route']:
-                    self.active=read(self.root/'route/report/metrics.json')['active']
+                    self.active=read(self.root/event.get('folder','route/report')/'metrics.json')['active']
                     self.show_board(self.before.isChecked())
                 self.log.appendPlainText(self.t('Оптимизация и проверка DRC…','Optimizing and checking DRC…'))
             if kind=='route':
@@ -2117,6 +2345,35 @@ class Window(QWidget):
                 self.log.appendPlainText(self.t('Сборка и запуск движка…','Compiling and starting router…'))
         self.stats()
 
+    def repeat_text(self,row):
+        return self.t('Повторяющиеся обозначения','Repeated references')+f" · {row['ref'] or '—'} ×{len(row['parts'])}"
+
+    def side_line(self,data):
+        """Said with the result when the tracks of a single-sided board needed the other side, else ''."""
+        found=route_note.one_side(data) if self.job.get('route') else None
+        return self.t('На одной стороне не получилось, разведено на двух. Переходных: {vias}',
+                      'One side was not enough, the board is routed on both. Vias: {vias}').replace('{vias}',str(found[1])) if found else ''
+
+    def asked_lines(self,data):
+        """What became of the answers about important nets, a line for each of them."""
+        t,lines,left=self.t,[],[]
+        for net,row in (data.get('asked') or {}).get('nets',{}).items():
+            got='' if row['weakest'] is None else ' · '+t('слабее всего','weakest')+f" {row['weakest']:g} mm ≈ {row['amps']:.2g} A"
+            if row['state']=='unknown':
+                left.append(net+('' if row['weakest'] is None else f" {row['weakest']:g} mm ≈ {row['amps']:.2g} A"))
+            elif row['need']:
+                answer=row['answer']
+                wanted=f"{answer['amps']:g} A" if 'amps' in answer else f"{answer['width_mm']:g} mm"
+                if 'amps' in answer and None not in row['need'].values():
+                    wanted+=' → '+' / '.join(dict.fromkeys(f'{mm:g}' for mm in row['need'].values()))+' mm'
+                lines.append(f'{net} · {wanted} · '+(
+                    t('дорожек нет','no tracks') if row['state']=='none' else t('нужна заливка','needs a copper area')+got if row['state']=='area' else
+                    t('в заливке','in a copper area') if row['share'] is None else t('в полную ширину','at full width')+f" {row['share']}%{got}"+
+                    (' · '+t('переходным мало меди','too little copper in vias')+f" {len(row['small'])}" if row['small'] else '')))
+        if left:
+            lines.append(t('Ток не указан','No current given')+' · '+', '.join(left))
+        return [t('Важные цепи','Important nets')+' · '+line for line in lines]
+
     def read_findings(self,data):
         drc=read(self.report/'drc.json')
         self.parallel_hits={}
@@ -2130,8 +2387,9 @@ class Window(QWidget):
         rows=drc['violations']+drc.get('schematic_parity',[])+drc.get('unconnected_items',[])
         for v in sorted(rows,key=lambda a:a.get('severity')!='error'):
             title=v.get('description',v.get('type','?'))
-            desc=[x.get('description','') for x in v.get('items',[])]
-            pts=[(a['pos']['x'],a['pos']['y']) for a in v.get('items',[]) if 'pos' in a]
+            about=drc_key.items(v)
+            desc=[x.get('description','') for x in about]
+            pts=[(a['pos']['x'],a['pos']['y']) for a in about if 'pos' in a]
             sym={'error':'!','warning':'△'}.get(v.get('severity'),'·')
             self.issues.addItem(sym+' '+v.get('type',title))
             self.issues.item(len(self.findings)).setToolTip('\n'.join([title,*desc]))
@@ -2139,8 +2397,37 @@ class Window(QWidget):
         for issue in data['issues']:
             self.issues.addItem(str(issue))
             self.findings.append([])
+        limited=data.get('drc',{}).get('limited')
+        if limited:
+            self.issues.addItem('△ '+self.t('Возможен лимит выдачи KiCad','KiCad listing may be capped')+' · '+', '.join(limited['types'])+
+                                (' · '+self.t('Ошибки дорожек тоже могут быть скрыты','Errors of tracks may be hidden as well') if limited['hidden'] else ''))
+            self.findings.append([])
+        for row in data.get('gaps',[]):
+            self.issues.addItem('△ '+self.t('Широкий зазор уменьшился','A wide gap has shrunk')+f" · {' ↔ '.join(row['nets'])} · {row['mm']:.2f} < {row['least']:.2f} mm")
+            self.findings.append([])
+        for row in data.get('repeats',[]):
+            self.issues.addItem('△ '+self.repeat_text(row))
+            self.issues.item(len(self.findings)).setToolTip(', '.join(row['parts'])+'\n'+', '.join(row['nets']))
+            self.findings.append([data['parts'][ref]['xy'] for ref in row['parts']])
 
+        classes=data.get('widths',{}).get('classes')
+        if classes:
+            self.log.appendPlainText(self.t('Ширина классов цепей, доля в полную ширину','Net class widths, share at full width')+' · '+
+                ', '.join(f"{name} {row['target']:g} mm {int(100*row['full']/(row['length'] or 1))}%" for name,row in classes.items()))
+        asked=data.get('asked') or {}
+        for net,row in asked.get('nets',{}).items():
+            for via in row['small']:
+                self.issues.addItem(f"↔ {net} · "+self.t('переходным мало меди','too little copper in vias')+f" · {via['have']:g} < {via['need']:g} mm")
+                self.findings.append([via['xy']])
+            for spot in row['places']:
+                self.issues.addItem(f"{'🔒' if spot['locked'] else '↔'} {net} · {spot['layer']} · {spot['width']:g} < {spot['need']:g} mm · {spot['mm']:.1f} mm"+
+                                    ''.join(' · '+name for name in spot['pads'][:3])+(' · '+self.t('тесно','no room') if spot['tight'] else ''))
+                self.issues.item(len(self.findings)).setToolTip(', '.join(spot['pads']))
+                points=[p for x,y,a,b in spot['lines'] for p in ((x,y),(a,b))]
+                self.findings.append([[(min(v)+max(v))/2 for v in zip(*points)],*points])
         for net,row in data.get('power',{}).items():
+            if net_answers.told(asked,net,row['target']):
+                continue
             self.log.appendPlainText(f"{net} · {row['below']:.3f} mm < {row['target']:g} mm")
             for seg in row['segments']:
                 x,y,a,b=seg['xy']
@@ -2258,7 +2545,13 @@ class Window(QWidget):
             match=re.match(r'^(\d+) (\d+) (\d+)(?: |$)',line)
             if match:
                 rows.append(tuple(map(int,match.groups()[1:])))
-        if len(rows)>len(self.passes):
+        if rows!=self.passes:
+            if len(rows)<len(self.passes) and not (folder/'route/paths').exists():
+                # A new try of the router. The copper of the last one is gone.
+                self.heat=None
+                self.active.pop('live',None)
+                self.active.update(self.initial_copper)
+                self.canvas.update()
             self.passes=rows
             self.chart.values=[r[0] for r in rows]
             self.chart.update()
@@ -2316,14 +2609,18 @@ class Window(QWidget):
                 self.heat=live_race.heat_frame(heat.read_text(),cfg['origin'],cfg.get('signal_layers'))
                 self.heat_stamp=hstamp
                 self.canvas.update()
-        if not self.standings and (folder/'route/paths').exists() and not self.stopping:
-            self.phase='audit'
+        if not self.standings and not self.stopping:
+            if (folder/'route/paths').exists():
+                self.phase='audit'
+            elif self.phase=='audit' and (folder/'route/passes.log').exists():
+                self.phase='route'  # the next track width of the net classes
 
     def tick(self):
         if not self.proc or not self.started:
             return
         seconds=int(time.monotonic()-self.started)
         self.elapsed.setText(f'{seconds//60:02d}:{seconds%60:02d}')
+        self.busy.refresh()
         if self.job['route'] and self.phase not in ('optimize','detour') and not self.result:
             try:
                 self.poll_paths()
@@ -2365,6 +2662,8 @@ class Window(QWidget):
         self.files={k:str(previous/'source'/(k+'.json')) if (previous/'source'/(k+'.json')).is_file()
                     else '' for k in run_state.FILES}
         self.rule_set=job.get('settings')
+        if self.rule_set:
+            self.power_widths=copy.deepcopy(self.rule_set['profile'].get('power_widths',{}))
         root=self.output/(self.src.stem+datetime.now().strftime('-resume-%Y%m%d-%H%M%S-%f'))
         try:
             root=run_workspace.start(root)
@@ -2428,6 +2727,8 @@ class Window(QWidget):
             self.chart.update()
             self.active=copy.deepcopy(self.base)
             self.show_board(True)
+        elif not code and self.replaced:
+            self.phase={'recommended':'done','refused':'refused'}.get(self.replaced['outcome'],'kept')
         elif code or not (self.base if self.previewing else self.result):
             self.phase='error'
         elif not self.previewing:
@@ -2453,7 +2754,7 @@ class Window(QWidget):
                 self.log.appendPlainText('\n'.join(tail))
             self.log.appendPlainText(self.t('Промежуточные данные. Готового результата нет.',
                                             'Intermediate data only. No final result.'))
-            self.result=None
+            self.result=self.replaced=None
         if self.phase=='error':
             crash_report.capture(self,stage,code=code)
         self.pausing=False
@@ -2487,6 +2788,8 @@ class Window(QWidget):
         self.proc=None
         self.stats()
         self.enable()
+        if self.replaced and not self.previewing:
+            self.show_outcome()
 
         if self.pending_resume:
             request=self.pending_resume
@@ -2542,9 +2845,9 @@ class Window(QWidget):
         from solder_gui import ExportDialog
         ExportDialog(self).exec()
 
-    def open_pcb(self):
+    def open_pcb(self,path=None):
         try:
-            subprocess.Popen(['pcbnew',str(self.result)],start_new_session=True)
+            subprocess.Popen(['pcbnew',str(path or self.result)],start_new_session=True)
         except OSError as e:
             QMessageBox.warning(self,'KiCad',str(e))
 

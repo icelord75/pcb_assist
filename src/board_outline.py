@@ -1,6 +1,7 @@
 """KiCad board material, shared by placement, grid routing, pours and reports."""
 import math
 import pcbnew as k
+from references import display_refs
 
 
 def ring(chain):
@@ -101,5 +102,5 @@ class Outline:
 
 
 def protected(board, cfg, outline):
-    return {f.GetReference() for f in board.GetFootprints()
+    return {ref for ref,f in display_refs(board)
             if f.IsLocked() or f.GetReference() in cfg.get('fixed', {}) or outline.preplaced(f)}

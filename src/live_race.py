@@ -47,7 +47,7 @@ def ranking(rows,winner,goal="balanced"):
               'routing':3,'queued':4,'paused':5,'review':6}.get(state,7)
         if state=='ok':
             metric='score' if goal=='balanced' else goal
-            return group,r.get(metric,math.inf),r.get('score',math.inf),r.get('warnings',0)
+            return group,r.get('gaps',0),r.get(metric,math.inf),r.get('score',math.inf),r.get('warnings',0)
         return group,r.get('conflicts',math.inf),-r.get('step',0)
     return sorted(rows,key=key)
 

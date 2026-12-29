@@ -9,6 +9,7 @@ from project_paths import ROOT
 
 NAMES = {'pro':'P13Live Pro v0.6', 'micro':'Micro 8088', 'icesio':'iCESIO',
          'trellis_core':'Trellis Core','16Ch':'16Ch Sensor Hub','thatmicpre':'THAT Mic Pre'}
+START = ROOT/'tests/fixtures/demos/p13live-start/p13live-pro.kicad_pcb'
 BASE = Path.home()/'tmp'/'pcb-assist-demos'
 
 
@@ -28,6 +29,9 @@ def catalog(t):
             files = list((ROOT/'tests/fixtures/boards'/key).glob('**/*.kicad_pcb'))
             if len(files)==1:
                 paths[key] = str(files[0])
+    start = Path(paths['pro_start']) if 'pro_start' in paths else START
+    if start.is_file():
+        entries.append((t('P13Live · в контуре только разъёмы · локальная','P13Live · only connectors placed · local'),start))
     for key,label in NAMES.items():
         if key in paths and Path(paths[key]).is_file():
             entries.append((label+t(' · локальная',' · local'),Path(paths[key])))

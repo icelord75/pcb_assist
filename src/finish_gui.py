@@ -83,7 +83,7 @@ def settings(w,result):
     if result:
         for key,file in [('grid','grid2.json' if w.layers==2 else 'grid.json'),
                          ('profile','profile.json'),('critical','protected.json')]:
-            path=w.root/file
+            path=(w.report if w.replaced else w.root)/file
             if path.is_file():
                 data=json.loads(path.read_text())
                 if key!='critical' or data.get('copper'):

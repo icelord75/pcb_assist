@@ -16,6 +16,13 @@ def test_goals():
     assert choose(rows[-1:],'balanced') is None
     assert choose([rows[0],dict(rows[0],seed=31)],'balanced')['seed']==7
 
+def test_a_single_side_comes_before_a_shorter_board():
+    one=dict(seed=7,vias=0,length=120,bends=130,state='ok',both_sides=False)
+    two=dict(one,seed=42,vias=3,length=60,bends=50,both_sides=True)
+    for goal in ('balanced','length','bends'):
+        assert choose([two,one],goal)['seed']==7
+    assert choose([dict(two,seed=61,length=50,bends=40),two],'length')['seed']==61
+
 def test_validation():
     row=dict(errors=0,opens=0,parity=0,vias=3,issues=[])
     assert reject(row,3)==[]
@@ -122,3 +129,46 @@ def test_no_winner_without_schematic(tmp_path):
     assert data['finished'] and data['winner'] is None
     assert not (out/'route-seed.json').exists()
     assert all('no_schematic' in r['reasons'] for r in data['rows'])
+
+
+def test_next_width_try_is_routing_again(tmp_path, monkeypatch):
+    import shutil, time
+    from pathlib import Path
+    import seed_race
+    from live_race import frame_for
+    src=Path(__file__).resolve().parents[1]/'examples/divider'
+    pcb=tmp_path/'divider.kicad_pcb'
+    for suffix in ('.kicad_pcb','.kicad_pro'):
+        shutil.copyfile(src/('divider'+suffix),pcb.with_suffix(suffix))
+    seen=[]
+
+    def shown(want):
+        limit=time.monotonic()+20
+        while not seen or seen[-1]!=want:
+            assert time.monotonic()<limit,seen
+            time.sleep(.02)
+
+    def trial(folder,*args):
+        if folder.name!='7':
+            raise ValueError('end of the test')
+        route=folder/'route'
+        (route/'width-try-1').mkdir(parents=True)
+        log,paths=route/'passes.log',route/'paths'
+        log.write_text('0 40 5\n1 0 0\n')
+        paths.touch()
+        shown(('audit',0,None))
+        for path in (log,paths):  # KiCad rejected this width
+            path.rename(route/'width-try-1'/path.name)
+        shown(('routing',None,7))
+        log.write_text('0 90 5\n')
+        shown(('routing',90,7))
+        raise ValueError('end of the test')
+
+    def event(name,summary=None,**kw):
+        if summary:
+            row=summary['rows'][0]
+            seen.append((row['state'],row.get('conflicts'),frame_for(summary['rows'],None)))
+
+    monkeypatch.setattr(seed_race,'trial',trial)
+    seed_race.compete(tmp_path,dict(race=dict(seeds='7,8',workers=1,goal='vias'),layers=2),pcb,'grid2.py',[],{},{},event,350)
+    assert seen[-1]==('failed',90,None)

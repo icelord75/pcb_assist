@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pcbnew as k
 from dc_solver import solve,copper,barrel
+from references import display_refs
 from stackup import Board
 
 
@@ -127,7 +128,7 @@ def network(board,stack,options):
         for z,end in zip(span,span[1:]):
             length=abs(depth[face[z]]-depth[face[end]])
             edge(node(z,pos),node(end,pos),z,end,pos,pos,length,barrel(drill,plating)+2*slot*plating/1000,drill,'via')
-    for f in board.GetFootprints():
+    for ref,f in display_refs(board):
         for p in f.Pads():
             if p.GetNetname()!=name:
                 continue
@@ -137,7 +138,7 @@ def network(board,stack,options):
                 raise ValueError('Нужен круглый металлизированный ствол / Round plated hole required')
             contact(p,span,min(drill.x,drill.y)/1e6,abs(drill.x-drill.y)/1e6)
             side=span[-1] if f.IsFlipped() else span[0]
-            terminals[f.GetReference()+'.'+p.GetNumber()].append(node(side,position(p)))
+            terminals[ref+'.'+p.GetNumber()].append(node(side,position(p)))
     tracks=defaultdict(list)
     for t in board.GetTracks():
         if t.GetNetname()!=name:

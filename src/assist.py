@@ -5,14 +5,21 @@ import argparse
 import collections
 import json
 import math
+import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 from board_outline import Outline, protected
+from board_rules import keep_legacy_rules
 from copper import audit
+import barriers
+from route_note import one_side
+import drc_key
 from mechanics import inspect, via_keepouts
 from pad_view import pad_geometry
+from references import check_refs, display_refs, repeats
 from place import k, xy, box, pad, optimize
 from refine import refine
 from router import route
@@ -20,41 +27,86 @@ from freeze import verify, check_connections
 from paths import path_between
 
 
-def copy_sheets(src, out):
-    """Copy only referenced KiCad sheets inside the source project."""
+SKIPPED = 'skipped-sheets.json'
+
+
+def sheet_refs(sheet):
+    """Files of the sub-sheets, as written in the schematic. KiCad 6 called the field "Sheet file"."""
     import re
+    refs,owner = [],None
+    for item,ref in re.findall(r'\((sheet|symbol)\s|\(property\s+"Sheet ?file"\s+"((?:[^"\\]|\\.)*)"',
+                               sheet.read_text(encoding='utf-8',errors='replace'),re.I):
+        if item:
+            owner = item
+        elif owner!='symbol':  # A part may have a field with the same name.
+            refs.append(re.sub(r'\\+','/',ref.replace('\\"','"')))
+    return refs
+
+
+def top_sheets(pcb):
+    """Names of the top sheets. KiCad 10 lists them in the project, but ignores a list of one."""
+    first = pcb.with_suffix('.kicad_sch').name
+    try:
+        project = json.loads(pcb.with_suffix('.kicad_pro').read_text(encoding='utf-8'))
+        names = [str(row['filename']) for row in project['schematic']['top_level_sheets']]
+    except (OSError,ValueError,KeyError,TypeError):
+        names = []
+    return [first,*(name for name in dict.fromkeys(names) if name!=first)] if len(names)>1 else [first]
+
+
+def skipped_sheets(folder):
+    """Sheets that exist in the original project but were not copied: name in this copy -> original file."""
+    try:
+        data = json.loads((folder/SKIPPED).read_text(encoding='utf-8'))
+    except (OSError,ValueError):
+        return {}
+    return data if isinstance(data,dict) else {}
+
+
+def copy_sheets(src, out):
+    """Copy only referenced KiCad sheets inside the source project. Remember the others."""
     root = src.parent.resolve()
-    pending = [src.with_suffix('.kicad_sch').resolve()]
-    seen = set()
+    known = skipped_sheets(root)
+    tops = top_sheets(src)
+    pending = [(Path(os.path.normpath(name)),()) for name in tops]
+    seen,skipped = set(),{}
     while pending:
-        sheet = pending.pop()
-        if sheet in seen or not sheet.is_relative_to(root) or not sheet.is_file():
+        # The copy keeps the names from the schematic, so a linked sheet stays readable.
+        name,above = pending.pop()
+        sheet = root/name
+        real = sheet.resolve()
+        if name in seen or real in above or name.is_absolute():
             continue
-        seen.add(sheet)
-        dest = out / sheet.relative_to(root)
+        seen.add(name)
+        inside = real.is_relative_to(root) or str(name)==tops[0]  # The snapshot always has the main sheet.
+        if name.parts[:1]==('..',) or not inside or not sheet.is_file():
+            origin = str(sheet) if sheet.is_file() else known.get(str(name))
+            if origin:
+                skipped[str(name)] = origin
+            continue
+        dest = out/name
         if not dest.exists():
             dest.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(sheet,dest)
-        for ref in re.findall(r'\(property\s+"Sheetfile"\s+"([^"]+\.kicad_sch)"',
-                              sheet.read_text(encoding='utf-8',errors='replace'),re.I):
-            target = sheet.parent / ref
-            if not Path(ref).is_absolute() and not target.is_symlink():
-                pending.append(target.resolve())
+        pending += [(Path(os.path.normpath(name.parent/ref)),(*above,real)) for ref in sheet_refs(sheet)]
+    if skipped:
+        (out/SKIPPED).write_text(json.dumps(skipped,ensure_ascii=False,indent=2),encoding='utf-8')
 
 
 def snapshot(src, out):
     if src.suffix != '.kicad_pcb' or not src.is_file():
         raise ValueError('Expected a KiCad board')
-    for suffix in ('.kicad_pcb','.kicad_pro','.kicad_sch','.kicad_dru','.kicad_sym'):
+    for suffix in ('.kicad_pcb','.kicad_pro','.kicad_sch','.kicad_dru','.kicad_sym','.drawn-widths.json','.drawn-side.json','.drawn-gaps.json'):
         file = src.with_suffix(suffix)
         if file.is_file():
             shutil.copyfile(file, out / file.name)
+    keep_legacy_rules(src,out/src.name)
     copy_sheets(src,out)
     for pattern in ('*.kicad_sym','*.kicad_wks'):
         for file in src.parent.glob(pattern):
             if file.is_file() and not (out/file.name).exists():
                 shutil.copy2(file,out/file.name)
-    for name in ('fp-lib-table','sym-lib-table'):
+    for name in ('fp-lib-table','sym-lib-table','routed-width.json'):
         file = src.parent/name
         if file.is_file():
             shutil.copyfile(file, out/name)
@@ -70,25 +122,14 @@ def drc(pcb, name):
     parity = pcb.with_suffix('.kicad_sch').is_file()
     if parity:
         args.append('--schematic-parity')
-    subprocess.run(args+[str(pcb)],check=True)
+    drc_key.run(args+[str(pcb)],timeout=900)
     data = json.loads(path.read_text())
     errors = sum(i['severity']=='error' for i in data['violations'])
-    return dict(errors=errors, warnings=len(data['violations'])-errors,
-                opens=len(data['unconnected_items']),
-                parity=len(data['schematic_parity']) if parity else None)
-
-
-def display_refs(board):
-    # KiCad allows repeated unannotated artwork. Use a stable view key only,
-    # never re-annotate the project or conceal a duplicate electrical reference.
-    counts=collections.Counter(f.GetReference() for f in board.GetFootprints())
-    for fp in board.GetFootprints():
-        ref=fp.GetReference()
-        if counts[ref]>1:
-            if (not ref.endswith('***') and ref!='REF**') or len(fp.Pads()):
-                raise ValueError(f'Duplicate reference {ref}')
-            ref+='@'+fp.m_Uuid.AsString()
-        yield ref,fp
+    result = dict(errors=errors, warnings=len(data['violations'])-errors,
+                  opens=len(data['unconnected_items']),
+                  parity=len(data['schematic_parity']) if parity else None)
+    limited = drc_key.limited(data)
+    return dict(result,limited=limited) if limited else result
 
 
 def sorted_pads(pads, shapes):
@@ -97,7 +138,49 @@ def sorted_pads(pads, shapes):
     return [p for p,_ in pairs], [g for _,g in pairs]
 
 
+def changed(old, new, *keys):
+    """Which of `keys` differ between two results of view(), as far as the board is concerned.
+
+    The box of a part is only its drawing: KiCad gives lines without a width another one when it saves an old board.
+    Tracks and vias without IDs come back from a saved board in another order, and pads of turned parts 1 nm away.
+    """
+    def same(a, b):
+        if isinstance(a,(list,tuple)) and isinstance(b,(list,tuple)):
+            return len(a)==len(b) and all(map(same,a,b))
+        if isinstance(a,dict) and isinstance(b,dict):
+            return a.keys()==b.keys() and all(same(a[key],b[key]) for key in a)
+        if isinstance(a,float) and isinstance(b,(int,float)) or isinstance(b,float) and isinstance(a,int):
+            return abs(a-b)<2.5e-6  # mm
+        return a==b
+    def plain(data, key):
+        if key=='parts':
+            return {ref:{name:value for name,value in row.items() if name!='box'} for ref,row in data[key].items()}
+        if key in ('vias','via_sizes'):
+            return sorted(zip(data['vias'],data['via_sizes'],strict=True))
+        return sorted(data[key]) if key=='traces' else data[key]
+    return [key for key in keys if not same(plain(old,key),plain(new,key))]
+
+
+def with_ids(pcb, folder):
+    """The project of `pcb` in `folder`, saved by this KiCad, if an older one than KiCad 6 has written the board. Else `pcb`.
+
+    Such files hold no IDs. KiCad makes up new ones each time it loads them, so nothing on the board can be found again.
+    """
+    version = re.search(r'\(kicad_pcb\s+\(version\s+(\d+)',pcb.read_text(encoding='utf-8',errors='replace')[:400])
+    if not version or int(version[1])>=20200000:
+        return pcb
+    old = k.LoadBoard(str(pcb))
+    before = view(old,{})
+    shutil.copytree(pcb.parent,folder,ignore=shutil.ignore_patterns(pcb.name),symlinks=True)
+    if not k.SaveBoard(str(folder/pcb.name),old,True):
+        raise ValueError('KiCad could not convert the old board')
+    if wrong := changed(before,view(k.LoadBoard(str(folder/pcb.name)),{}),'parts','pad_shapes','contours','traces','vias','via_sizes'):
+        raise ValueError('KiCad has changed the old board while converting it: '+', '.join(wrong))
+    return folder/pcb.name
+
+
 def view(board, cfg):
+    check_refs(board,cfg)
     bb = board.GetBoardEdgesBoundingBox()
     try:
         outline = Outline(board)
@@ -107,8 +190,6 @@ def view(board, cfg):
     pad_shapes,via_sizes={},[]
     parts, nets, traces, vias = {}, collections.defaultdict(lambda:[0,0]), [], []
     for ref,f in display_refs(board):
-        if ref in parts:
-            raise ValueError(f'Duplicate reference {ref}')
         pads = []
         pad_shapes[ref]=[]
         for p in f.Pads():
@@ -151,7 +232,12 @@ def view(board, cfg):
     from decouple import audit as check_decoupling
     decoupling=check_decoupling(board,cfg,issues,cache)
     from power import audit as widths
-    return dict(power=widths(board,cfg.get('power_widths',{})),decoupling=decoupling,contours=outline.rings if outline else [],
+    # The source has the same repeats, so they are a warning and no issue of the result.
+    shared=repeats(board)
+    # A board may have to lose a wide gap, so that is a warning too. The steps after the router compare it with barriers.worse().
+    gaps=barriers.report(board)
+    return dict(dict(repeats=shared) if shared else {},**(dict(gaps=gaps) if gaps else {}),
+                power=widths(board,cfg.get('power_widths',{})),decoupling=decoupling,contours=outline.rings if outline else [],
                 preplaced=sorted(protected(board,cfg,outline)) if outline else [],
                 bounds=[k.ToMM(v) for v in (bb.GetX(),bb.GetY(),bb.GetWidth(),bb.GetHeight())],
                 pad_shapes=pad_shapes,via_sizes=via_sizes,
@@ -175,7 +261,7 @@ def main():
     p.add_argument('--trial-settings',type=Path)
     p.add_argument('--strategy')
     p.add_argument('--placement-only',action='store_true',help='Expect unrouted connections')
-    p.add_argument('--place',action='store_true',help='Move configured SMD parts on an unrouted board')
+    p.add_argument('--place',action='store_true',help='Move configured SMD or explicitly enabled THT parts on an unrouted board')
     p.add_argument('--route',action='store_true',help='Run Freerouting on a copy')
     args=p.parse_args()
     out=args.out.resolve()
@@ -188,14 +274,18 @@ def main():
     pcb=snapshot(args.board.resolve(),out)
     board=k.LoadBoard(str(pcb))
     from decouple import prepare
+    check_refs(board,cfg)
     prepare(board,cfg,args.place)
     source=view(board,cfg)
-    base=None
+    base=before=None
+    import class_widths
     if args.base:
         archive=out/'base'
         archive.mkdir()
         old=snapshot(args.base.resolve(),archive)
-        base=view(k.LoadBoard(str(old)),cfg)
+        before=k.LoadBoard(str(old))
+        base=view(before,cfg)
+        base['widths']=class_widths.audit(before,archive)
         base['drc']=drc(old,'drc')
     elif args.place or args.route:
         base=source
@@ -241,6 +331,7 @@ def main():
     saved=k.LoadBoard(str(pcb))
     result=view(saved,cfg)
     result['drc']=drc(pcb,'drc')
+    result['widths']=class_widths.audit(saved,out)
     if args.pair_result:
         result['diff_pair']=read(args.pair_result)
     overlay={}
@@ -267,7 +358,7 @@ def main():
                     raise ValueError(f'{ref}: side or net mismatch after saving')
         result['preplaced'] = source['preplaced']
         for ref in result['preplaced']:
-            if source['parts'][ref] != result['parts'].get(ref):
+            if ref not in result['parts'] or changed(dict(parts={ref:source['parts'][ref]}),dict(parts={ref:result['parts'][ref]}),'parts'):
                 result['issues'].append(f'{ref}: предустановленная деталь изменилась')
     if args.route:
         for ref,old in initial['parts'].items():
@@ -288,9 +379,22 @@ def main():
                 highlights=cfg.get('highlights',{}),watch=cfg.get('watch',[]),fixed=cfg.get('fixed',{}),angles=angles,moves=moves)
     if cfg.get('no_smd_drill') or cfg.get('separation'):
         (out/'copper.json').write_text(json.dumps(result['copper'], ensure_ascii=False, indent=2))
+    asked=cfg.get('important_nets')
+    if asked:
+        import net_report
+        for frame,routed in ((result,saved),(base,before)):
+            if frame is not None and routed is not None:
+                try:
+                    frame['asked']=net_report.audit(routed,asked)
+                except ValueError as error:  # a damaged profile must not stop the check of a board
+                    print(error,flush=True)
+        if result.get('asked'):
+            (out/'asked.json').write_text(json.dumps(result['asked'],indent=2,ensure_ascii=False))
     if result['power']:
         (out/'power.json').write_text(json.dumps(dict(before=base['power'] if base else {},
             after=result['power']),indent=2,ensure_ascii=False))
+    if result['widths']:
+        (out/'widths.json').write_text(json.dumps(result['widths'],indent=2,ensure_ascii=False))
     if result['decoupling']:
         (out/'decoupling.json').write_text(json.dumps(result['decoupling'],indent=2,ensure_ascii=False))
     data=json.dumps(bundle,ensure_ascii=False,allow_nan=False)
@@ -298,9 +402,33 @@ def main():
     if overlay:
         bundle['signal_planes']=overlay
         data=json.dumps(bundle,ensure_ascii=False,allow_nan=False)
-    template=(ASSETS/'report.html').read_text()
-    (out/'index.html').write_text(template.replace('/*BOARD*/',data.replace('<','\\u003c')))
+    html=(ASSETS/'report.html').read_text().replace('/*BOARD*/',data.replace('<','\\u003c'))
+    if result.get('repeats'):
+        from html_ui import repeats_note
+        html=repeats_note(html)
+    if result.get('gaps'):
+        from html_ui import gaps_note
+        html=gaps_note(html)
+    pours=(result['widths'].get('router') or {}).get('pours') or {}
+    if pours.get('left') or pours.get('failed') or any(tie['narrow'] for tie in pours.get('tied',())):
+        from html_ui import pours_note
+        html=pours_note(html)
+    if one_side(result):
+        from html_ui import side_note
+        html=side_note(html)
+    limited=result['drc'].get('limited')
+    if limited:
+        from html_ui import limit_note
+        html=limit_note(html)
+    (out/'index.html').write_text(html)
     print(out/'index.html', result['drc'], result['issues'])
+    for row in result.get('repeats',()):
+        print(f"Repeated reference {row['ref'] or '(empty)'}: {', '.join(row['parts'])}")
+    for row in result.get('gaps',()):
+        print('Wide gap lost: '+barriers.words(row))
+    if limited:
+        print('KiCad listing may be capped: '+', '.join(limited['types'])+
+              ('. Errors of tracks may be hidden as well' if limited['hidden'] else ''))
     checks=result['drc']
     return 2 if (result['issues'] or checks['errors'] or checks['parity'] or
                  (checks['opens'] and (args.route or not (args.place or args.placement_only)))) else 0

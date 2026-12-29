@@ -67,3 +67,8 @@ s 2 0 0 90 80 110 90 0 1 0
 plane 0 4 140 0 200 0 200 200 140 200"""
     assert 'U1.1' in probe('GND', cage)
     assert not probe('GND', cage, 3)
+
+
+def test_ground_plane_extends_beyond_outline(probe):
+    # KiCad clips an oversized zone to the board. It is not an Edge.Cuts ring.
+    assert not probe('GND','plane 0 4 -100 -100 300 -100 300 300 -100 300')

@@ -9,11 +9,12 @@ import re
 import sys
 
 import pcbnew as k
+import net_classes
 from area import records
 from board_outline import Outline
 from copper import segment_gap, audit as copper_audit
 from decouple import supply
-from finish import Finish, audit, clone, load, save, signature, stats
+from finish import Finish, audit, clone, extra, load, save, stats
 from freeze import check_connections
 from optimize import Space, ends, replace, uid
 
@@ -134,7 +135,8 @@ def inventory(board,options):
         why=''
         if any(t.IsLocked() for t in items):
             why='locked'
-        elif name in skip or guarded(name) or any(str(t.GetNetClassName()).lower()=='power' for t in items):
+        elif (name in skip or guarded(name)
+              or any(net_classes.member(str(t.GetNetClassName()).lower(),{'power'}) for t in items)):
             why='protected'
         elif not simple(items,pads[name]):
             why='topology'
@@ -289,9 +291,9 @@ def execute(src,root,opts):
                                                for g,old in zip(gaps,initial_gaps)):
             raise ValueError('Separation rule / Нарушение разнесения цепей')
         check_connections(saved,opts['names'],report)
-        extra=signature(report,job.masks)-signature(job.report,job.masks)
-        if extra:
-            raise ValueError('New violations / Новые нарушения · '+', '.join(sorted({r[0] for r in extra})))
+        found=extra(report,job.report,job.masks)
+        if found:
+            raise ValueError('New violations / Новые нарушения · '+', '.join(sorted({r[0] for r in found})))
         data=inventory(saved,opts)
         after={n:data[n]['mm'] for n in opts['names']}
         if any(data[n]['reason'] or abs(v-info['target'])>info['tolerance'] for n,v in after.items()):

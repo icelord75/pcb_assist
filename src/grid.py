@@ -1,6 +1,7 @@
 """Experimental router for 4/6/8-layer boards. Only use on a staged copy."""
 from project_paths import NATIVE
 import multilayer
+import pad_clearance
 import argparse
 import json
 import math
@@ -10,18 +11,25 @@ from pathlib import Path
 import subprocess
 import desktop_runtime
 import sys
-from collections import defaultdict
+from collections import Counter,defaultdict
 
 from board_outline import Outline
 from board_rules import emit_drill
 from board_rules import FOUR, resolve
-from assist import snapshot, view
+from assist import changed, snapshot, view
 from place import k, box, xy
 from router import pour
 from freeze import verify
+from references import check_refs
 from reroute4 import locked_signature, verify_locks
 
 LAYERS = [k.F_Cu,k.In2_Cu,k.B_Cu]
+OUTER = ['F.Cu','B.Cu']
+
+
+def signals(cfg):
+    """KiCad layers behind the native indices of a four-layer board."""
+    return [k.F_Cu,k.B_Cu] if cfg.get('signal_layers')==OUTER else LAYERS
 
 
 def net_token(name):
@@ -54,7 +62,7 @@ def angled_boxes(center, size, degrees):
 
 def export(b, cfg, out, *, pending=None):
     count=b.GetCopperLayerCount()
-    multi=count in (6,8)
+    multi=count in (6,8) or (count==4 and cfg.get('signal_layers')==OUTER)
     if multi:
         multilayer.check_vias(b)
         layers=multilayer.layer_map(b,cfg)
@@ -69,7 +77,9 @@ def export(b, cfg, out, *, pending=None):
         raise ValueError('Expected an In1.Cu ground plane')
     def ticks(pt):
         return [(v-o)*20 for v,o in zip(pt,origin)]
+    rows=[]
     def emit(*fields):
+        rows.append(fields)
         print(*fields,file=out)
     outline = Outline(b).require()
     x0,y0,x1,y1 = outline.bounds
@@ -87,32 +97,21 @@ def export(b, cfg, out, *, pending=None):
     from grid_rules import priorities
     ranks=priorities(cfg)
     outline.emit(origin, emit)
-    if multi:
-        multilayer.barriers(b,layers,ticks,emit)
-        if plane is not None:
-            for ring in [plane.COutline(0),*[plane.CHole(0,i) for i in range(plane.HoleCount(0))]]:
-                emit('plane',0,ring.PointCount(),*(v for i in range(ring.PointCount())
-                                                   for v in ticks(k.ToMM(ring.CPoint(i)))))
-    if pending is not None and not multi:
-        zones = list(b.Zones()) + [z for f in b.GetFootprints() for z in f.Zones()]
-        # The enlarged mount obstacles below already protect these entire boxes.
-        mounts={tuple(box(p)) for fp in b.GetFootprints() if fp.GetReference() not in pending
-                for p in fp.Pads() if fp.GetReference()+'.'+p.GetNumber() in cfg['mounts']}
-        if any(z.GetIsRuleArea() and (z.GetDoNotAllowTracks() or
-               (z.GetDoNotAllowVias() and tuple(box(z)) not in mounts))
-               for z in zones):
-            raise ValueError('escape does not support track/via keepouts')
-        planes = [z for z in b.Zones() if not z.GetIsRuleArea()
-                  and z.IsOnLayer(k.In1_Cu) and z.GetNetname()=='GND']
-        if len(planes)!=1:
-            raise ValueError('escape expects one GND plane on In1.Cu')
-        poly=planes[0].Outline()
-        if not poly.OutlineCount():
+    multilayer.barriers(b,layers,ticks,emit,pending or ())
+    if pending is not None and not multi and sum(
+            not z.GetIsRuleArea() and z.IsOnLayer(k.In1_Cu) and z.GetNetname()=='GND' for z in b.Zones())!=1:
+        raise ValueError('escape expects one GND plane on In1.Cu')
+    ground,rings=ref if multi else k.In1_Cu,[]
+    if not multi or plane is not None:
+        rings=multilayer.ground_area(b,ground,pending or ())
+        if rings is None or (pending is not None and not rings):
             raise ValueError('Empty GND plane')
-        for index in range(poly.OutlineCount()):
-            for ring in [poly.COutline(index), *[poly.CHole(index,i) for i in range(poly.HoleCount(index))]]:
-                emit('plane',0,ring.PointCount(),*(v for i in range(ring.PointCount())
-                                                   for v in ticks(k.ToMM(ring.CPoint(i)))))
+        for ring in rings:
+            emit('plane',0,len(ring),*(v for point in ring for v in ticks(point)))
+    # Inner copper keeps at least the .125 mm that the router reserves for vias.
+    margin=max(.125,*(dims[key] for key in dims if key.endswith('gap_mm')))
+    multilayer.emit_graphics(b,{layer:i for i,layer in enumerate(layers)},margin,
+                             max(.15,dims['width_mm'])/2,ticks,emit,pending or ())
     def kind(n):
         return 1 if n in cfg['power'] else 2 if n in cfg['digital'] else 0
     def shape(p,z,a,c,r=0,rect=0):
@@ -124,35 +123,61 @@ def export(b, cfg, out, *, pending=None):
         i,j=map(round,ticks(xy(p)))
         groups[p.GetNetname()].append((p.GetNetCode(),i,j,z,ref))
     fixed={t.GetNetname() for t in b.GetTracks()} - set(cfg['partial'])
+    copper=list(b.GetEnabledLayers().CuStack())
+    def on_plane(item):
+        return bool(rings) and item.IsOnLayer(ground) and multilayer.inside(rings,xy(item))
+    # The plane already holds a blind ground via and the pad it stands in.
+    grounded={t.m_Uuid.AsString():t for t in b.GetTracks() if t.GetClass()=='PCB_VIA' and t.GetNetname()=='GND'
+              and 'GND' in cfg['partial'] and not multilayer.is_through(t) and on_plane(t)}
+    members=Counter(p.GetNetname() for f in b.GetFootprints() if not pending or f.GetReference() not in pending
+                    for p in f.Pads() if any(p.IsOnLayer(l) for l in copper))
     for f in b.GetFootprints():
         if pending and f.GetReference() in pending:
             continue
         for p in f.Pads():
             n=p.GetNetname()
             ref=f.GetReference()+'.'+p.GetNumber()
-            if multi and not p.GetDrillSize().x and not (p.IsOnLayer(k.F_Cu) or p.IsOnLayer(k.B_Cu)):
-                if p.GetNetname():
+            drilled=p.GetDrillSize().x
+            if not drilled and not any(p.IsOnLayer(l) for l in copper):
+                # Stencil and mask openings hold no copper, even when they carry a net.
+                for net,layer,low,high in multilayer.openings(b,p):
+                    emit('s',net,0,layers.index(layer),*ticks(low),*ticks(high),0,1,0)
+                continue
+            sides=[through] if drilled else [i for i,l in enumerate(layers) if p.IsOnLayer(l)]
+            if not drilled:
+                for layer in copper:
+                    if p.IsOnLayer(layer) and layer not in layers:
+                        multilayer.reserve(multilayer.outline_of(p,layer),max(margin,pad_clearance.local(p)/1e6),ticks,emit)
+            if not sides:
+                # Only a pad that still needs a track is a problem. A ground pad lies in its plane.
+                if (n and members[n]>1 and n not in fixed and ref not in cfg['connected']
+                        and not (n=='GND' and on_plane(p))):
                     raise ValueError('Internal-only pad: '+ref)
                 continue
-            z=through if p.GetDrillSize().x else (through-1 if p.IsOnLayer(k.B_Cu) else 0)
-            if p.GetDrillSize().x:
+            if drilled:
                 emit_drill(b,p,emit,ticks)
             bb=box(p)
-            if ref in cfg['mounts']:
-                shape(p,z,bb[:2],bb[2:],.095,1)
-            if p.GetShape()==k.PAD_SHAPE_CIRCLE:
-                shape(p,z,xy(p),xy(p),(bb[2]-bb[0])/2)
-            elif multi and p.GetShape()==k.PAD_SHAPE_CUSTOM and z!=through:
-                for low,high in multilayer.custom_boxes(p,layers[z]):
-                    shape(p,z,low,high,0,1)
-            elif (p.GetOrientationDegrees() % 90 and not p.GetDrillSize().x
-                  and p.GetShape() in (k.PAD_SHAPE_RECT, k.PAD_SHAPE_ROUNDRECT, k.PAD_SHAPE_OVAL)):
-                for low, high in angled_boxes(k.ToMM(p.ShapePos(layers[z])), k.ToMM(p.GetSize()),
-                                               p.GetOrientationDegrees()):
-                    shape(p,z,low,high,0,1)
-            else:
-                shape(p,z,bb[:2],bb[2:],0,1)
-            if n and n not in fixed and ref not in cfg['connected']:
+            for z in sides:
+                layer=k.F_Cu if z==through else layers[z]
+                if ref in cfg['mounts']:
+                    shape(p,z,bb[:2],bb[2:],.095,1)
+                if p.GetShape(layer)==k.PAD_SHAPE_CIRCLE and not (drilled and p.Padstack().Mode()!=k.PADSTACK.MODE_NORMAL):
+                    center=k.ToMM(p.ShapePos(layer))
+                    shape(p,z,center,center,(bb[2]-bb[0])/2 if drilled else k.ToMM(p.GetSize(layer).x)/2)
+                elif p.GetShape(layer)==k.PAD_SHAPE_CUSTOM and z!=through:
+                    for low,high in multilayer.custom_boxes(p,layer):
+                        shape(p,z,low,high,0,1)
+                elif (p.GetOrientationDegrees() % 90 and not drilled
+                      and p.GetShape(layer) in (k.PAD_SHAPE_RECT, k.PAD_SHAPE_ROUNDRECT, k.PAD_SHAPE_OVAL)):
+                    for low, high in angled_boxes(k.ToMM(p.ShapePos(layer)), k.ToMM(p.GetSize(layer)),
+                                                   p.GetOrientationDegrees()):
+                        shape(p,z,low,high,0,1)
+                else:
+                    shape(p,z,bb[:2],bb[2:],0,1)
+            z=sides[0]
+            if n and n not in fixed and ref not in cfg['connected'] and not (n=='GND' and any(
+                    p.HitTest(t.GetPosition()) and any(p.IsOnLayer(l) and t.IsOnLayer(l) for l in copper)
+                    for t in grounded.values())):
                 pad(p,z,ref)
     for t in b.GetTracks():
         via=t.GetClass()=='PCB_VIA'
@@ -163,12 +188,18 @@ def export(b, cfg, out, *, pending=None):
         if not via and t.GetLayer() not in layers:
             raise ValueError('Locked track on reserved layer '+k.LayerName(t.GetLayer()))
         shape(t,through if via else layers.index(t.GetLayer()),xy(t),k.ToMM(t.GetEnd()),
-              k.ToMM(t.GetWidth(k.F_Cu) if via else t.GetWidth())/2)
-        if via and t.GetNetname() in cfg['partial']:
+              k.ToMM(multilayer.via_width(b,t) if via else t.GetWidth())/2)
+        if via and t.GetNetname() in cfg['partial'] and t.m_Uuid.AsString() not in grounded:
+            if not multilayer.is_through(t):
+                raise ValueError('A partial net needs a through via: '+t.GetNetname())
             pad(t,through,'fixed')
-    for n,v in sorted(groups.items()):
-        if len(v)<2 and (n!='GND' or (multi and plane is None)):
-            continue
+    groups={n:v for n,v in sorted(groups.items()) if len(v)>1 or (n=='GND' and not (multi and plane is None))}
+    pad_clearance.emit_clearances(
+        [p for f in b.GetFootprints() if f.GetReference() not in (pending or ()) for p in f.Pads()],
+        [(code,kind(n),x,y,z) for n,v in groups.items() for code,x,y,z,_ in v],rows,outline,dims['edge_mm'],
+        {layer:i for i,layer in enumerate(layers)},[dims[key] for key in ('gap_mm','power_gap_mm','digital_gap_mm')],
+        max(.15,dims['width_mm']),ticks,emit)
+    for n,v in groups.items():
         emit('n',v[0][0],kind(n),net_token(n))
         if n in ranks:
             emit('priority',ranks[n])
@@ -184,7 +215,8 @@ def export(b, cfg, out, *, pending=None):
 
 def apply(board, origin, paths, cfg=None):
     count=board.GetCopperLayerCount()
-    layers=multilayer.layer_map(board,cfg or {}) if count in (6,8) else LAYERS
+    mapped=count in (6,8) or (count==4 and (cfg or {}).get('signal_layers')==OUTER)
+    layers=multilayer.layer_map(board,cfg or {}) if mapped else LAYERS
     dims=resolve(board,cfg or {},count)
     ox,oy=[round(c*1e6) for c in origin]
     for row in paths:
@@ -231,9 +263,13 @@ def main():
     frozen=json.loads((root/'critical.json').read_text())
     b=k.LoadBoard(str(args.stage.resolve()))
     locks=locked_signature(b)
+    check_refs(b,cfg,json.loads((root/'profile.json').read_text()))
     initial = view(b,{})
     resolve(b,cfg,b.GetCopperLayerCount(),out)
     verify(b,frozen)
+    if not args.no_pour and b.GetCopperLayerCount()==4:
+        # Before the export: a ground pour can join the parts of a divided plane.
+        pour(b,json.loads((root/'routing.json').read_text())['pour'])
     with (out/'input').open('x') as stream:
         export(b,cfg,stream)
     (out/'grid.json').write_text(json.dumps(cfg, indent=2, ensure_ascii=False)+'\n')
@@ -251,8 +287,6 @@ def main():
         parser.exit(1,f"Routing failed ({result.returncode}). See {out/'passes.log'}\n")
     with (out/'paths').open() as lines:
         apply(b,cfg['origin'],lines,cfg)
-    if not args.no_pour and b.GetCopperLayerCount()==4:
-        pour(b,json.loads((root/'routing.json').read_text())['pour'])
     k.ZONE_FILLER(b).Fill(b.Zones())
     verify(b,frozen)
     verify_locks(b,locks)
@@ -261,7 +295,7 @@ def main():
     k.SaveBoard(str(pcb),b)
     shutil.copy2(pcb,str(pcb)+date.today().strftime('.bak-%Y%m%d-refill'))
     subprocess.run(['kicad-cli','pcb','drc','--refill-zones','--save-board',
-                    '--all-track-errors','--format','json','-o',out/'refill.json',pcb],check=True)
+                    '--all-track-errors','--format','json','-o',out/'refill.json',pcb],check=True,timeout=900)
     from thermal_guard import protect
     if b.GetCopperLayerCount()==4:
         protect(pcb,resolve(b,cfg,4),set(frozen['copper']) | set(cfg['partial']))
@@ -269,7 +303,7 @@ def main():
     verify(saved,frozen)
     verify_locks(saved,locks)
     final=view(saved,{})
-    if any(initial[key]!=final[key] for key in ('parts','pad_shapes')):
+    if changed(initial,final,'parts','pad_shapes'):
         raise ValueError("Footprint or pad changed")
     audit = subprocess.run([sys.executable,'-B',Path(__file__).with_name('assist.py'),pcb,out/'report',
                     '--profile',root/'profile.json','--frozen',root/'critical.json'])

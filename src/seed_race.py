@@ -54,7 +54,7 @@ def workers(requested,count,bounds,layers,cpus=None,memory=None):
         memory=available()
     # Upper bound on grid arrays including halo, search headroom and per-process tooling.
     ticks=math.prod(math.ceil(mm*20)+128 for mm in bounds[2:])
-    budget=(768<<20)+ticks*(112 if layers==2 else 212 if layers==4 else 52*(layers+1))*3
+    budget=(768<<20)+ticks*(144 if layers==2 else 212 if layers==4 else 52*(layers+1))*3
     slots=int(memory*.75)//budget
     if not slots:
         raise ValueError('Not enough memory for seed race')
@@ -90,7 +90,8 @@ def choose(rows,goal):
     means={k:sum(r[k] for r in valid)/len(valid) or 1 for k in metrics}
     for r in valid:
         r['score']=sum(r[k]/means[k] for k in metrics)/3
-    return min(valid,key=lambda r:(r['score'] if goal=='balanced' else r[goal],
+    # A shorter board is no reason to lose a wide gap, or the single side when another seed got along with it.
+    return min(valid,key=lambda r:(r.get('gaps',0),r.get('both_sides',False),r['score'] if goal=='balanced' else r[goal],
                                     r['score'],r.get('warnings',0)))
 
 
@@ -192,12 +193,20 @@ def trial(folder,script,args,seed,optimize,env,protected,detour=False,limit=None
         if detour and not reject_for_repair(data,limit):
             report,data=repair_result(folder,stage/source.name,data,folder.parent.parent/'profile.json',
                                       protected,limit,child,log)
+        grid=route/'grid2.json'
+        if script=='grid2.py' and '--keep-width' in args and read(grid).get('class_widths'):
+            from class_widths import finish
+            wider=finish(report/source.name,folder/'widths',grid,folder.parent.parent/'profile.json',protected,child,log,
+                         routed=route/source.name)
+            if wider:
+                report,data=wider,read(wider/'metrics.json')['active']
     return report,data,round(time.monotonic()-started,2)
 
 
 def compete(root,spec,pcb,script,args,cfg,env,event,limit,previous=None):
-    from gui_worker import load,verify_manual
-    from assist import view
+    from gui_worker import keep_answers,load,verify_manual
+    from assist import changed, view
+    from route_note import one_side
     from reroute4 import locked_signature, verify_locks
     from freeze import capture,verify
     options=spec['race']
@@ -269,14 +278,15 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit,previous=None):
                     verify(saved,frozen)
                     verify_locks(saved,locks)
                     verify_manual(saved,cfg,spec.get('edits',{}))
-                    if view(saved,{})['parts']!=initial['parts']:
+                    if changed(initial,view(saved,{}),'parts'):
                         raise ValueError('Footprint or pad changed')
+                    keep_answers(result,cfg)
                     row.update(data['drc'],length=data['length'],vias=len(data['vias']),
-                               bends=corners(data['traces']),seconds=seconds,issues=data['issues'],
+                               bends=corners(data['traces']),seconds=seconds,issues=data['issues'],gaps=len(data.get('gaps',())),both_sides=bool(one_side(data)),
                                folder=str(report.relative_to(root)),pcb=str(result.relative_to(root)))
-                    if report.parent.name=='detour':
-                        row['detour']=read(report.parent/'attempts.json')['selected']
-                        row['windows']=len(read(report/'contacts.json'))
+                    if (folder/'detour/report/contacts.json').is_file():
+                        row['detour']=read(folder/'detour/attempts.json')['selected']
+                        row['windows']=len(read(folder/'detour/report/contacts.json'))
                     problems=reject(row,cfg.get('via_limit'))
                     row.update(state='review' if problems else 'ok',reasons=problems)
                 except run_state.Paused:
@@ -293,6 +303,11 @@ def compete(root,spec,pcb,script,args,cfg,env,event,limit,previous=None):
                     row.update(state='optimizing')
                 elif (folder/'route/paths').exists():
                     row.update(state='audit')
+                elif row['state']=='audit':  # the next width try has moved the files of this one away
+                    row.update(state='routing')
+                    if not progress(folder):
+                        for key in ('step','conflicts'):
+                            row.pop(key,None)
             publish()
     if any(row['state'] in ('paused','queued') for row in rows):
         raise run_state.Paused()

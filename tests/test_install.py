@@ -29,9 +29,10 @@ def test_install_and_plugin(tmp_path):
     assert not (dest/'tests').exists() and not (dest/'local-demos.json').exists()
     assert len(list(dest.rglob('*.kicad_pcb')))==2
     local=(ROOT/'tests/fixtures/boards').is_dir()
+    start=(ROOT/'tests/fixtures/demos/p13live-start').is_dir()
     if local:
         dest=Path(run(install,'--local-demos').stdout.splitlines()[-4])
-    result=run('-c',CHECK,str(dest),str(launcher),str(8 if local else 2),check=False)
+    result=run('-c',CHECK,str(dest),str(launcher),str(8+start if local else 2),check=False)
     print(result.stdout)
     assert result.returncode==0,result.stderr
     ui=run('-c',CATALOG,str(dest),check=False)

@@ -4,7 +4,7 @@ import math
 import re
 
 from collision import fits,validate
-from place import k,box,pad,position,xy,overlap,rows
+from place import envelope,through,k,box,pad,position,xy,overlap,rows
 
 
 def eligible(fp,cfg):
@@ -56,7 +56,10 @@ def choose(board,cfg,fp,rule,dst,fps,pending,outline,probe):
                            if 'cable' in r and r['side']==side)
             for name,other in fps.items():
                 if name!=ref and name not in pending:
-                    blocked.extend(items(other,side,cfg))
+                    if cfg.get('allow_tht') is True and through(other):
+                        blocked.append(envelope(other))
+                    else:
+                        blocked.extend(items(other,side,cfg))
             candidates=[]
             for angle in rule.get('angles',[0,90,180,270]):
                 position(fp,0,0,angle)

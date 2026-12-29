@@ -103,3 +103,17 @@ def test_rotated_fp(tmp_path,back):
     assert orig==edge_state(b)
     fixed=corrected_copy(b,scan,tmp_path/'out.kicad_pcb')
     assert len(Outline(fixed).rings)==1
+
+
+def test_a_board_without_ids_can_be_repaired(tmp_path):
+    """KiCad 5 stores no IDs, so KiCad gives the lines new ones on each loading. The repair was refused for that."""
+    import re
+    from outline_repair import places
+    path=tmp_path/'old.kicad_pcb'
+    k.SaveBoard(str(path),polygon(rectangle(30000)))
+    path.write_text(re.sub(r'\(uuid "[^"]*"\)','',path.read_text()))
+    first,second=(inspect_edges(k.LoadBoard(str(path))) for _ in range(2))
+    assert first['status']==second['status']=='ready' and first['fixes']!=second['fixes']
+    assert places(first['fixes'])==places(second['fixes'])
+    moved=[dict(f,new_nm=[f['new_nm'][0]+1,f['new_nm'][1]]) for f in second['fixes']]
+    assert places(first['fixes'])!=places(moved)

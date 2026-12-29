@@ -4,6 +4,7 @@ import json
 import math
 import re
 
+import contacts
 import pcbnew as k
 from optimize import Space, uid
 
@@ -31,6 +32,10 @@ def thermal_text(text, pads, width, angle=45, gap=None):
         found = re.findall(r'\(uuid "([^"]+)"\)', body)
         if len(found)!=1 or found[0] not in ids:
             return body
+        if width is None:
+            # Turn the spokes only. Their width and gap stay with the zones or the pad.
+            angled = re.sub(r'\(thermal_bridge_angle [^()]+\)', f'(thermal_bridge_angle {angle})', body)
+            return angled if '(thermal_bridge_angle ' in body else body.replace('(uuid "', f'(thermal_bridge_angle {angle}) (uuid "')
         if (gap is not None and '(thermal_bridge_angle ' in body
                 and '(thermal_gap ' not in body and '(thermal_bridge_width ' not in body):
             body = re.sub(r'\(thermal_bridge_angle [^()]+\)', f'(thermal_bridge_angle {angle})', body)
@@ -40,6 +45,34 @@ def thermal_text(text, pads, width, angle=45, gap=None):
         return body.replace('(uuid "', f'(thermal_gap {width if gap is None else gap}) (thermal_bridge_width {width}) '
                             f'(thermal_bridge_angle {angle}) (uuid "')
     return re.sub(r'(?ms)^\t\t\(pad .*?^\t\t\)$', replace, text)
+
+
+def free_via(board, cfg, net='GND'):
+    """legal(point): whether a via of this net has room there. Add a place that is taken to legal.near."""
+    space = Space(board,{})
+    space.floor = k.FromMM(cfg['gap_mm'])
+    space.edge_floor = k.FromMM(cfg['edge_mm'])
+    space.gap = max(space.floor, space.edge_floor)
+    probe = k.PCB_VIA(board)
+    probe.SetNet(board.FindNet(net))
+    diameter = k.FromMM(cfg['via_mm'])
+    edges = contacts.edge_boxes(board)
+    near = [(tuple(t.GetPosition())) for t in board.GetTracks() if t.GetClass()=='PCB_VIA']
+    pads = [(p,p.GetBoundingBox()) for p in board.GetPads() if p.GetNetname()==net]
+    closed = [z.Outline() for z in (*board.Zones(),*(z for f in board.GetFootprints() for z in f.Zones()))
+              if z.GetIsRuleArea() and z.GetDoNotAllowVias() and any(z.IsOnLayer(l) for l in space.layers)]
+    def legal(a):
+        if any(area.Collide(k.VECTOR2I(*a),diameter//2) for area in closed):
+            return False
+        if contacts.in_edge(edges,a,diameter//2) or any(math.dist(tuple(a),v)<diameter+space.floor for v in near):
+            return False
+        if any(p.HitTest(a,diameter//2+105500) for p,box in pads
+               if box.GetX()-diameter<=a.x<=box.GetRight()+diameter and
+                  box.GetY()-diameter<=a.y<=box.GetBottom()+diameter):
+            return False
+        return all(space.clear(probe,l,tuple(a),tuple(a),diameter) for l in space.layers)
+    legal.near = near
+    return legal
 
 
 def via_sites(board, report, cfg, limit):
@@ -56,16 +89,9 @@ def via_sites(board, report, cfg, limit):
         zone.SetIslandRemovalMode(k.ISLAND_REMOVAL_MODE_NEVER)
     k.ZONE_FILLER(board).Fill(board.Zones())
     polys = [z.GetFilledPolysList(z.GetLayer()) for z in zones]
-    space = Space(board,{})
-    space.floor = k.FromMM(cfg['gap_mm'])
-    space.edge_floor = k.FromMM(cfg['edge_mm'])
-    space.gap = max(space.floor, space.edge_floor)
-    probe = k.PCB_VIA(board)
-    probe.SetNet(board.FindNet('GND'))
+    legal = free_via(board,cfg)
     diameter = k.FromMM(cfg['via_mm'])
     pitch = 100000
-    near = [(tuple(t.GetPosition())) for t in board.GetTracks() if t.GetClass()=='PCB_VIA']
-    pads = [(p,p.GetBoundingBox()) for p in board.GetPads() if p.GetNetname()=='GND']
     offsets = sorted((math.hypot(i,j),i,j) for i in range(-45,46) for j in range(-45,46)
                      if 14 <= math.hypot(i,j) <= 45)
     points = []
@@ -75,19 +101,18 @@ def via_sites(board, report, cfg, limit):
             a = origin + k.VECTOR2I(i*pitch,j*pitch)
             if not all(s.Contains(a) and not s.CollideEdge(a,None,diameter//2) for s in polys):
                 continue
-            if any(math.dist(tuple(a),v)<diameter+space.floor for v in near):
-                continue
-            if any(p.HitTest(a,diameter//2+105500) for p,box in pads
-                   if box.GetX()-diameter<=a.x<=box.GetRight()+diameter and
-                      box.GetY()-diameter<=a.y<=box.GetBottom()+diameter):
-                continue
-            if all(space.clear(probe,l,tuple(a),tuple(a),diameter) for l in space.layers):
+            if legal(a):
                 points.append(dict(pad=uid(pad),xy=list(k.ToMM(a))))
-                near.append(tuple(a))
+                legal.near.append(tuple(a))
                 break
         if len(points)>=limit:
             break
     return points
+
+
+def stored_sites(path, *args):
+    """via_sites() for limited.run, which cannot take a board."""
+    return via_sites(k.LoadBoard(str(path)),*args)
 
 
 def proposals(board, report, digest):

@@ -14,8 +14,12 @@ from place import publish_pose, k, box, pad, position, xy, overlap
 
 def faults(log,origin):
     result=[]
-    for line in log.splitlines():
-        if line.startswith('@fault '):
+    from route_policy import latest_points
+    lines=log.splitlines()
+    if not any(line.startswith('@fault ') for line in lines):
+        lines=['@fault congestion '+' '.join(point)+' -' for point in latest_points(lines)]
+    for line in lines:
+        if line.startswith('@fault ') and len(line.split())==8:
             _,kind,net,x,y,z,score,pin=line.split()
             result.append(dict(kind=kind,net=net,layer=int(z),pin=pin,
                                xy=[round(c+int(i)*.05,6) for c,i in zip(origin,(x,y))]))
@@ -148,9 +152,10 @@ def engine(board,raw,out,seed,escape=None):
         from grid2 import export,settings
         rules=settings(rules)
         from board_rules import resolve
-        rules = {**rules, **resolve(board, rules, 2)}
+        import sides
+        rules = sides.settle(board, {**rules, **resolve(board, rules, 2)})
         if escape is not None:
-            escape={**escape,**resolve(board,escape,2)}
+            escape=sides.settle(board,{**escape,**resolve(board,escape,2)})
         args=[str(round(rules['width_mm']*1000)),
               *[str(rules[k]) for k in ('gap_mm','via_mm','drill_mm','edge_mm')],
               str(min(3,rules['passes']))]

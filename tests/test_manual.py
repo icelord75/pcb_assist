@@ -135,13 +135,18 @@ def test_duplicate_artwork_is_view_only(tmp_path):
         fp=k.FOOTPRINT(b)
         fp.SetReference('G***')
         b.Add(fp)
-    keys=[r for r in view(b,{})['parts'] if r.startswith('G***@')]
-    assert len(set(keys))==2
+    keys=[r for r in view(b,{})['parts'] if r.startswith('G***')]
+    assert keys==['G***#2','G***#1'] or keys==['G***#1','G***#2']
     with pytest.raises(ValueError,match='protected'):
         apply_manual(tmp_path,pcb,b,{}, {keys[0]:{}})
     assert sum(f.GetReference()=='G***' for f in b.GetFootprints())==2
     for fp in b.GetFootprints():
         if fp.GetReference()=='G***':
             fp.SetReference('U1')
-    with pytest.raises(ValueError,match='Duplicate'):
-        view(b,{})
+            for number in '12':
+                pad=k.PAD(fp)
+                pad.SetNumber(number)
+                fp.Add(pad)
+    assert view(b,{})['repeats']==[dict(ref='U1',parts=['U1#1','U1#2'],nets=[])]
+    with pytest.raises(ValueError,match='protected'):
+        apply_manual(tmp_path,pcb,b,{}, {'U1#1':{}})

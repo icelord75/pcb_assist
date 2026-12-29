@@ -265,6 +265,17 @@ def conflicts(old,new):
             yield item
 
 
+def fresh(before,after):
+    """DRC errors that appeared after the correction. Places excluded by hand do not count."""
+    def active(data,section):
+        return [item for item in data[section] if not item.get('excluded')]
+    for section in ('violations','schematic_parity'):
+        yield from conflicts(active(before,section),active(after,section))
+    # KiCad may name other objects for the same open in the next run. Compare the number.
+    left,now = (active(data,'unconnected_items') for data in (before,after))
+    yield from now[len(left):]
+
+
 def count(report):
     return dict(errors=len(report['errors']),warnings=len(report['warnings']),rules=report['counts'])
 
@@ -326,10 +337,9 @@ def correct(src,root,pid):
     if not checked['complete']:
         raise ValueError(checked['errors'][-1])
     drcs = [json.loads((root/stage/'drc.json').read_text()) for stage in ('before','after')]
-    for section in ('violations','unconnected_items','schematic_parity'):
-        for item in conflicts(*(d[section] for d in drcs)):
-            if not (item['severity']=='warning' and item['type'].startswith('lib_')):
-                raise ValueError('New DRC · '+item['description'])
+    for item in fresh(*drcs):
+        if not (item['severity']=='warning' and item['type'].startswith('lib_')):
+            raise ValueError('New DRC · '+item['description'])
     def blocking(r):
         return Counter((f['source'],f['rule']) for f in r['findings'] if f['level']=='errors')
     if original!=source.read_bytes() or blocking(checked)-blocking(before) or len(checked['errors'])>len(before['errors']):

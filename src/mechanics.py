@@ -1,6 +1,7 @@
 """Mechanical constraints in top-view board coordinates, mm."""
 from place import publish_pose, k, box, xy, overlap, pad
 from board_outline import Outline
+from references import display_refs
 import math
 
 
@@ -30,7 +31,7 @@ def via_keepouts(board, cfg):
 
 
 def inspect(board, cfg):
-    fps = {f.GetReference():f for f in board.GetFootprints()}
+    fps = dict(display_refs(board))
     border = None
     issues = []
     for ref, rule in cfg.get('fixed', {}).items():
@@ -78,7 +79,7 @@ def inspect(board, cfg):
             if name == ref:
                 continue
             rects = [box(p) for p in other.Pads() if p.GetDrillSize().x]
-            if fp.IsFlipped()==other.IsFlipped() and name not in cfg.get('pads_only', []):
+            if fp.IsFlipped()==other.IsFlipped() and other.GetReference() not in cfg.get('pads_only', []):
                 rects.append(box(other))
             if any(overlap(r,rule['cable'],0) for r in rects):
                 issues.append(f'{name} перекрывает кабель {ref}')
@@ -135,7 +136,7 @@ def access_issues(board,cfg):
         return []
     validate(access)
     issues=[]
-    fps={fp.GetReference():fp for fp in board.GetFootprints()}
+    fps=dict(display_refs(board))
     border=Outline(board).rings
     for tag,*rect in access.get('zones',[]):
         for side in ('F','B') if tag=='*' else (tag,):

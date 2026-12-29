@@ -138,6 +138,7 @@ def examine(board,cfg):
 
 
 def candidates(board,net,cfg,report,masks,rules,limit):
+    import contacts
     from board_outline import Outline
     outline=Outline(board).require()
     zones=planes(board,[net])
@@ -157,6 +158,10 @@ def candidates(board,net,cfg,report,masks,rules,limit):
     for _,l,t,r,b in masks.values():
         box=k.BOX2I(k.VECTOR2I(l,t),k.VECTOR2I(r-l,b-t))
         box.Inflate(k.FromMM(radius+.4))
+        obstacles.append(box)
+    for l,t,r,b in contacts.edge_boxes(board,outline):
+        box=k.BOX2I(k.VECTOR2I(l,t),k.VECTOR2I(r-l,b-t))
+        box.Inflate(k.FromMM(radius))
         obstacles.append(box)
     old=[v['xy'] for v in report['ground_vias']]
     hot=[r['xy'] for r in report['returns'] if r['state'] in ('missing','far')]

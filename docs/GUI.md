@@ -10,7 +10,7 @@
 
 - Запустите **PCB Assist** из меню приложений или командой `~/.local/bin/pcb-assist`. Для обновления повторите установку из обновлённого репозитория с прежними параметрами.
 - Выберите **Демо → Открыть копию**. Обычный делитель подходит для расстановки. На второй плате можно проверить дуги и вырез. Каждый выбор создаёт проект в `~/tmp/pcb-assist-demos`. Исходные примеры сохраняются. После загрузки нажмите **Мастер**.
-- При наличии полного [локального набора](REGRESSION.md) выполните `python3 -B tools/install.py --local-demos`. В каталог добавятся шесть проектов по путям из локального манифеста. Приватные платы не входят в поставку. Если переместили исходники, повторите установку с этим параметром.
+- При наличии полного [локального набора](REGRESSION.md) выполните `python3 -B tools/install.py --local-demos`. В каталог добавятся шесть проектов по путям из локального манифеста, а если собрана плата **P13Live · в контуре только разъёмы**, то и она: 136 деталей лежат рядом с платой, их расставляет и разводит программа. Приватные платы не входят в поставку. Если переместили исходники, повторите установку с этим параметром.
 - В редакторе плат KiCad 10 сохраните плату, обновите список внешних плагинов или заново откройте редактор. В меню **Инструменты → Внешние плагины** выберите **PCB Assist** и подтвердите путь. Откроется отдельный процесс с последней сохранённой версией. Несохранённые изменения остаются в редакторе. Результаты не импортируются обратно автоматически.
 
 Пакет хранится в `~/.local/share/pcb-assist/<идентификатор>`, ярлык в `~/.local/share/applications/pcb-assist.desktop`, плагин в `scripting/plugins/pcb_assist_action.py` каталога настроек KiCad. Установщик печатает пути. Для отката закройте программу и восстановите соседние копии `.bak-…-install-…` у изменённых файлов. Для новых файлов без предыдущей версии используйте корзину. Не удаляйте сборку, на которую ссылается восстановленный ярлык или команда запуска.
@@ -55,6 +55,8 @@ Choose a preset. **Beginner mode** toggles hints without changing answers. **Not
 4. **Goal.** Fast uses the ordinary search with sequential retries on pass exhaustion. Balanced and Fewest vias compare two seeds on one placement. A schematic is required to select a winner.
 
 Click **Run on copy**. Follow progress in the main window. **Stop** cancels the entire job. Compare opens, DRC, schematic parity, length, vias and bends. Select a finding and click **Locate**. If no candidate qualifies, inspect **Candidates**. Review engineering limitations even with zero opens. Fabrication and assembly export remain separate actions.
+
+[Авторасстановка SMD и выводных деталей / SMD and through-hole placement · RU · EN · DE · ZH](THT.md)
 
 ### Узлы и привязки / Blocks and placement links
 
@@ -166,6 +168,7 @@ KiCad 10 экспортирует GLB на временной копии в `/tm
 3. В «Файлы и папка…» проверьте автоматически найденные документы. Их можно указать вручную или очистить поле. Для каждого запуска создаётся новый подкаталог в `~/tmp/pcb-assist-runs` или в выбранной папке. Используйте доступную для записи папку вне библиотек .pretty.
 4. Выберите этапы. Если снять расстановку и трассировку, помощник проверит копию платы. Контроль KiCad выполняется автоматически. Значение seed задаёт порядок поиска движка.
 5. Колесо меняет масштаб, перетаскивание сдвигает плату. Двойной щелчок возвращает общий вид. Введите обозначение детали и нажмите Enter для центрирования. Подстрока имени цепи подсвечивает её медь. Нижняя сторона показана зеркально. Список замечаний позволяет перейти к координатам объектов. Наведите курсор на строку, чтобы увидеть описание.
+6. Если несколько деталей имеют одно обозначение, окно показывает их с номерами, например `J8#1` и `J8#2`. Такую деталь нельзя передвинуть, закрепить или выбрать в настройках, остальные этапы работают. Повторы с цепями перечислены в журнале и в списке замечаний со знаком △. Щелчок по строке показывает эти детали на плате. Подробности в [справочнике](REFERENCE.md#repeats).
 
 <a id="outline"></a>
 ## Настройки проекта
@@ -173,8 +176,8 @@ KiCad 10 экспортирует GLB на временной копии в `/tm
 Откройте плату и нажмите **Настройки**. Редактор работает с платами на два и четыре слоя. В окне **Файлы и папка…** можно выбрать существующий профиль и правила сетки. Если этих файлов нет, начните с пустого проекта.
 
 1. **Расстановка.** Задайте шаг поиска и зазор в миллиметрах. Нажмите **Добавить**, выберите компонент, площадку и цель из той же цепи. Укажите максимальное расстояние, прямоугольник размещения и разрешённые углы. Сторона определяется платой. Для уже установленного компонента проверяются расстояние и угол. Неподвижные детали, кабельные зоны и другие существующие ограничения сохраняются.
-2. **Трассировка.** Оставьте автоматическое начало сетки либо введите X и Y. На двух слоях доступны ширина, зазоры, сверление, размеры переходных, число проходов, смещения выхода площадок и защита контактных окон. Смещения задаются в миллиметрах. Чтобы убрать смещение, очистите оба поля. На четырёх слоях доступны лимит переходных, префиксы старта, монтажные и уже соединённые площадки. Пустой лимит означает автоматический выбор, ноль задаёт явный предел. Лимит служит для оценки результата и не гарантирует достижение цели. Шаг сетки трассировщика 0,05 мм.
-3. **Классы цепей.** Выберите категорию над списком, найдите цепь фильтром и поставьте отметку. На четырёх слоях есть питание, цифровые, чувствительные, парные и частично разведённые цепи. Частично разведённые цепи должны совпадать с закреплённой медью вне снимка critical.json. На обеих платах доступны контроль цепей для отчёта и исключение цепей из оценки групп. У Grid 2 общие ширина и зазор.
+2. **Трассировка.** Оставьте автоматическое начало сетки либо введите X и Y. На двух слоях флажок **Ширина из классов цепей KiCad** включает [ширины из проекта](REFERENCE.md#class-widths). Для новых проектов он установлен, поле ширины при этом пустое. Число в поле задаёт ширину, с которой начнётся трассировка, а более широкие классы расширяются потом. Исключение — [повторная разводка готового результата](REFERENCE.md#class-widths) с тем же числом, которое в прошлый раз выбрала программа: ширина снова берётся из классов. Без флажка все цепи получают ширину из поля. Если в файле настроек уже указан width_mm, флажок снят и ширина прежняя. Также доступны зазоры, сверление, размеры переходных, число проходов, смещения выхода площадок и защита контактных окон. Смещения задаются в миллиметрах. Чтобы убрать смещение, очистите оба поля. На четырёх слоях доступны лимит переходных, префиксы старта, монтажные и уже соединённые площадки. Пустой лимит означает автоматический выбор, ноль задаёт явный предел. Лимит служит для оценки результата и не гарантирует достижение цели. Шаг сетки трассировщика 0,05 мм.
+3. **Классы цепей.** Выберите категорию над списком, найдите цепь фильтром и поставьте отметку. На четырёх слоях есть питание, цифровые, чувствительные, парные и частично разведённые цепи. Частично разведённые цепи должны совпадать с закреплённой медью вне снимка critical.json. На обеих платах доступны контроль цепей для отчёта и исключение цепей из оценки групп. У Grid 2 общий зазор, а ширина берётся из классов цепей KiCad или из вкладки **Трассировка**.
 4. **Проверка выходов.** Выберите «Отключено», «Как при трассировке» или «Отдельные правила». Проверка работает при расстановке на неразведённой плате. При собственных правилах отредактируйте параметры на этой вкладке. Для Grid 4 требуется один опорный полигон GND на In1.Cu. Проверка не поддерживает частично разведённые цепи и запреты no_vias.
 
 **Применить** использует настройки для следующих запусков открытой платы. Точка на кнопке напоминает о настройках сеанса. **Сбросить изменения** возвращает значения на момент открытия диалога. **Сохранить как…** записывает профиль и сетку в новую папку. Чтобы использовать их сразу, нажмите также **Применить**. После открытия другой платы загрузите оба файла через **Файлы и папка…**. Редактор сохраняет остальные поля профиля и не создаёт снимки критической меди. Стадии запуска и seed выбираются в главном окне. Проверяйте результат в KiCad.
@@ -192,6 +195,13 @@ KiCad 10 экспортирует GLB на временной копии в `/tm
 9. Для проверки Grid 4 откройте копию четырёхслойного проекта со схемой и правилами. Выберите «Классы цепей → Питание» и найдите GND. На уже разведённой плате оставьте проверку выходов выключенной. Отключите этапы обработки и запустите аудит. Сравните DRC с исходным отчётом.
 
 Автотесты редактора и окна из корня проекта — `python3 -B -m pytest -q -p no:cacheprovider tests/test_settings.py tests/test_gui.py`.
+
+<a id="beside-the-board"></a>
+### Детали рядом с платой / Parts beside the board
+
+Пока хотя бы одна деталь целиком лежит за контуром, окно показывает плату вместе со всеми деталями. Когда расстановка закончена или началась трассировка, вид плавно приближается к одной плате. Кнопка **До** возвращает общий вид с деталями на прежних местах. Разъём, который только свешивается с края, вид не меняет. Свой масштаб и сдвиг сохраняются, пока показывается то же самое, **Вписать** сбрасывает их.
+
+While at least one part lies completely outside the outline, the window shows the board together with all parts. Once placement is finished or routing begins, the view glides to the board alone. **Before** brings back the overview with the parts in their old places. A connector that only hangs over the edge changes nothing. Your own zoom and pan stay as long as the same thing is shown, **Fit** resets them.
 
 ## Ручная правка размещения
 
@@ -241,7 +251,7 @@ Run `python3 -B tools/install.py` from the repository root. The installer checks
 
 - Launch **PCB Assist** from the application menu or run `~/.local/bin/pcb-assist`. Repeat the command from an updated checkout with the same options to upgrade.
 - Select **Demos → Open copy**. Try placement on the simple divider or inspect the arcs and cutout on the second board. Each selection creates a separate project under `~/tmp/pcb-assist-demos`. Click **Wizard** after loading.
-- With the full [local regression pack](REGRESSION.md), run `python3 -B tools/install.py --local-demos` to link six more boards by path. The package excludes private boards. Repeat that command if the sources move.
+- With the full [local regression pack](REGRESSION.md), run `python3 -B tools/install.py --local-demos` to link six more boards by path, and **P13Live · only connectors placed** if you have it: the program places and routes its 136 parts, which lie beside the board. The package excludes private boards. Repeat that command if the sources move.
 - In KiCad 10 PCB Editor save the board and refresh external plugins or reopen the editor. Choose **Tools → External Plugins → PCB Assist** and confirm the file. The last saved board opens in a separate process. Unsaved edits stay in KiCad. Results are never imported automatically.
 
 The installer prints paths for the app under `~/.local/share/pcb-assist/<id>`, command, desktop shortcut and action plugin in the KiCad settings directory. To roll back, close the application and restore adjacent `.bak-…-install-…` copies. Move new entries with no predecessor to Trash. Keep the package referenced by the restored launcher.
@@ -307,8 +317,8 @@ Select **3D → Collisions**, then click a row to highlight parts in red. The ch
 Open a two- or four-layer board and click **Settings**. Start from scratch or select an existing profile and grid in **Files and folder…**.
 
 1. **Placement.** Set search step and gap in mm. Click **Add** and select a part, a pad and a target on the same net. Set a distance limit, bounding rectangle and allowed angles. The side comes from the board. Already placed parts stay in place and their angles and distances are checked. Fixed parts and cable clearances are preserved.
-2. **Routing.** Choose automatic grid origin or enter X and Y. Grid 2 exposes track width, clearances, via and drill diameters, passes, pad anchor offsets and contact window protection. Clear both offset fields to remove an override. Grid 4 exposes the via budget, start prefixes, mount pads and already connected pads. A blank budget selects automatic mode. Zero is an explicit limit. The limit evaluates the result without guaranteeing a particular count. Both engines use a 0.05 mm grid.
-3. **Net classes.** Choose a category, filter the list and check nets. Grid 4 supports power, digital, sensitive, pair and partial nets. Partial nets must match locked copper outside critical.json. Both modes support report watch lists and exclusions from placement group scoring. Grid 2 uses a single track width and clearance.
+2. **Routing.** Choose automatic grid origin or enter X and Y. In Grid 2 the **Widths from KiCad net classes** box takes [track widths from the project](REFERENCE.md#class-widths). It is on for new projects, with an empty width field. A number in the field sets the width that routing starts with, and wider classes are widened afterwards. With the box off every net gets the width in the field. If the settings file already has width_mm, the box is off and the width stays as it was. Grid 2 also exposes clearances, via and drill diameters, passes, pad anchor offsets and contact window protection. Clear both offset fields to remove an override. Grid 4 exposes the via budget, start prefixes, mount pads and already connected pads. A blank budget selects automatic mode. Zero is an explicit limit. The limit evaluates the result without guaranteeing a particular count. Both engines use a 0.05 mm grid.
+3. **Net classes.** Choose a category, filter the list and check nets. Grid 4 supports power, digital, sensitive, pair and partial nets. Partial nets must match locked copper outside critical.json. Both modes support report watch lists and exclusions from placement group scoring. Grid 2 uses one clearance and takes widths from the KiCad net classes or from the **Routing** tab.
 4. **Pad escape.** Choose Off, Use routing rules or Custom rules. Escape checks run during placement on an unrouted board. Edit independent settings on this tab. Grid 4 needs a single GND plane on In1.Cu. Partial routes and no_vias keepouts are unsupported.
 
 **Apply** uses the settings for subsequent runs on this board. A dot on the button indicates session settings. **Reset changes** restores values from when the dialog opened. **Save as…** writes a profile and grid to a new folder. Click **Apply** as well to use them now. Reload both files with **Files and folder…** after reopening a board. Other profile fields are preserved. The editor does not generate critical copper snapshots. Select workflow stages and seed in the main window. Review results in KiCad.
@@ -383,11 +393,11 @@ The bends and terminals stages adjust corners and shorten exits inside pads or u
 
 **Баланс.** Для прошедших отбор вариантов считаются средние длина, число переходных и число изгибов. Каждое значение делится на среднее своей метрики. Если все значения нулевые, её вклад равен нулю. Выигрывает минимальное среднее трёх отношений. В других режимах сначала сравнивается выбранная метрика, затем баланс, число предупреждений и исходный порядок seed. Изгибом считается стык двух неколлинеарных сегментов одной цепи на одном слое. Ответвления с тремя и более концами сегментов не учитываются.
 
-В папке запуска лежат `race.json` со сводкой, `trials/<seed>/run.log` и отчёты каждого варианта в `route/report/` или `optimized/report/` внутри соответствующей попытки. При победе появляется `route-seed.json`. При остановке смотрите `stopped.json`. Не принимайте незавершённую попытку за итоговую плату.
+В папке запуска лежат `race.json` со сводкой, `trials/<seed>/run.log` и отчёты каждого варианта в `route/report/` или `optimized/report/` внутри соответствующей попытки. Если после оптимизации дорожки расширялись до [ширины классов](#final-widths), итоговая плата попытки и её отчёт лежат в `widths/report/`. При победе появляется `route-seed.json`. При остановке смотрите `stopped.json`. Не принимайте незавершённую попытку за итоговую плату.
 
 ## Повторный поиск и ход оптимизации
 
-На двух и четырёх слоях помощник начинает с seed, выбранного в окне. После последнего прохода с конфликтами он автоматически пробует ещё до двух разных значений. На четырёх слоях берутся первые два отличающихся от начального из 42, 7, 62. На двух — из 7, 42, 61. При остановке, ошибках сборки, геометрии, недоступном выводе и замечаниях аудита повторов нет. График сбрасывается при смене seed. Папки failed-N-seed-S сохраняют журналы и последний пробный кадр. Итог остаётся в route/, использованный seed — в route-seed.json. Этот файл фиксирует завершение трассировки даже при замечаниях аудита.
+На двух и четырёх слоях помощник начинает с seed, выбранного в окне. После последнего прохода с конфликтами он автоматически пробует ещё до двух разных значений. На четырёх слоях берутся первые два отличающихся от начального из 42, 7, 62. На двух — из 7, 42, 61. При остановке, ошибках сборки, геометрии, недоступном выводе и замечаниях аудита повторов нет. График сбрасывается при смене seed. Папки failed-N-seed-S сохраняют журналы и последний пробный кадр. Итог трассировки остаётся в route/, использованный seed — в route-seed.json. Этот файл фиксирует завершение трассировки даже при замечаниях аудита.
 
 При успешном завершении без ошибок, обрывов, нарушений профиля, расхождений со схемой и превышения via_limit GUI запоминает seed в локальных настройках по полному пути платы. Предупреждение о библиотечном посадочном месте этому не мешает. При следующем открытии можно вручную изменить значение. Перенесённая копия получает собственную настройку.
 
@@ -406,7 +416,7 @@ Preparation and placement run once. Each seed gets an independent copy and exact
 
 **Balanced** divides each eligible result’s length, via count and bend count by the corresponding mean across eligible trials. An all-zero metric contributes zero. Lowest mean of the three ratios wins. Other goals minimize the selected metric first, then balanced score, warning count and original seed order. A bend joins two non-collinear segments of one net on one layer. Junctions with three or more segment ends are excluded.
 
-The run folder contains `race.json`, per-seed logs in `trials/<seed>/run.log` and individual reports under each trial’s `route/report/` or `optimized/report/`. A winner creates `route-seed.json`. After cancellation see `stopped.json`. Partial outputs are diagnostic only.
+The run folder contains `race.json`, per-seed logs in `trials/<seed>/run.log` and individual reports under each trial’s `route/report/` or `optimized/report/`. If tracks were widened to their [net classes](#final-widths) after optimization, the final board and report of the trial are in `widths/report/`. A winner creates `route-seed.json`. After cancellation see `stopped.json`. Partial outputs are diagnostic only.
 
 ## Automatic seed retries and progress
 
@@ -416,14 +426,18 @@ During optimization the window displays the current stage out of 11 and the last
 
 ## Оптимизация меди на двух слоях
 
-- Чтобы сгладить готовую разводку, откройте файл из route/ и включите только «Оптимизация меди». Для новой трассировки включите также «Трассировка». На уже разведённой плате для замены дорожек нужна галочка «Переразвести копию».
-- Семь этапов включают входной DRC, выпрямление, сокращение числа переходных отверстий, перенос поворотов, упрощение выходов с площадок, устранение зубцов и итоговый DRC. Ширины дорожек и позиции оставшихся переходов сохраняются. Параметры зазоров берутся из grid2.json и правил платы. Отчёт с переключателем «До / После» находится в optimized/report/index.html.
+- Чтобы сгладить готовую разводку, откройте её плату и включите только «Оптимизация меди». Для новой трассировки включите также «Трассировка». На уже разведённой плате для замены дорожек нужна галочка «Переразвести копию».
+- Семь этапов включают входной DRC, выпрямление, сокращение числа переходных отверстий, перенос поворотов, упрощение выходов с площадок, устранение зубцов и итоговый DRC. На этих этапах ширины дорожек и позиции оставшихся переходов сохраняются. Параметры зазоров берутся из grid2.json и правил платы. Отчёт с переключателем «До / После» находится в optimized/report/index.html.
+- <a id="final-widths"></a>Если плата разводится в этом же запуске и [ширины берутся из классов цепей](REFERENCE.md#class-widths), дорожки расширяются последним шагом, после оптимизации и автообхода, и тогда же увеличиваются переходные на широких дорожках. Итоговая плата и её отчёт тогда лежат в widths/report/, в соревновании — в trials/&lt;seed&gt;/widths/report/. В optimized/report/ и detour/report/ остаётся плата до расширения, с узкими дорожками. Если расширять было нечего, папки widths/report/ нет и итогом остаётся detour/report/ или optimized/report/. То же самое, если расширение остановилось с ошибкой, об этом есть строка в журнале. Кнопка **Открыть в KiCad** всегда открывает итоговую плату. Без оптимизации меди дорожки расширяются сразу в route/.
 - При обрывах или нарушениях профиля оптимизация не запускается. Исходные замечания DRC и расхождения со схемой видны в отчёте. Новые нарушения отклоняются. Для полигонов маски посадочных мест с solder_mask_bridge KiCad может менять пары объектов между проверками. Помощник защищает медь в прямоугольнике полигона с запасом 0,35 мм, сверяет геометрию заливки внутри прямоугольника и общее число таких замечаний. У остальных замечаний сверяются конкретные объекты и позиции.
-- 100% показывает связность. Статус «Есть замечания» требует проверки до производства. На iCESIO отдельно проверьте F.Mask у U$1 и соответствие схемы. Для запуска через командную строку передайте src/optimize.py параметр --grid2 с путём к grid2.json, а также --profile и --frozen. Промежуточные варианты могут содержать нарушения. Используйте только проверенный результат из optimized/report/.
+- Площадки с терморазгрузкой не отрезаются от полигона, но мостиков у них может стать меньше. Если более короткая дорожка отрежет площадку от полигона, программа оставит её цепь на этом этапе прежней. Подробности в [справочнике](REFERENCE.md#optimize-spokes).
+- 100% показывает связность. Статус «Есть замечания» требует проверки до производства. На iCESIO отдельно проверьте F.Mask у U$1 и соответствие схемы. Для запуска через командную строку передайте src/optimize.py параметр --grid2 с путём к grid2.json, а также --profile и --frozen. Промежуточные варианты могут содержать нарушения. Используйте только итоговый проверенный результат: optimized/report/, а после расширения по классам — widths/report/.
 
 ## Two-layer copper optimization
 
-Select **Optimize copper** alone to smooth an already routed board, or combine it with **Routing** and optionally **Reroute copy**. Seven stages include via reduction. Track widths and remaining via positions are preserved. Review optimized/report/index.html and the DRC results. Open connections and profile violations block optimization. Existing findings remain visible. New violations cause rollback. For footprint mask polygons with unstable DRC pair selection, the optimizer protects nearby copper and checks local fill geometry and the grouped violation count. A 100% connectivity score does not certify a clean DRC.
+Select **Optimize copper** alone to smooth an already routed board, or combine it with **Routing** and optionally **Reroute copy**. Seven stages include via reduction. These stages preserve track widths and remaining via positions. Review optimized/report/index.html and the DRC results. Open connections and profile violations block optimization. Existing findings remain visible. New violations cause rollback. Pads with thermal relief are not cut off their pours, though they may keep fewer spokes. A net whose shorter track would cut a pad off stays as it was in that stage. For footprint mask polygons with unstable DRC pair selection, the optimizer protects nearby copper and checks local fill geometry and the grouped violation count. A 100% connectivity score does not certify a clean DRC.
+
+If the board is routed in the same run and [widths come from the net classes](REFERENCE.md#class-widths), tracks are widened last, after optimization and auto detour, and the vias on wide tracks are enlarged. The final board and its report are then in widths/report/, in a race in trials/&lt;seed&gt;/widths/report/. The boards in optimized/report/ and detour/report/ are from before this step and still have narrow tracks. If nothing had to be widened, there is no widths/report/ and the final board is in detour/report/ or optimized/report/. The same is true if widening stopped with an error, which the log mentions. **Open in KiCad** always opens the final board. Without copper optimization the tracks are widened in route/ itself.
 
 <a id="contact-windows"></a>
 ## Контактные окна и автообход · Grid 2
@@ -431,14 +445,14 @@ Select **Optimize copper** alone to smooth an already routed board, or combine i
 1. Откройте двухслойную плату. В **Настройки → Трассировка → Контактные окна** выберите обозначение компонента (на iCESIO — `U$1`). Примените настройки и проверьте розовый пунктир на нужной стороне. На iCESIO должно быть два окна на F.Cu, 35 и 9 площадок. Поддерживаются [прямоугольные вырезы маски внутри посадочного места](DETOUR.md). Обычные площадки без общего окна выбирать не нужно.
 2. Для проверки существующей платы выключите расстановку, трассировку и оптимизацию. Нажмите **Запустить**. Проверьте в `contacts.json` посторонние дорожки, переходные и площадь заливки. Выходы контактов вдоль своих линий разрешены. При нарушении проверка останавливается, подробности остаются в JSON. Защита выбранных окон при трассировке работает независимо от автообхода.
 3. Для переразводки положите рядом одноимённую схему, включите **Трассировка → Переразвести копию → Автообход**. Оптимизация включится автоматически. Для проверенной копии iCESIO используйте её собственный grid2.json, seed 7 и лимит 98. Для сравнения добавьте 42 в **Соревнование**. Лимит «Авто» берётся из профиля, затем из числа переходных исходной разводки при переразводке. Если оба недоступны или исходных переходных нет, разрешён один дополнительный переход после оптимизации.
-4. После сглаживания помощник ищет локальный обход новых нарушений зазора сначала на том же слое, затем с добавлением максимум одного перехода в пределах лимита. Смотрите `detour/attempts.json` и `detour/report/`. Выбор `before/` означает, что новых нарушений не обнаружено, `try-…` — принят обход. Исходные ошибки DRC остаются видимыми и исключают победу. В соревновании файлы каждого запуска находятся в `trials/<seed>/`.
+4. После сглаживания помощник ищет локальный обход новых нарушений зазора сначала на том же слое, затем с добавлением максимум одного перехода в пределах лимита. Смотрите `detour/attempts.json` и `detour/report/`. Если после этого дорожки расширялись по классам цепей, итоговая плата лежит в [`widths/report/`](#final-widths). Выбор `before/` означает, что новых нарушений не обнаружено, `try-…` — принят обход. Исходные ошибки DRC остаются видимыми и исключают победу. В соревновании файлы каждого запуска находятся в `trials/<seed>/`.
 
 ## Contact windows and auto detour · Grid 2
 
 1. Open a two-layer PCB. Under **Settings → Routing → Contact windows** select a footprint reference (`U$1` on iCESIO). Apply and check the dashed pink outlines on the correct side. Expect two F.Cu windows with 35 and 9 pads on iCESIO. Select only [shared rectangular mask openings inside footprints](DETOUR.md).
 2. To audit existing copper, turn placement, routing and optimization off and click **Run**. Check `contacts.json` for foreign tracks, vias and fill area. Each contact may exit on its own lane. Violations stop verification and remain in the JSON file. Routing protects selected windows even with auto detour off.
 3. With a matching schematic alongside the PCB, enable **Routing → Reroute copy → Auto detour**. This enables optimization. For the tested iCESIO copy use its grid2.json, seed 7 and a via limit of 98. Add seed 42 under **Seed race** for comparison. Auto uses the profile limit, then the original positive via count for rerouting, otherwise the optimized count plus one.
-4. After smoothing, new clearance violations trigger a local same-layer search, then a search with at most one extra via within budget. Inspect `detour/attempts.json` and `detour/report/`. A selected `before/` means no new violations, `try-…` identifies an accepted repair. Existing DRC errors remain visible and disqualify a race winner. Each race trial lives under `trials/<seed>/`.
+4. After smoothing, new clearance violations trigger a local same-layer search, then a search with at most one extra via within budget. Inspect `detour/attempts.json` and `detour/report/`. If tracks were then widened to their net classes, the final board is in [`widths/report/`](#final-widths). A selected `before/` means no new violations, `try-…` identifies an accepted repair. Existing DRC errors remain visible and disqualify a race winner. Each race trial lives under `trials/<seed>/`.
 
 <a id="adaptive-placement"></a>
 ## Пробная трассировка и корректировка расстановки · Grid 2 и Grid 4
@@ -557,31 +571,83 @@ Keepouts here constrain component placement. Copper rules are separate. The 2D c
 
 **Reading the measurements.** Direct distance is pad center to pad center. Track length estimates the connected supply route including offsets to pad centers. An asterisk flags a net with a zone. The estimate excludes pours, via barrel height and the ground return. Pours may shorten the actual path. A question mark means no explicit track path was found. Check DRC for connectivity. Review assignments and choose limits using the component documentation.
 
+<a id="important-nets"></a>
+## Важные цепи до разводки / Important nets before routing
+
+### Русский
+
+Окно спрашивает, какой ток идёт по цепям питания и нагрузок, и считает ширину дорожки. Трассировщик на двух слоях держит под неё место с самого начала. Открыть его можно тремя способами: кнопкой **Важные цепи…** в мастере, кнопкой **Питание…** на плате без дорожек, кнопкой **Рассчитать ширину по току…** в окне «Питание» на разведённой плате.
+
+1. В списке цепи, которым, скорее всего, нужна широкая дорожка, и причина для каждой. Щелчок по строке показывает цепь на плате. Цепи одной строки обычно связаны общим током. Если у одной из них он другой, выделите её и нажмите **Спросить отдельно**.
+2. Выберите ток: до 0,5, 1 или 3 А, свой ток, готовую ширину или обычную дорожку. Если у предохранителя известен номинал, он тоже есть в списке. **Не знаю** ничего не меняет.
+3. Цепи без отметки не учитываются. Снимите её с цепи, о которой спрашивать не нужно. Цепи, которые попали в список только из-за соседней детали («за D1 от +5V»), сначала не отмечены: среди них много сигналов. Недостающую цепь добавьте по имени.
+4. Проверьте толщину меди и допустимый нагрев. Медь берётся из стека платы, а если его нет, считается 35 мкм. На плате с внутренними слоями ширина рассчитана на тот слой, которому нужно больше, обычно внутренний. Сколько хватит снаружи, написано в примечании.
+5. Ширину можно вписать вручную. Больше 10 мм дорожкой не сделать, окно предложит заливку. Место заранее держится под ширину до 2 мм, дальше дорожка расширяется там, где поместится. Чтобы убрать ширину, очистите поле.
+
+Ответы действуют до закрытия платы. Чтобы сохранить их, откройте **Настройки → Сохранить профиль…**. Профиль «для этой платы» подходит только к неизменённому файлу. Рядом с результатом разводки ответы сохраняются сами, в `profile.json`. Если ширина из классов цепей выключена, окно предложит её включить: без неё ответы только проверяются. На четырёх слоях ширина при разводке не учитывается: откройте полученную плату и расширьте дорожки в окне **Питание…**.
+
+<a id="important-nets-report"></a>
+**После разводки** журнал и отчёт показывают, что получилось по каждому ответу. В отчёте это таблица «Важные цепи»: ваш ответ, нужная ширина, какая часть длины проведена во всю ширину, слабое место — дорожка, которая выдержит меньше всего, — и её ток. Если доля изменилась, показано и прежнее значение. Число у замка — длина закреплённых узких участков. Для «не знаю» слабое место и ток тоже видны, чтобы вы могли решить, хватает ли этого.
+
+- Щёлкните цепь, чтобы увидеть её узкие места: слой, ширину, длину и вывод рядом. Щелчок по месту приближает его. В окне программы те же места перечислены в «Замечаниях».
+- **Тесно** значит, что рядом чужая медь или край платы. **Место есть** — другая медь не мешает, а расширение могли остановить проверка KiCad или мостики терморазгрузки. Такое место стоит попробовать расширить вручную.
+- Дорожка, которая целиком лежит в заливке своей цепи, узкой не считается: ток несёт заливка. Цепь из одной заливки, без дорожек, отмечена «в заливке». Хватает ли самой заливки, программа не проверяет.
+- На плате с внутренними слоями каждая дорожка сравнивается с шириной для своего слоя.
+- **Мало меди** в столбце переходов: у отверстий на широкой дорожке сечение меньше, чем у самой дорожки. Рядом — сколько таких мест.
+
+Узкий подход к выводу микросхемы обычно неизбежен. По каким ветвям идёт ток, программа не знает, поэтому считает всю цепь. Оценивайте узкие места по схеме.
+
+Формула IPC-2221 описывает одну дорожку в спокойном воздухе. Заливку, соседние дорожки, узкие места и падение напряжения она не учитывает.
+
+### English
+
+The window asks for the currents of supplies and loads and computes the track width. On two layers the router keeps room for it from the start. Open it with **Important nets…** in the wizard, with **Power…** on a board without tracks, or with **Compute widths from currents…** in the Power window of a routed board.
+
+1. The list holds the nets that probably need a wide track, with the reason. Click a row to see the net on the board. Nets of one row usually share a current. Select one with a current of its own and press **Ask separately**.
+2. Choose up to 0.5, 1 or 3 A, a current of your own, a width that you know, or a usual track. The rating of a fuse is offered as well when it is known. **Not sure** changes nothing.
+3. Nets without a check mark are ignored. Uncheck a net that needs no question. Nets that are listed only because of a part beside them (“behind D1 from +5V”) start unchecked, since many are signals. Add a missing net by its name.
+4. Check the copper thickness and the temperature rise. The copper comes from the layer stack of the board, 35 µm without one. On a board with inner layers the width is for the layer that needs most, usually an inner one. The note tells what is enough outside.
+5. A width can be typed over. Above 10 mm the window asks for a copper area. Room is kept for up to 2 mm, a wider track gets the rest where it fits. Clear the field to remove the width.
+
+The answers last until the board is closed. Keep them with **Settings → Save profile…**. A profile for “this board only” fits only the unchanged file. Beside a routed result the answers are kept by themselves, in `profile.json`. With the widths of the net classes switched off the window offers to switch them on, without them the answers are only checked. On four layers the router ignores these widths: open the routed board and widen the tracks in **Power…**.
+
+**After routing** the log and the report tell what became of each answer. The report has a table “Important nets” with your answer, the width it needs, the share of the length at full width, and the weakest track, the one that carries least, with its current. When the share has changed, the previous one stands before it. The number beside the lock is the length of locked narrow tracks. For “not sure” the weakest track and its current are shown too, so that you can judge whether that is enough.
+
+- Click a net to see its narrow places: layer, width, length and the pin beside it. Click a place to zoom in. The window lists the same places among the findings.
+- **No room** means that other copper or the board edge is near. **Room left** means that no other copper is in the way, but the KiCad check or thermal spokes may have stopped the widening. Such a place is worth a try by hand.
+- A track that lies completely inside a copper area of its own net does not count as narrow, since the area carries the current. A net made of an area alone, without tracks, is marked “in the area”. Whether the area itself is enough is not checked.
+- With inner layers each track is compared with the width for its own layer.
+- **Too little copper** in the column of vias: the holes on a wide track have a smaller cross-section than the track. The number tells at how many places.
+
+A narrow end at the pin of a chip is usually unavoidable. The program does not know which branches carry the current, so it counts the whole net. Judge the narrow places by the schematic.
+
+The IPC-2221 formula is for a single track in still air. It ignores copper areas, neighbours, necks and the voltage drop.
+
 <a id="power-widths"></a>
 ## Силовые дорожки / Power tracks
 
 ### Русский
 
-1. Откройте разведённую плату и нажмите **Питание…**. Обе команды работают отдельно от маршрутизации и соревнования. Используется открытый исходник. Чтобы обработать результат трассировки, откройте полученный файл платы и укажите его профиль и сетку. При несохранённых ручных правках кнопка недоступна.
+1. Откройте разведённую плату и нажмите **Питание…**. На плате без дорожек эта кнопка открывает [вопросы о токах](#important-nets). Обе команды работают отдельно от маршрутизации и соревнования. Используется открытый исходник. Чтобы обработать результат трассировки, откройте полученный файл платы и укажите его профиль и сетку. При несохранённых ручных правках кнопка недоступна.
 2. Отметьте цепи, проверьте ширину в мм в колонке **Цель**. Фильтр сохраняет отметки скрытых строк. Для класса Power предлагается ширина класса, в остальных случаях 0,25 мм. Это начальные значения для проверки геометрии. Токи, толщину меди и допустимый нагрев задаёт разработчик при выборе цели.
 3. **Проверить** сохраняет отчёт без расширения. **Расширить на копии** сначала пробует целые отрезки, затем свободные части. Помощник проверяет заливки, DRC, обрывы и при наличии схемы соответствие ей. Исходные замечания смотрите отдельно от узких мест.
-4. Нажмите строку со знаком ↔ или замком в замечаниях для перехода к участку. В HTML выберите цепь в таблице **Питание**. Красным отмечены отрезки уже цели, щелчок по строке участка приближает его. Колонка 🔒 показывает длину закреплённых узких отрезков. Длина ниже цели суммируется по всем слоям и ответвлениям.
+4. Нажмите строку со знаком ↔ или замком в замечаниях для перехода к участку. В HTML выберите цепь в таблице **Питание**. Цепи, для которых вы указали ток и оставили рассчитанную ширину, стоят в таблице [**Важные цепи**](#important-nets-report). Красным отмечены отрезки уже цели, щелчок по строке участка приближает его. Колонка 🔒 показывает длину закреплённых узких отрезков. Длина ниже цели суммируется по всем слоям и ответвлениям.
 
 ### English
 
-1. Open a routed source and choose **Power…**. These actions run independently of routing and seed races. To process a routed result, open its board file and select the matching profile and grid. Pending manual edits disable the button.
+1. Open a routed source and choose **Power…**. On a board without tracks the button opens the [questions about currents](#important-nets). These actions run independently of routing and seed races. To process a routed result, open its board file and select the matching profile and grid. Pending manual edits disable the button.
 2. Check nets and edit **Target** in mm. Filtering preserves hidden selections. The initial suggestion uses the Power class width or 0.25 mm otherwise. Select engineering targets based on current, copper thickness and allowable temperature rise.
 3. **Audit** saves a report without widening. **Widen on copy** tries whole tracks first, then available portions. Checks cover refilled zones, DRC, connectivity and schematic parity when a schematic is available. Review existing violations separately.
-4. Click a ↔ or lock entry to locate the segment. In HTML, select a net under **Power**. Red segments fall below target. Click a segment row to zoom in. The 🔒 column sums locked length below target. Length includes all layers and branches.
+4. Click a ↔ or lock entry to locate the segment. In HTML, select a net under **Power**. Nets with a current from you and the width computed from it are under [**Important nets**](#important-nets-report). Red segments fall below target. Click a segment row to zoom in. The 🔒 column sums locked length below target. Length includes all layers and branches.
 
 ## Сокращение числа переходов / Via reduction
 
 1. Откройте разведённую плату, проверьте профиль, сетку и файл защищённой меди. Включите **Оптимизация меди** и отключите **Трассировка**. Нажмите **Запустить**. Этап «Переходы» выполняется также после новой трассировки и у каждого участника соревнования с оптимизацией.
-2. В `optimized/report/index.html` выберите цепь в таблице «Переходы» и переключайте «До» и «После». Таблица появляется при снижении общего числа переходов. В `optimized/summary.json` поле `vias.removed` содержит количество убранных переходов по цепям.
+2. В `optimized/report/index.html` выберите цепь в таблице «Переходы» и переключайте «До» и «После». Таблица появляется при снижении общего числа переходов. В `optimized/summary.json` поле `vias.removed` содержит количество убранных переходов по цепям. После новой трассировки итоговая плата может лежать в [`widths/report/`](#final-widths).
 3. Сверьте обрывы, DRC, схему и путь возвратного тока на изменённых слоях. Полный цикл также сглаживает дорожки, а на четырёх слоях может менять ширину питания. Для отдельной проверки переходов используйте [CLI](REFERENCE.md#vias-only).
 
 1. Open a routed board and check its profile, grid and frozen copper file. Enable **Optimize copper**, leave **Routing** off, and click **Run**. Via reduction also runs after routing and for each optimized seed in a race.
-2. In `optimized/report/index.html`, select a changed net in **Vias** and switch between the two views. The table appears when the total drops. See `vias.removed` in `optimized/summary.json` for counts per net.
+2. In `optimized/report/index.html`, select a changed net in **Vias** and switch between the two views. The table appears when the total drops. See `vias.removed` in `optimized/summary.json` for counts per net. After a new route the final board may be in [`widths/report/`](#final-widths).
 3. Review opens, DRC, schematic parity and return paths on changed layers. Full optimization also smooths tracks and can widen four-layer power tracks. Use the [CLI](REFERENCE.md#vias-only) to isolate via reduction.
 
 <a id="signals"></a>
@@ -598,6 +664,43 @@ Keepouts here constrain component placement. Copper rules are separate. The 2D c
 3. **Clearance below** filters same-layer edge gaps. **Min. opening** filters connected track centreline sections outside adjacent ground fills. Both default to 0.5 mm for screening. A single signal group can be checked against ground alone. Leave ground empty to check proximity only.
 4. Click **Audit** and select a finding to zoom. In HTML, select a pair to see the sensitive section in pink and the digital net in cyan. Select an opening to see actual ground fill in green, the track in yellow and its uncovered section in pink. A via label indicates contact with a via centre.
 5. Review layers without adjacent ground fill separately. Check power planes, polygon connections, antipads and return paths manually. Findings are advisory and do not change DRC counts. The run folder saves settings in profile.json.
+
+<a id="rearrange"></a>
+## Переставить детали / Rearrange parts
+
+### Русский
+
+**Опытная функция.** Программа ищет деталям готовой двухслойной платы новые места, разводит копии заново и сравнивает их с вашей платой. Ваш файл не меняется.
+
+1. Откройте плату и нажмите **Переставить детали…** слева, в разделе **Проект**. Если кнопка недоступна, причина написана в подсказке к ней.
+2. Просмотрите список. Отмеченные детали получат новые места, остальные останутся. Для каждой указана причина. Разъёмы, кнопки, дисплеи и всё незнакомое сначала стоят на месте. Галочка в списке или щелчок по детали на карте меняет ответ, вместе с ней меняется её группа. Детали с замком двигать нельзя.
+3. Выберите, сколько вариантов развести, от 1 до 4, и предел времени. Рядом написано, сколько времени такие платы обычно занимают. Ниже перечислено, что при новой трассировке не сохранится: ручные дорожки, выровненные длины и пары, каплевидные переходы, переходные, которыми сшита заливка.
+4. Поставьте галочку, что проверили список, и нажмите **Запустить**. **Остановить** прерывает работу в любой момент. Уже разведённые варианты лежат в папке результата.
+
+Когда расчёт закончен, откроется таблица: ваша плата, прежние места, разведённые этой же программой, и новые варианты. Зелёные числа лучше, чем на вашей плате, оранжевые хуже. Нажмите название варианта, чтобы увидеть его в главном окне, или откройте его в KiCad. Закрытую таблицу снова показывает кнопка **Сравнение вариантов…**, а прошлые запуски открываются из истории.
+
+Программа советует вариант, только если дорожки не длиннее, чем на вашей плате, а переходных, обрывов и ошибок KiCad не больше. Для двух величин есть допуск: заливки без связи может прибавиться до 1 мм² или 5 %, участков тоньше нормы — до 5 мм или 5 % в каждом классе цепей. Переходные, добавленные ради тока на широких дорожках, считаются отдельно. Слабые переходные показаны в таблице, но на совет не влияют. Во многих случаях она посоветует оставить вашу плату и объяснит почему. Это тоже результат. Если на вашей плате нет дорожек или не хватает больше трёх соединений, сравнивать с ней нечего: варианты сравниваются с прежними местами, разведёнными этой же программой.
+
+Нагрев, помехи и изоляция высокого напряжения не оцениваются. Программа следит только за тем, чтобы широкие зазоры между цепями не стали меньше, если это не выключено в настройках. Посмотрите места деталей сами до заказа платы.
+
+Платы с четырьмя слоями и больше, часть платы и перенос деталей на другую сторону пока не поддерживаются. То же самое без окна делает команда `src/replace_parts.py`.
+
+### English
+
+**Experimental.** The program looks for new places for the parts of a finished two-layer board, routes the copies anew and compares them with your board. Your file is not changed.
+
+1. Open a board and press **Rearrange parts…** on the left, under **Project**. If the button is off, its tooltip tells why.
+2. Go through the list. The checked parts get new places, the others stay. Every part has its reason. Connectors, buttons, displays and everything unknown stay at first. Click the box in the list or the part on the map to change the answer. Its group follows. Parts with a lock can never move.
+3. Choose how many variants to route, 1 to 4, and the time limit. The usual time is shown beside them. Below is what a new route does not keep: hand-drawn tracks, matched lengths and pairs, teardrops, and vias that stitch a copper area.
+4. Tick the box to say that you have checked the list and press **Start**. **Stop** ends the work at any moment. Variants that are routed already are in the output folder.
+
+At the end a table shows your board, the present places routed by this program, and the new variants. Green numbers are better than on your board, orange ones are worse. Press the name of a variant to see it in the main window, or open it in KiCad. **Compare variants…** shows the table again. Earlier runs open from the history.
+
+A variant is recommended only if its tracks are not longer than on your board and it has no more vias, open connections or KiCad errors. Two figures have a tolerance: loose copper areas may grow by 1 mm² or 5 %, tracks below their width by 5 mm or 5 % in every net class. Vias added for the current of wide tracks are counted apart. Weak vias are shown in the table and do not change the advice. Often the advice is to keep your board, with the reason. That is a result too. A board of yours without tracks or with more than three open connections gives nothing to compare with. The variants are then compared with the present places routed by this program.
+
+Heat, noise and the insulation of high voltage are not judged. The program only sees to it that wide gaps between nets do not get smaller, unless the settings turn this off. Look at the places yourself before you order the board.
+
+Boards with four or more layers, a part of a board and moves to the other side are not supported yet. The command `src/replace_parts.py` does the same without a window.
 
 <a id="layout-comparison"></a>
 ## Выбор цепи и сравнение разводок / Net selection and layout comparison
@@ -700,7 +803,7 @@ The comparison uses track net, layer, width and centreline geometry, plus via ne
 
 ### English
 
-1. Select **Stackup & impedance…** on the right and choose the saved source or result. Supports 2-, 4-, 6- and 8-layer KiCad 10 boards. A missing stack opens an illustrative template based on nominal thickness. Check all values or **Import stackup…** from a board with matching layers. The whole donor stack is imported, including finish metadata.
+1. Select **Stackup and impedance…** on the right and choose the saved source or result. Supports 2-, 4-, 6- and 8-layer KiCad 10 boards. A missing stack opens an illustrative template based on nominal thickness. Check all values or **Import stackup…** from a board with matching layers. The whole donor stack is imported, including finish metadata.
 2. Enter thicknesses in µm and Dk. Use finished copper thickness. An asterisk flags assumptions or template values. The section is schematic. Nominal board thickness is the sum of copper and dielectrics excluding mask.
 3. Choose F.Cu or B.Cu and verify that the adjacent copper forms a continuous reference plane. Enter trace width, edge gap and target in ohms. Select calculation, width search or gap search and click **Calculate**. The result shows estimated impedance, signed error and width / gap. **Stop** ends a search after the current sample.
 4. **Use suggested values** copies the dimensions into the calculator. Routing stays unchanged. For new routing enter the values in **Pair…** in mm. For example, 150 and 160 µm correspond to 0.150 and 0.160 mm. Verify manufacturing limits and tolerances.
@@ -782,6 +885,10 @@ Grid 2 и Grid 4 публикуют снимок после завершения
 
 Grid 2 and Grid 4 publish a snapshot after a net completes if at least 140 ms have elapsed since publication, and after every pass. A long net can delay updates. The desktop polls every 180 ms and may skip frames. The recording above is accelerated. The preview file `live.paths` includes `!live frame` and `!live hit` records. Only the final `route/paths` file is intended for import.
 
+После последнего прохода Grid 2 отодвигает дорожки от мостиков терморазгрузки. Вместо числа конфликтов показана строка **Сохраняю мостики** и число повреждённых площадок. На этап отводится около минуты, на медленном компьютере он может длиться немного дольше. Итог и причина пропуска записаны в журнале. Как отключить этап, описано в [справочнике](REFERENCE.md#grid2-spokes). **Пауза** на этом этапе уже не действует, трассировка завершится как обычно.
+
+After the last pass Grid 2 moves tracks off the thermal spokes. The status shows **Keeping thermal spokes** and the number of damaged pads instead of conflicts. The stage has about a minute and may take a little longer on a slow computer. The log shows the result or why the stage was skipped. See the [reference](REFERENCE.md#grid2-spokes) for how to turn it off. **Pause** has no effect at this point, the run finishes as usual.
+
 ## Размеры дорожек и выпрямление / Track dimensions and straightening
 
 В обоих движках сверяйте фактическую ширину, зазор, переходы и отступ от края в `route/routing-rules.json`. Минимумы загруженного проекта KiCad могут увеличить заданные размеры. В Grid 2 «Оптимизация меди» включает выпрямление перед обычной оптимизацией, в том числе в соревновании. Во время поиска видны пробные пути. После поиска программа сохраняет выводы, ответвления и переходы на месте и проверяет более прямые варианты. Если DRC выявит новые нарушения, следующий этап получит исходную трассировку. Решение записывается в `route/smoothing.json`.
@@ -831,14 +938,14 @@ Pause applies to full routing. Placement, area routing, optimization and DRC can
 **RU.** Откройте плату и нажмите **Настройки…**. Над четырьмя вкладками выберите режим сохранения и нажмите **Сохранить профиль…**. Введите имя файла. По умолчанию помощник предлагает папку `~/PCB-Assist/profiles/`. Если имя занято, выберите новое.
 
 - **Профиль этой платы** сохраняет действующие настройки расстановки, трассировки, классов цепей и проверки выходов. Подходит для побайтно идентичной копии платы, даже с другим именем. После пересохранения в KiCad файл может измениться. Перед редактированием платы сохраните также шаблон, если хотите перенести параметры в следующую ревизию.
-- **Шаблон для плат с тем же числом слоёв** переносит шаг и зазор расстановки, проверку сверловки под SMD, размеры дорожек, переходных и зазоров. Grid 2 также переносит число проходов. Grid 4 переносит зазоры для силовых и цифровых цепей. Лимит переходных, привязки, цепи, приоритеты, начало сетки, смещения площадок, контактные окна и режим проверки выходов остаются от принимающей платы.
+- **Шаблон для плат с тем же числом слоёв** переносит шаг и зазор расстановки, проверку сверловки под SMD, размеры дорожек, переходных и зазоров. Grid 2 также переносит число проходов и выбор ширины из классов цепей. Grid 4 переносит зазоры для силовых и цифровых цепей. Лимит переходных, привязки, цепи, приоритеты, начало сетки, смещения площадок, контактные окна и режим проверки выходов остаются от принимающей платы.
 
 Нажмите **Загрузить профиль…** и выберите файл. Режим определяется по содержимому. Проверьте старые и новые значения, затем нажмите **Загрузить**. Изменения попадают в редактор. **Применить** активирует их для текущего сеанса. **Сбросить изменения** возвращает состояние при открытии редактора. **Отмена** закрывает редактор без применения. Настройки соревнования, seed, ручные перемещения и отдельные файлы защищённой меди не входят в профиль. Для экспорта раздельных файлов под CLI по-прежнему доступно **Сохранить как…**.
 
 **EN.** Open a board and click **Settings…**. Select the save mode above the four tabs and click **Save profile…**. Enter a file name. The default directory is `~/PCB-Assist/profiles/`. Choose a new name if the file exists.
 
 - **This board only** saves active placement, routing, net class and pad escape settings. It accepts a byte-identical board copy even if renamed. Re-saving in KiCad may change the file. Save a template before editing the board if you intend to reuse settings on the next revision.
-- **Template for the same layer count** transfers placement pitch and gap, SMD drill overlap checks, track and via dimensions and clearances. Grid 2 includes pass count. Grid 4 includes power and digital clearances. The receiving board retains its via limit, component associations, nets, priorities, grid origin, pad offsets, contact windows and pad escape mode.
+- **Template for the same layer count** transfers placement pitch and gap, SMD drill overlap checks, track and via dimensions and clearances. Grid 2 includes pass count and the choice of widths from net classes. Grid 4 includes power and digital clearances. The receiving board retains its via limit, component associations, nets, priorities, grid origin, pad offsets, contact windows and pad escape mode.
 
 Click **Load profile…**, choose a file, review the changes and click **Load**. The file determines the mode. **Apply** activates the settings for this session. **Reset changes** restores the editor's opening state. **Cancel** exits without applying. Race options, search seed, manual moves and external frozen copper files are outside these four tabs. **Save as…** still exports separate CLI files.
 
@@ -909,7 +1016,7 @@ Example on the Micro 8088 test route — select /QS0 and /QS1, uncheck the autom
 5. Для своих seed откройте **Соревнование**. Программа один раз расставляет детали, выбирает сетку и передаёт каждому процессу одинаковые ограничения. Число параллельных процессов зависит от размера поля, стека и свободной памяти. В `trials/<seed>/route/layer-map.json` видны назначенные слои. Без подтверждённого соответствия схеме, при обрывах, ошибках DRC или превышении лимита переходных победителя нет.
 6. Включите **Оптимизацию меди** после трассировки или отключите трассировку и выберите оптимизацию готовой платы. Сначала устраните ошибки DRC и обрывы. Оптимизатор сохраняет цепи с дорожками на исключённых слоях. Итоговая проверка включает блокировки, перезаливку и DRC.
 
-Только сквозные переходы. Полигоны сохраняются и перезаливаются. Если на исключённом слое есть единственный полигон GND с одним внешним контуром, движок использует первый такой слой с учётом вырезов. При отсутствии такого слоя GND трассируется дорожками. Реальную связность заливки проверяет KiCad. Прямоугольники вокруг запретных зон могут перекрыть часть свободного пространства.
+Только сквозные переходы. Полигоны сохраняются и перезаливаются. Если на исключённом слое есть единственный полигон GND с одним внешним контуром, движок использует первый такой слой с учётом вырезов. При отсутствии такого слоя GND трассируется дорожками. Реальную связность заливки проверяет KiCad. Запретные зоны учитываются по их контуру с вырезами. Полный список препятствий есть в [справочнике](REFERENCE.md#grid-keepouts).
 
 Пример для восьми слоёв / Eight-layer `grid.json` example
 
@@ -926,4 +1033,4 @@ Example on the Micro 8088 test route — select /QS0 and /QS1, uncheck the autom
 5. Use **Seed race** for a custom seed list. Workers share a single placement, selected grid and constraints. Field size, layer count and available memory limit parallelism. Inspect `trials/<seed>/route/layer-map.json`. A winner needs verified schematic parity, zero opens, no DRC errors and compliance with the via budget.
 6. Enable **Copper optimization** after routing or turn routing off to optimize an existing board. Resolve opens and DRC errors first. Nets with tracks on excluded layers stay fixed. Final checks include locks, refill and DRC.
 
-Through vias only. Existing pours are kept and refilled. The first excluded layer containing just one GND zone with one outer ring supplies ground terminations, accounting for holes. Otherwise GND uses traces. KiCad checks actual fill connectivity. Conservative keepout bounding boxes may block usable space.
+Through vias only. Existing pours are kept and refilled. The first excluded layer containing just one GND zone with one outer ring supplies ground terminations, accounting for holes. Otherwise GND uses traces. KiCad checks actual fill connectivity. Keepouts follow their real outline, including holes. Copper text and graphics are obstacles too.

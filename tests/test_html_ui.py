@@ -19,7 +19,12 @@ def test_report_labels():
     for value in RULE_NAMES.values():
         assert value.split(' / ')[1] in labels
     for path in [*SRC.glob('*.py'), ROOT/'video-guide/review_zh.py']:
-        for node in ast.walk(ast.parse(path.read_text(encoding='utf8'))):
+        tree = ast.parse(path.read_text(encoding='utf8'))
+        # tht_text has its own tr(lang, key) with separate translations
+        if path.name == 'tht_text.py' or any(isinstance(n, ast.ImportFrom) and n.module == 'tht_text'
+                                             for n in ast.walk(tree)):
+            continue
+        for node in ast.walk(tree):
             if not isinstance(node, ast.Call) or len(node.args) != 2:
                 continue
             if getattr(node.func, 'id', '') not in ('tr','attribute'):

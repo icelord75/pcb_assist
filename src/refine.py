@@ -5,6 +5,7 @@ import itertools
 import math
 from collections import defaultdict
 from place import publish_pose, xy, position, box
+from references import display_refs
 
 
 def tree(points):
@@ -26,7 +27,7 @@ def tree(points):
 
 @checked
 def refine(board, cfg, probe=None):
-    fps = {f.GetReference(): f for f in board.GetFootprints()}
+    fps = dict(display_refs(board))
     nets = defaultdict(list)
     outline = Outline(board)
     pinned = protected(board, cfg, outline) if outline.rings else set()

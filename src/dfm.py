@@ -1,11 +1,15 @@
 """Manufacturing checks. KiCad checks actual filled copper on a separate snapshot."""
 from collections import Counter
+import drc_key
 from html import escape
 from html_ui import attribute, pair, page as localized_page
 import json
+import os
+from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
 
 LABELS = {
     'trace_mm':'Ширина дорожки / Track width', 'gap_mm':'Зазор / Clearance',
@@ -30,7 +34,36 @@ RULE_NAMES = dict(LABELS, clearance='Зазор / Clearance',
     text_height='Высота текста / Text height', text_thickness='Штрих текста / Text stroke',
     annular_width='Поясок / Annular ring', solder_mask_bridge='Маска / Mask',
     hole_to_hole='Между отверстиями / Hole spacing',
-    unconnected_items='Обрыв / Open', via_max_mm='Диаметр via / Via diameter')
+    unconnected_items='Обрыв / Open', via_max_mm='Диаметр via / Via diameter',
+    shorting_items='Замыкание / Short', tracks_crossing='Пересечение дорожек / Crossing tracks',
+    zones_intersect='Наложение заливок / Overlapping pours', invalid_outline='Контур платы / Board outline',
+    through_hole_pad_without_hole='Вывод без отверстия / Pad without hole',
+    item_on_disabled_layer='Отключённый слой / Disabled layer',
+    disabled_checks='Проверки отключены / Checks disabled',
+    custom_rules='Особые правила / Custom rules', schematic='Схема / Schematic',
+    pad_copper='Вывод без меди / Pad without copper')
+
+# A board with any of these is scrap. The project may hide them, the order archive may not.
+ELECTRICAL = ('shorting_items','tracks_crossing','zones_intersect','unconnected_items','invalid_outline',
+              'through_hole_pad_without_hole','item_on_disabled_layer')
+# KiCad leaves these off in new projects or in its project templates, so their absence says nothing.
+OFF_BY_DEFAULT = {'footprint_filters_mismatch','footprint_type_mismatch','missing_courtyard',
+                  'npth_inside_courtyard','pth_inside_courtyard','track_not_centered_on_via',
+                  'tuning_profile_track_geometries'}
+EXCLUDED = 'Исключено вручную / Excluded by hand'
+DROPPED = ('KiCad не смог прочитать файл .kicad_dru и не применил ни одного правила из него. '
+           'Исправьте файл в окне «Параметры платы», раздел «Особые правила» / '
+           'KiCad could not read the .kicad_dru file and applied none of its rules. '
+           'Fix the file in Board Setup, Custom Rules')
+BAD_SHEET = ('KiCad не читает файл схемы: он пуст, повреждён или записан более новой версией. Плата не сверена со схемой / '
+             'KiCad cannot read the schematic file: it is empty, damaged or saved by a newer version. '
+             'The board was not compared with the schematic')
+LOST_SHEET = ('KiCad не находит файл листа. Плата сверена не со всей схемой / '
+              'KiCad cannot find the sheet file. The board was compared with a part of the schematic')
+FAR_SHEET = 'Лист вне папки проекта не сверен / A sheet outside the project folder was not compared'
+NO_READER = ('Эта установка KiCad не открывает схемы. Плата не сверена со схемой / '
+             'This KiCad installation cannot open schematics. The board was not compared with the schematic')
+NO_RING = 'Отверстие не оставляет меди вокруг себя / The hole leaves no copper around it'
 
 
 def coverage(report):
@@ -66,15 +99,148 @@ def minimum(r,key,value,name='',pos=None,layer='',warning=False):
 def drc_findings(report,data):
     for group in ('violations','unconnected_items','schematic_parity'):
         for item in data[group]:
-            add_item(report,item,'DRC',group=='violations' and item['severity']=='warning')
+            add_item(report,item,'DRC',group=='violations' and item['severity']=='warning'
+                     and item['type'] not in ELECTRICAL)
 
 
 def add_item(report,item,source,warning=False):
-    objects = item.get('items',[])
+    objects = drc_key.items(item)
     points = [[o['pos']['x'],o['pos']['y']] for o in objects if 'pos' in o]
     detail = ' · '.join([item['description'],*(o['description'] for o in objects)])
     layers = set(re.findall(r'\b(?:F|B|In\d+)\.Cu\b',detail))
+    if item.get('excluded'):
+        # The user accepted this very place in KiCad. Keep it visible, but do not block.
+        warning = True
+        detail = ' · '.join(filter(None,[detail,item.get('comment'),EXCLUDED]))
     add(report,source,item['type'],detail,points,warning,layers.pop() if len(layers)==1 else '')
+
+
+def schematic(pcb,r):
+    """Make sure KiCad reads every sheet. It skips the comparison with a damaged schematic in silence,
+    and a damaged sub-sheet simply counts as empty. Returns False when no comparison is possible."""
+    from assist import sheet_refs,skipped_sheets,top_sheets
+    def opens(sheet,alone=True):
+        with tempfile.TemporaryDirectory() as folder:
+            if alone:  # kicad-cli refuses a file with another extension, but reads such a sub-sheet.
+                sheet = shutil.copyfile(sheet,Path(folder)/'sheet.kicad_sch')
+            return subprocess.run(['kicad-cli','sch','export','netlist','-o',str(Path(folder)/'a.net'),str(sheet)],
+                                  capture_output=True).returncode==0
+
+    def absent(path,ref):
+        # The snapshot takes only regular files of the project folder.
+        origin = Path(skipped.get(os.path.relpath(path,pcb.parent),''))
+        if not origin.is_file():
+            text = LOST_SHEET
+        else:
+            text = FAR_SHEET if opens(origin) else BAD_SHEET
+        add(r,'DRC','schematic',(ref or '""')+' · '+text,warning=text==FAR_SHEET)
+
+    skipped = skipped_sheets(pcb.parent)
+    before = len(r['errors'])
+    top = Path(os.path.normpath(pcb.with_suffix('.kicad_sch')))
+    whole = opens(top,alone=False)
+    if not whole:
+        with tempfile.TemporaryDirectory() as folder:
+            sample = Path(folder)/'sample.kicad_sch'
+            sample.write_text('(kicad_sch (version 20231120) (generator "eeschema")'
+                              ' (uuid "00000000-0000-4000-8000-000000000001") (paper "A4") (lib_symbols))\n')
+            working = opens(sample)
+        if not working:
+            # Some hosts have KiCad without the schematic editor. The schematic is not to blame,
+            # and DRC would stop at --schematic-parity.
+            add(r,'DRC','schematic',NO_READER,warning=True)
+            return False
+    sheets = []
+    def visit(folder,refs):
+        for ref in dict.fromkeys(refs):
+            path = Path(os.path.normpath(folder/ref))
+            if not path.is_file():
+                absent(path,ref)
+            elif path not in sheets:
+                sheets.append(path)
+
+    visit(pcb.parent,top_sheets(pcb))
+    for sheet in sheets:
+        if not (whole and sheet==top) and not opens(sheet):
+            add(r,'DRC','schematic',os.path.relpath(sheet,pcb.parent)+' · '+BAD_SHEET)
+            if sheet==top:
+                return False
+            continue
+        visit(sheet.parent,sheet_refs(sheet))
+    if not whole and len(r['errors'])==before:
+        add(r,'DRC','schematic',top.name+' · '+BAD_SHEET)
+    return whole
+
+
+def custom_rules(board,pcb,root):
+    """Whether KiCad applies the project's own rules: 'none', 'applied' or 'dropped'.
+
+    One mistake makes KiCad drop the whole file in silence. A rule that always fails is added to a
+    copy. If it stays silent, so does the rest of the file. An almost empty board is enough, because
+    only the layers of the board matter when the rules are read.
+    """
+    import pcbnew as k
+    from board_rules import expressions
+    path = pcb.with_suffix('.kicad_dru')
+    if not path.is_file():
+        return 'none'
+    try:
+        if all(rule[:1]==['version'] for rule in expressions(path.read_text(encoding='utf-8',errors='replace'))):
+            return 'none'
+    except ValueError:
+        pass  # Let KiCad decide.
+    canary = 'pcb-assist-canary'
+    small = k.BOARD()
+    small.SetCopperLayerCount(board.GetCopperLayerCount())
+    small.SetEnabledLayers(board.GetEnabledLayers())
+    for layer in board.GetEnabledLayers().Seq():
+        small.SetLayerName(layer,board.GetLayerName(layer))
+    small.Add(k.FOOTPRINT(small))
+    with tempfile.TemporaryDirectory(dir=root) as folder:
+        copy = Path(folder)/pcb.name
+        k.SaveBoard(str(copy),small)
+        project = json.loads(pcb.with_suffix('.kicad_pro').read_text())
+        project['board']['design_settings'].setdefault('rule_severities',{})['assertion_failure'] = 'error'
+        copy.with_suffix('.kicad_pro').write_text(json.dumps(project))
+        copy.with_suffix('.kicad_dru').write_bytes(path.read_bytes()+(
+            f'\n(rule "{canary}" (condition "A.Type == \'Footprint\'") (constraint assertion "1 == 2"))\n').encode())
+        target = Path(folder)/'canary.json'
+        subprocess.run(['kicad-cli','pcb','drc','--format','json','--severity-all','-o',str(target),str(copy)],
+                       check=True,capture_output=True)
+        found = json.loads(target.read_text())['violations']
+    return 'applied' if any(canary in item['description'] for item in found) else 'dropped'
+
+
+def bare_sides(pad,pads):
+    """Outer layers where a plated pad should have copper, but its hole leaves none next to itself.
+
+    Another pad of the same net in the footprint counts too: thermal vias lie on an exposed pad.
+    Tracks and pours do not, they cannot replace the ring.
+    """
+    import pcbnew as k
+    error,sliver,reach = 1000,10000,50000
+    result = []
+    for layer in (k.F_Cu,k.B_Cu):
+        if not pad.FlashLayer(layer):
+            continue
+        near = k.SHAPE_POLY_SET()
+        hole = k.SHAPE_POLY_SET()
+        pad.TransformHoleToPolygon(near,reach,error,k.ERROR_OUTSIDE)
+        pad.TransformHoleToPolygon(hole,0,error,k.ERROR_INSIDE)
+        near.BooleanSubtract(hole)
+        for other in [pad]+[p for p in pads if p.GetNetCode()==pad.GetNetCode()]:
+            if not other.FlashLayer(layer):
+                continue
+            copper = k.SHAPE_POLY_SET()
+            other.TransformShapeToPolygon(copper,layer,0,error,k.ERROR_INSIDE)
+            copper.BooleanIntersection(near)
+            # Drop slivers below 0.02 mm: rounding of the outlines, not copper.
+            copper.Inflate(-sliver,k.CORNER_STRATEGY_CHAMFER_ALL_CORNERS,error)
+            if copper.Area()>0:
+                break
+        else:
+            result.append(layer)
+    return result
 
 
 def inspect(board,r,pcb):
@@ -132,7 +298,14 @@ def inspect(board,r,pcb):
         for pad in fp.Pads():
             d = min(k.ToMM(pad.GetDrillSize()))
             if d>0:
-                hole(pad,d,fp.GetReference()+'.'+pad.GetNumber(),pad.GetAttribute()!=k.PAD_ATTRIB_NPTH)
+                name = fp.GetReference()+'.'+pad.GetNumber()
+                plated = pad.GetAttribute()!=k.PAD_ATTRIB_NPTH
+                hole(pad,d,name,plated)
+                sides = bare_sides(pad,fp.Pads()) if plated and pad.GetNetCode()>0 else []
+                if sides:
+                    sides = [board.GetLayerName(layer) for layer in sides]
+                    add(r,'DFM','pad_copper',' · '.join([name,pad.GetNetname(),', '.join(sides),NO_RING]),
+                        [list(k.ToMM(pad.GetPosition()))],layer=sides[0] if len(sides)==1 else '')
     if 'silk_stroke_mm' in profile:
         shapes = list(board.GetDrawings())
         for fp in board.GetFootprints():
@@ -146,8 +319,31 @@ def inspect(board,r,pcb):
                             list(k.ToMM(obj.GetPosition())),side,warning=True)
 
 
-def process_drc(pcb,root,r):
-    """Supplement the original DRC without refilling under manufacturing rules."""
+def same_place(item):
+    return item['type'],bool(item.get('excluded')),tuple(sorted(o['uuid'] for o in item.get('items',[])))
+
+
+def quiet_rules(path):
+    """Names of custom rules that tell KiCad to keep silent."""
+    from board_rules import expressions
+    if not path.is_file():
+        return []
+    try:
+        rules = expressions(path.read_text(encoding='utf-8',errors='replace'))
+    except ValueError:
+        # KiCad drops every custom rule of such a file and says nothing.
+        return ['файл не читается / unreadable file']
+    return [str(rule[1]) for rule in rules if isinstance(rule,list) and rule[:1]==['rule'] and len(rule)>1
+            and any(part in (['severity','ignore'],['severity','exclusion']) for part in rule[2:])]
+
+
+def process_drc(pcb,root,r,first):
+    """Supplement the original DRC without refilling under manufacturing rules.
+
+    The custom rules are replaced and the electrical checks are forced on, so nothing in the project
+    can hide a short or an open. Copper cut by a hole or by the board edge is always shown.
+    first is the original report. Its findings are not repeated.
+    """
     work = root/'clearance'
     work.mkdir()
     shutil.copyfile(pcb,work/pcb.name)
@@ -156,6 +352,7 @@ def process_drc(pcb,root,r):
     cfg = project['board']['design_settings']
     rules = cfg['rules']
     levels = cfg.setdefault('rule_severities',{})
+    ignored = {name for name,level in levels.items() if level=='ignore'}
     p = r['profile']
     types = set()
     for key,setting,rule in [
@@ -181,18 +378,44 @@ def process_drc(pcb,root,r):
             custom.append(f'(rule "DFM {label}" {where} (constraint {kind} (min {p[key]}mm)))')
             levels[code] = 'error'
             types.add(code)
+    # A minimum of zero leaves only copper that a hole or the edge really cuts.
+    cuts = {'hole_clearance':'min_hole_clearance','copper_edge_clearance':'min_copper_edge_clearance'}
+    cuts = {name:setting for name,setting in cuts.items() if name not in types}
+    for name,setting in cuts.items():
+        rules[setting] = 0
+        levels[name] = 'warning'
+    off = [name+(' (только предел завода / factory limit only)' if name in types else '')
+           for name in sorted(ignored-OFF_BY_DEFAULT-set(ELECTRICAL))]
+    if r.get('custom_rules')!='dropped':
+        off += [f'.kicad_dru: {name}' for name in quiet_rules(pcb.with_suffix('.kicad_dru'))]
+    if off:
+        add(r,'DRC','disabled_checks',', '.join(off),warning=True)
+    levels.update(dict.fromkeys(ELECTRICAL,'error'))
     (work/pro.name).write_text(json.dumps(project))
     (work/pcb.with_suffix('.kicad_dru').name).write_text('\n'.join(custom)+'\n')
     target = root/'clearance.json'
-    subprocess.run(['kicad-cli','pcb','drc','--format','json','--all-track-errors',
+    subprocess.run(['kicad-cli','pcb','drc','--format','json','--all-track-errors','--severity-all',
                     '-o',str(target),str(work/pcb.name)],check=True)
     check = json.loads(target.read_text())
-    for item in check['violations']:
+    known = {same_place(item) for item in first['violations']}
+    # KiCad may name other objects for the same open, so pairs cannot be compared. Both runs see
+    # the same copper. The first list is empty only without opens or with the check turned off.
+    opens = [] if first['unconnected_items'] else check['unconnected_items']
+    for item in check['violations']+opens:
         if item['type'] in types or item['type']=='invalid_rule':
             add_item(r,item,'DFM')
+        elif item['type'] in (*ELECTRICAL,*cuts) and same_place(item) not in known:
+            add_item(r,item,'DFM',item['type'] in cuts)
     r['process_rules'] = sorted(types)
-    r['limited'] = [key for key,count in Counter(x['type'] for x in check['violations']).items()
-                    if key in types and count>=499]
+    listed = check['violations']+check['unconnected_items']
+    # KiCad 10 stops at 499 clearance errors and opens, at 199 of any other kind.
+    r['limited'] = [key for key,count in Counter(x['type'] for x in listed).items()
+                    if key in types|set(ELECTRICAL)
+                    and count>=(499 if key in ('clearance','unconnected_items') else 199)]
+    for key in r['limited']:
+        if all(x.get('excluded') for x in listed if x['type']==key):
+            add(r,'DFM',key,'Список KiCad заполнен исключёнными местами, остальные могут быть скрыты / '
+                            'KiCad listing is full of excluded places, others may be hidden')
     if r['limited']:
         r['assumptions'].append('Возможен лимит выдачи KiCad / KiCad listing may be capped · '+', '.join(r['limited']))
 
@@ -242,9 +465,10 @@ def write_report(root,r):
             items.append('<li>'+pair(label)+esc(sep+rest)+'</li>')
         return ''.join(items)
     def detail(f):
-        suffix='Проверить общее окно / Review shared opening'
-        if f['rule']=='mask_bridge_allowed' and f['detail'].endswith(suffix):
-            return esc(f['detail'][:-len(suffix)])+pair(suffix)
+        for suffix in ('Проверить общее окно / Review shared opening',EXCLUDED,DROPPED,BAD_SHEET,LOST_SHEET,
+                       FAR_SHEET,NO_READER,NO_RING):
+            if f['detail'].endswith(suffix):
+                return esc(f['detail'][:-len(suffix)])+pair(suffix)
         return esc(f['detail'])
     rows = []
     for f in r['findings']:

@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 from board_rules import FOUR
-from grid_rules import DEFAULTS, number, settings
+from grid_rules import DEFAULTS, class_widths, number, settings
 
 FORMAT='pcb-assist.settings/1'
 SUFFIX='.pcbprofile.json'
@@ -43,6 +43,10 @@ def capture(dialog,kind,name):
         defaults=TWO if dialog.layers==2 else FOUR
         data.update(profile={k:profile.get(k,v) for k,v in PLACEMENT.items()},
                     grid={k:grid.get(k,v) for k,v in defaults.items()})
+        if dialog.layers==2 and class_widths(grid):
+            data['grid']['class_widths']=True
+            if 'width_mm' not in grid:
+                del data['grid']['width_mm']
     return data
 
 
@@ -72,7 +76,10 @@ def prepare(dialog,data):
             raise ValueError(invalid)
     elif data['kind']=='template':
         dims=TWO if dialog.layers==2 else FOUR
-        if data.keys()!=keys or p.keys()!=PLACEMENT.keys() or g.keys()!=dims.keys():
+        names=set(dims)
+        if dialog.layers==2 and g.get('class_widths') is True:
+            names=(names|{'class_widths'})-({'width_mm'}-g.keys())
+        if data.keys()!=keys or p.keys()!=PLACEMENT.keys() or g.keys()!=names:
             raise ValueError(invalid)
         current,rules,_=dialog.values()
         mode=dialog.mode.currentIndex()
@@ -80,6 +87,8 @@ def prepare(dialog,data):
         for key,value in p.items():
             if key in current or value!=PLACEMENT[key]:
                 current[key]=value
+        for key in ('width_mm','class_widths'):
+            rules.pop(key,None)
         rules.update(g)
         p,g=current,rules
     else:
@@ -123,6 +132,9 @@ def differences(before,after,prefix,t):
         'gap':('Зазор, мм','Gap, mm'),
         'no_smd_drill':('Проверка сверловки под SMD','Check SMD drill overlap'),
         'width_mm':('Ширина дорожки, мм','Track width, mm'),
+        'class_widths':('Ширина из классов цепей','Widths from net classes'),
+        'side':('Стороны дорожек','Track sides'),
+        'wide_gaps':('Сохранять широкие зазоры между цепями','Keep wide gaps between nets'),
         'gap_mm':('Зазор меди, мм','Copper clearance, mm'),
         'power_gap_mm':('Зазор питания, мм','Power clearance, mm'),
         'digital_gap_mm':('Цифровой зазор, мм','Digital clearance, mm'),
@@ -194,7 +206,12 @@ def choose(dialog,saving):
             profile,grid,mode=state
             modes=[t('Отключено','Off'),t('Как при трассировке','Use routing rules'),
                    t('Отдельные правила','Custom rules')]
-            return {**PLACEMENT,**profile},{**(TWO if dialog.layers==2 else FOUR),**grid},modes[mode]
+            shown={**(TWO if dialog.layers==2 else FOUR),**grid}
+            if dialog.layers==2 and 'width_mm' not in grid:
+                shown.update(class_widths=class_widths(grid))
+                if shown['class_widths']:
+                    del shown['width_mm']
+            return {**PLACEMENT,**profile},shown,modes[mode]
         changes=[line for k,a,b in zip(names,displayed(old),displayed(staged)) for line in differences(a,b,k,t)]
         preview=QDialog(dialog)
         preview.setWindowTitle(title)

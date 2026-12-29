@@ -12,9 +12,14 @@ import sys
 
 import pcbnew as k
 import contacts
+import drc_key
 import grid
+import class_widths
 import grid2
-from assist import snapshot,view
+import sides
+import multilayer
+import barriers
+from assist import changed,snapshot,view
 from detour import pin,ticks,signature,drc,overlap
 from freeze import geometry,verify
 from optimize import uid,ends,mask_copper,same_fills,copy_project,chains,bad_masks
@@ -75,6 +80,7 @@ def kind(cfg,net):
 def plans(board,rect,cfg,held,skip):
     """Cut only contiguous interior runs. Retain branch vertices and pad taps."""
     four=board.GetCopperLayerCount()==4
+    layers=grid.signals(cfg) if four else grid.LAYERS
     runs=[]
     links=defaultdict(list)
     vias={}
@@ -97,7 +103,8 @@ def plans(board,rect,cfg,held,skip):
         width=round(cfg.get('width_mm',.1)*1e6)
         if four and kind(cfg,net)==1:
             width=max(width,150000)
-        if first.GetWidth()!=width or layer not in grid.LAYERS:
+        own=first.GetWidth() if not four and cfg.get('class_widths') and class_widths.rules_for(board,cfg,first.GetWidth()) else width
+        if first.GetWidth()!=own or layer not in layers:
             continue
         edge={frozenset(ends(t)):t for t in group}
         if len(edge)!=len(group):
@@ -109,7 +116,7 @@ def plans(board,rect,cfg,held,skip):
                 cut=[]
                 continue
             if not cut:
-                runs.append(dict(net=net,cut=cut))
+                runs.append(dict(net=net,cut=cut,width=own))
             cut.append((t,a,b))
             if any(p.IsOnLayer(layer) and p.HitTest(k.VECTOR2I(*b)) for p in pads[net]):
                 cut=[]
@@ -127,7 +134,7 @@ def plans(board,rect,cfg,held,skip):
                 or any(p.HitTest(v.GetPosition()) for p in pads[net])):
             continue
         a,b=ports[key]
-        if a[0]!=b[0] and links[key][0].GetLayer()!=links[key][1].GetLayer():
+        if a[0]!=b[0] and runs[a[0]]['width']==runs[b[0]]['width'] and links[key][0].GetLayer()!=links[key][1].GetLayer():
             joins[a]=(b,v)
             joins[b]=(a,v)
     seen=set()
@@ -159,10 +166,10 @@ def plans(board,rect,cfg,held,skip):
                for p in pads[net] for t in objects):
             continue
         try:
-            pins=[pin(cfg,a,grid.LAYERS.index(l)) for a,l in pts]
+            pins=[pin(cfg,a,layers.index(l)) for a,l in pts]
         except ValueError:
             continue
-        yield dict(net=net,pins=pins,remove=[uid(t) for t in objects])
+        yield dict(net=net,pins=pins,remove=[uid(t) for t in objects],width_nm=runs[i]['width'])
 
 
 def header(src,cfg,rect,four):
@@ -175,7 +182,9 @@ def header(src,cfg,rect,four):
     else:
         grid2.export(b,cfg,data)
     pre=data.getvalue().split('\nn ',1)[0].rstrip()+'\n'
-    pre=''.join(line for line in pre.splitlines(True) if not line.startswith('plane '))
+    # Ground is never rerouted here, so the engine needs neither the plane nor its flag.
+    pre=''.join(line.rsplit(' ',1)[0]+' 0\n' if line.startswith('!stack ') else line
+                for line in pre.splitlines(True) if not line.startswith('plane '))
     return pre+'area '+' '.join(map(str,(*ticks(cfg,rect[:2]),*ticks(cfg,rect[2:]))))+'\n'
 
 
@@ -183,6 +192,7 @@ def search(board,exe,base,cfg,four,plan,folder,seed):
     data=StringIO()
     data.write(base)
     skip=set(plan['remove'])
+    layers=grid.signals(cfg) if four else grid.LAYERS
     for t in board.GetTracks():
         if uid(t) in skip:
             continue
@@ -191,8 +201,14 @@ def search(board,exe,base,cfg,four,plan,folder,seed):
         if via:
             emit_drill(board,t,lambda *args: print(*args,file=data),
                        lambda xy: ticks(cfg,tuple(k.FromMM(v) for v in xy)))
-        layer=3 if via else grid.LAYERS.index(t.GetLayer())
-        width=t.GetWidth(k.F_Cu) if via else t.GetWidth()
+        if not via and t.GetLayer() not in layers:
+            gap=max(.125,*(value for key,value in cfg.items() if key.endswith('gap_mm')))
+            multilayer.reserve(multilayer.outline_of(t,t.GetLayer()),gap,
+                               lambda xy: ticks(cfg,tuple(k.FromMM(v) for v in xy)),
+                               lambda *args: print(*args,file=data))
+            continue
+        layer=len(layers) if via else layers.index(t.GetLayer())
+        width=multilayer.via_width(board,t) if via else t.GetWidth()
         a,b=ends(t)
         special=1 if net in cfg.get('sensitive',[]) else 2 if net in cfg.get('pair',[]) else 0
         print('s',t.GetNetCode() or -1,kind(cfg,net),layer,*ticks(cfg,a),*ticks(cfg,b),
@@ -228,6 +244,7 @@ def cost(items):
 def attempt(board,plan,paths,cfg,four,rect):
     old=[t for t in board.GetTracks() if uid(t) in plan['remove']]
     test=k.BOARD()
+    test.SetCopperLayerCount(board.GetCopperLayerCount())
     net=k.NETINFO_ITEM(test,plan['net'])
     test.Add(net)
     apply(test,cfg,four,paths)
@@ -266,6 +283,8 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
     if board.GetCopperLayerCount() not in (2,4) or not src.with_suffix('.kicad_sch').is_file():
         raise ValueError('Area routing requires Grid 2/4 and a matching schematic')
     cfg=dict(rules) if four else grid2.settings(rules)
+    if not four:
+        cfg=sides.settle(board,class_widths.on_board(board,rules,cfg))
     from board_rules import resolve
     cfg = {**cfg, **resolve(board, cfg, board.GetCopperLayerCount())}
     if four:
@@ -307,7 +326,13 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
         folder=out/name
         folder.mkdir()
         return snapshot(src,folder)
-    base=header(separate('obstacles'),cfg,rect,four)
+    bases={}
+    def prepared(nm):
+        """Settings and obstacles for tracks of this width."""
+        if nm not in bases:
+            own=cfg if four or nm==round(cfg['width_mm']*1e6) else class_widths.rules_for(board,cfg,nm)
+            bases[nm]=own,header(separate(f'obstacles-{len(bases)}' if bases else 'obstacles'),own,rect,four)
+        return bases[nm]
     exe=out/'router'
     exe=desktop_runtime.program(NATIVE/('grid.cpp' if four else 'grid2.cpp'),exe)
     changes=[]
@@ -315,7 +340,8 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
         notify('area',step=i+1,total=len(items),net=plan['net'])
         folder=out/str(i)
         folder.mkdir()
-        paths=search(board,exe,base,cfg,four,plan,folder,seed)
+        own,base=prepared(plan['width_nm'])
+        paths=class_widths.exact(search(board,exe,base,own,four,plan,folder,seed),plan['width_nm'])
         plan['status']=attempt(board,plan,paths,cfg,four,rect) if paths else 'unreachable'
         if plan['status']=='changed':
             k.ZONE_FILLER(board).Fill(board.Zones())
@@ -324,6 +350,8 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
                 plan['status']='external fill'
             elif current!=held or not same_fills(maskfills,filled):
                 plan['status']='contact window'
+            elif barriers.intruders(src,board):
+                plan['status']='wide gap'
             if plan['status']!='changed':
                 board=replay(separate(f'restore-{i}'),changes,cfg,four)
         if plan['status']=='changed':
@@ -340,8 +368,10 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
         if current!=held or not same_fills(maskfills,filled):
             raise ValueError('Contact copper changed')
         state=view(b,profile)
-        if state['parts']!=original['parts'] or state['issues']:
+        if changed(original,state,'parts') or state['issues']:
             raise ValueError('Placement or profile changed')
+        if barriers.worse(original,state) or barriers.intruders(src,b):
+            raise ValueError('A wide gap between nets would shrink')
     removed={key for plan,_ in changes for key in plan['remove']}
     k.ZONE_FILLER(board).Fill(board.Zones())
     validate(board,removed)
@@ -356,7 +386,7 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
     if status not in (0,2) or not (report/'metrics.json').is_file():
         raise RuntimeError('Area audit failed')
     result=drc(final)
-    if result['unconnected_items'] or result.get('schematic_parity') or signature(result)-signature(initial):
+    if result['unconnected_items'] or result.get('schematic_parity') or drc_key.extra(result,initial,signature):
         raise ValueError('Area result failed DRC or connectivity check')
     saved=k.LoadBoard(str(final))
     validate(saved,removed)
@@ -367,7 +397,9 @@ def run(src,out,selection,rules,profile,frozen,seed,notify,board=None):
     log.update(accepted=True,changed=len(changes),retained=len(before)-len(removed))
     save()
     notify('area_summary',changed=log['changed'],retained=log['retained'])
-    (report/('grid.json' if four else 'grid2.json')).write_text(json.dumps(cfg,indent=2))
+    # The next run chooses its widths again, so nothing found on this board becomes a setting of the user.
+    kept=cfg if four else dict(rules,origin=cfg['origin'])
+    (report/('grid.json' if four else 'grid2.json')).write_text(json.dumps(kept,indent=2))
     (report/'profile.json').write_text(json.dumps(profile,indent=2,ensure_ascii=False))
     if frozen:
         (report/'critical.json').write_text(json.dumps(frozen,indent=2))

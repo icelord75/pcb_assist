@@ -16,7 +16,7 @@ DEMO = ROOT/'examples/divider/divider.kicad_pcb'
 
 @pytest.mark.parametrize('raw', [
     {'via_mm': .2}, {'width_mm': .1015}, {'passes': 0},
-    {'gap_mm': float('nan')}, {'offsets': {'D.1': [1]}}, {'power': ['GND']},
+    {'gap_mm': float('nan')}, {'offsets': {'D.1': [1]}}, {'power': ['GND']}, {'thermal_spokes': 0},
 ])
 def test_invalid_rules(raw):
     with pytest.raises(ValueError):
@@ -51,7 +51,11 @@ def test_grid2_routing(tmp_path):
     assert raw == DEMO.read_bytes()
     m = json.loads((out/'report/metrics.json').read_text())
     assert m['base']['parts'] == m['active']['parts']
-    assert m['active']['drc'] == dict(errors=0, warnings=0, opens=0, parity=0)
+    drc = m['active']['drc']
+    assert (drc['errors'], drc['opens'], drc['parity']) == (0, 0, 0)
+    # A KiCad without its footprint libraries warns about them on any board. That says nothing about the route.
+    found = json.loads((out/'report/drc.json').read_text())['violations']
+    assert {v['type'] for v in found} <= {'lib_footprint_issues', 'lib_footprint_mismatch'}
     assert not m['active']['issues']
     pcb = out/DEMO.name
     board = k.LoadBoard(str(pcb))

@@ -1,5 +1,6 @@
 """Validate the locked subset independently of whole-net critical snapshots."""
 from freeze import geometry, verify
+import netless
 
 
 def locked_signature(board):
@@ -22,6 +23,9 @@ def prepare(board, rules, frozen, reroute):
     unlocked=[t for t in board.GetTracks() if not t.IsLocked()]
     if unlocked and not reroute:
         raise ValueError('Unlocked copper. Select Reroute copy.')
+    if unlocked and (lost := [row for row in netless.joints(board) if not all(t.IsLocked() for t in row['tracks'])]):
+        raise ValueError(f'Tracks without a net join pins: {netless.describe(lost)}. A new route would lose these connections. '
+                         'Give these pins a net in the schematic first')
     for t in unlocked:
         board.Delete(t)
     verify_locks(board,locks)

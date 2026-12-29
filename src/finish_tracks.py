@@ -2,6 +2,7 @@
 import math
 
 import pcbnew as k
+import net_classes
 from decouple import supply
 from optimize import Space, ends, uid
 from straighten import patches, apply
@@ -13,8 +14,9 @@ def distance(q,a,c):
     return math.hypot(q[0]-a[0]-dx*t,q[1]-a[1]-dy*t)
 
 
-def simplify(board,job,avoid):
-    skip=set(job.skip)
+def simplify(board,job,avoid,away=()):
+    """away: nets that would come too close to another circuit, see barriers.py."""
+    skip=set(job.skip)|set(away)
     skip.update(z.GetNetname() for z in board.Zones())
     pads={}
     for pad in board.GetPads():
@@ -23,7 +25,8 @@ def simplify(board,job,avoid):
     for t in board.GetTracks():
         name=t.GetNetname()
         leaf=name.upper().split('/')[-1]
-        if t.GetNetClassName()=='Power' or leaf.startswith('+') or supply(leaf) or leaf in ('GND','VCC','VSS','VOUT','VBUS'):
+        if (net_classes.member(t.GetNetClassName(),{'Power'}) or leaf.startswith('+') or supply(leaf)
+                or leaf in ('GND','VCC','VSS','VOUT','VBUS')):
             skip.add(name)
         if t.GetClass()=='PCB_TRACK':
             tracks[uid(t)]=ends(t)

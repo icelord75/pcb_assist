@@ -92,7 +92,8 @@ class AccessDialog(QDialog):
         self.refs=QComboBox()
         self.refs.addItem('—')
         for ref in sorted(w.base['parts'],key=lambda r:(not r.startswith(('J','CN','P')),r)):
-            self.refs.addItem(ref)
+            if ref not in w.base.get('repeated_refs',()):
+                self.refs.addItem(ref)
         self.refs.currentIndexChanged.connect(self.select)
         panel.addWidget(self.refs)
         form=QFormLayout()

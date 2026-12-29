@@ -5,6 +5,7 @@ import hashlib
 from html import escape
 from html_ui import page, pair
 import json
+import math
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,10 +13,12 @@ import sys
 
 import pcbnew as k
 import contacts
+import drc_key
 import finish_ground as ground
 import stitch
 from area import records
-from assist import snapshot, view
+import barriers
+from assist import snapshot, view, with_ids
 from board_rules import resolve
 from freeze import verify, check_connections
 from optimize import bad_masks, check_key, mask_copper, metrics, same_fills, uid, violations
@@ -48,10 +51,10 @@ def audit(p, save_board=True):
         args.append('--schematic-parity')
     pro=p.with_suffix('.kicad_pro')
     original=pro.read_bytes() if pro.exists() else None
-    subprocess.run([*args,p],check=True,stdout=subprocess.DEVNULL,timeout=240)
+    drc_key.run([*args,p],stdout=subprocess.DEVNULL,timeout=240)
     if original is not None and pro.read_bytes()!=original:
         pro.write_bytes(original)
-    data=json.loads(dst.read_text())
+    data=drc_key.load(dst)
     if not p.with_suffix('.kicad_sch').exists():
         data.pop('schematic_parity',None)
     return data
@@ -67,6 +70,10 @@ def stats(board, report):
 
 def signature(report, masks):
     return Counter(check_key(v,masks) for v in violations(report))
+
+
+def extra(report, before, masks, compare=drc_key.extra):
+    return compare(report,before,lambda r:signature(r,masks))
 
 
 def fixed(b,profile):
@@ -91,8 +98,10 @@ class Finish:
         self.history=[]
         self.source=src
         self.current=clone(src,root/'baseline')
+        self.copper=False  # whether an accepted stage has changed copper
         if opts.get('sha256') and opts['sha256']!=hashlib.sha256(self.current.read_bytes()).hexdigest():
             raise ValueError('Board changed since preview')
+        self.current=with_ids(self.current,root/'converted')
         original=load(self.current)
         original_geometry=fixed(original,{})
         original_locks=locked_signature(original)
@@ -108,6 +117,7 @@ class Finish:
             raise ValueError('Expected 2 or 4 layers')
         self.rules=opts.get('grid') or {}
         self.cfg=resolve(b,self.rules,self.layers)
+        self.window=stitch.window_rules(b,self.rules) if self.rules.get('contact_refs') else None
         self.profile=opts.get('profile') or {}
         self.frozen=opts.get('critical') or {}
         self.locks=locked_signature(b)
@@ -117,12 +127,13 @@ class Finish:
         self.skip.update(self.profile.get('power_widths',{}))
         self.skip.update(t.GetNetname() for t in b.GetTracks() if t.IsLocked())
         self.geometry=fixed(b,self.profile)
+        self.gaps=dict(gaps=barriers.report(b))
         self.masks=bad_masks(b,self.report)
         self.masks.update(contacts.stored(b))
         self.masks.update(contacts.windows(b,self.rules.get('contact_refs',[])))
         self.held,self.fills=mask_copper(b,self.masks)
-        if self.rules.get('contact_refs'):
-            contacts.audit(b,self.rules,root/'contacts-before.json')
+        if self.window:
+            contacts.audit(b,self.window,root/'contacts-before.json')
         self.initial=records(b)
         self.before=self.now=stats(b,self.report)
         self.vias=set()
@@ -142,15 +153,17 @@ class Finish:
             check_connections(b,self.frozen['copper'],drc)
         if fixed(b,self.profile)!=self.geometry:
             raise ValueError('Placement, pads, profile checks or outline changed')
+        if barriers.worse(self.gaps,dict(gaps=barriers.report(b))):
+            raise ValueError('A wide gap between nets would shrink')
         if self.masks:
             ids,fills=mask_copper(b,self.masks)
             actual=records(b)
             if ids!=self.held or not same_fills(self.fills,fills) or any(
                     actual[i]!=self.initial[i] for i in ids):
                 raise ValueError('Contact window changed')
-        if self.rules.get('contact_refs'):
+        if self.window:
             if any(row['vias'] or row['foreign_tracks'] or row['fill_mm2']
-                   for row in contacts.inspect(b,self.rules)):
+                   for row in contacts.inspect(b,self.window)):
                 raise ValueError('Contact protection failed')
         if vias:
             stitch.verify_bridges(b,'GND',vias)
@@ -182,14 +195,16 @@ class Finish:
         report=audit(p)
         saved=load(p)
         result=stats(saved,report)
-        extra=signature(report,self.masks)-signature(self.report,self.masks)
-        reasons=sorted({v[0] for v in extra})
+        copper=stage not in ('silk','text','library')  # the others move tracks, vias or fills
+        reasons=sorted({v[0] for v in extra(report,self.report,self.masks,drc_key.extra if copper else drc_key.new)})
         if records(saved)!=expected:
             reasons.append('copper')
         try:
             self.guard(saved,report,self.vias|added)
         except ValueError as exc:
             reasons.append(str(exc))
+        if copper and barriers.intruders(base or self.current,saved):
+            reasons.append('A wide gap between nets would shrink')
         if target and sum(result['types'].get(t,0) for t in target)>=sum(
                 self.now['types'].get(t,0) for t in target):
             reasons.append('no improvement')
@@ -198,6 +213,7 @@ class Finish:
             reasons.append('no improvement')
         if accept and not reasons:
             self.current,self.report,self.now=p,report,result
+            self.copper|=copper
             self.vias.update(added)
         self.log(stage,('rejected' if reasons else 'accepted') if accept else 'probe',
                  reasons=reasons,metrics=result,details=info)
@@ -237,7 +253,10 @@ class Finish:
             test=self.trial('bridges',bridge,base=base,target=target,accept=False)
             before={i['uuid'] for row in drc['violations'] if row['type']=='starved_thermal' for i in row['items']}
             after={i['uuid'] for row in test[1]['violations'] if row['type']=='starved_thermal' for i in row['items']}
-            sites=[s for s in sites if s['pad'] in before-after]
+            tried=load(test[0])
+            near=barriers.intruders(base,tried)
+            spots=[k.ToMM(t.GetPosition()) for t in tried.GetTracks() if uid(t) in near]
+            sites=[s for s in sites if s['pad'] in before-after and not any(math.dist(s['xy'],p)<1e-4 for p in spots)]
         if sites:
             test=self.trial('stitches',bridge,base=base,target=target)
             if test and not test[2]:
@@ -279,17 +298,19 @@ class Finish:
                 return dict(labels=list(changes)) if changes else None
             self.trial('text',text,target=['text_height'])
         if 'smooth' in enabled and self.now['teeth']:
-            avoid=[]
+            avoid,away=[],set()
             for n in range(3):
-                result=self.trial('smooth-'+str(n),lambda b,p:simplify(b,self,avoid))
+                result=self.trial('smooth-'+str(n),lambda b,p:simplify(b,self,avoid,away))
                 if not result or not result[2]:
                     break
-                extra=signature(result[1],self.masks)-signature(self.report,self.masks)
+                added=extra(result[1],self.report,self.masks)
                 points=[tuple(k.FromMM(i['pos'][axis]) for axis in ('x','y'))
-                        for row in violations(result[1]) if check_key(row,self.masks) in extra
-                        for i in row['items'] if 'pos' in i]
-                if not set(points)-set(avoid):
+                        for row in violations(result[1]) if check_key(row,self.masks) in added
+                        for i in drc_key.known(row) if 'pos' in i]
+                close=set(barriers.intruders(self.current,load(result[0])).values())
+                if not set(points)-set(avoid) and not close-away:
                     break
+                away|=close
                 avoid.extend(points)
         if 'library' in enabled and 'lib_footprint_issues' in self.now['types']:
             self.trial('library',lambda b,p:recover(b,p.parent,self.report),
@@ -298,10 +319,10 @@ class Finish:
         drc=audit(p,False)
         b=load(p)
         self.guard(b,drc,self.vias)
-        if signature(drc,self.masks)-signature(self.report,self.masks):
+        if extra(drc,self.report,self.masks,drc_key.extra if self.copper else drc_key.new):
             raise ValueError('New diagnostics after reopening')
-        if self.rules.get('contact_refs'):
-            contacts.audit(b,self.rules,self.root/'contacts-after.json')
+        if self.window:
+            contacts.audit(b,self.window,self.root/'contacts-after.json')
         if self.frozen:
             save(p.parent/'critical.json',self.frozen)
         if self.rules:

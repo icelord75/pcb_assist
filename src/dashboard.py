@@ -213,7 +213,7 @@ def collect(request):
         active=result['active']
         checks=read(report/'drc.json')
         job=read(root/'job.json')
-        original=root/'source'/source.name
+        original=root/('input' if 'replace' in job else 'source')/source.name
         if original.is_file():
             baseline,_=checked_source(original,job.get('sha256'))
         elif result.get('base'):

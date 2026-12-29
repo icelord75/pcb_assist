@@ -103,6 +103,7 @@ def baseline(src):
 def review(root):
     """Verify saved output independently of the on-screen preview."""
     from assist import k,snapshot
+    from references import display_refs
     from reroute4 import locked_signature,verify_locks
     from freeze import verify
     import contacts
@@ -123,8 +124,9 @@ def review(root):
         verify_locks(board,locks)
         if job.get('critical'):
             verify(board,json.loads(Path(job['critical']).read_text()))
+        parts=dict(display_refs(board))
         for ref,position in ctx.get('protected',{}).items():
-            fp=board.FindFootprintByReference(ref)
+            fp=parts.get(ref)
             if (not fp or math.dist(k.ToMM(fp.GetPosition()),position['xy'])>.000002
                     or abs(math.remainder(fp.GetOrientationDegrees()-position['angle'],360))>.00001
                     or fp.IsFlipped()!=(position['side']=='B')):
@@ -139,7 +141,8 @@ def review(root):
         if grid.get('contact_refs'):
             import grid_rules
             from board_outline import Outline
-            grid=grid_rules.settings(grid)
+            import class_widths
+            grid=class_widths.on_board(board,grid,grid_rules.settings(grid)) if job['layers']==2 else grid_rules.settings(grid)
             if 'origin' not in grid:
                 grid['origin']=[math.floor(x*20)/20 for x in Outline(board).require().bounds[:2]]
             k.ZONE_FILLER(board).Fill(board.Zones())
@@ -147,7 +150,7 @@ def review(root):
             info['contacts']=len(rows)
             if not rows or any(x['vias'] or x['foreign_tracks'] or x['fill_mm2'] for x in rows):
                 raise ValueError('Contact protection failed')
-        if ctx['preset'] in (1,4,5):
+        if ctx['preset'] in (1,4,5) or ctx['widths']:
             targets=ctx['widths']
             info['power']=power.audit(board,targets)
         if ctx['preset'] in (2,3,4,5) and ctx.get('signals'):
@@ -167,8 +170,21 @@ def review(root):
     (root/'wizard-review.json').write_text(json.dumps(info,ensure_ascii=False,indent=2))
 
 
+def tht_preview(src,mode='compact',grid=None):
+    from placement_race import compare
+    if mode=='race':
+        return compare(src,grid or {})
+    entry=compare(src,grid or {},modes=(mode,),probe=False)['entries'][0]
+    if 'error' in entry:
+        raise ValueError(entry['error'])
+    return entry
+
+
 if __name__=='__main__':
-    if sys.argv[1]=='--review':
+    if sys.argv[1]=='--tht':
+        options=json.load(sys.stdin) if len(sys.argv)>3 else {}
+        print(json.dumps(tht_preview(Path(sys.argv[2]),**options)))
+    elif sys.argv[1]=='--review':
         review(Path(sys.argv[2]))
     else:
         print(json.dumps(baseline(Path(sys.argv[1]))))

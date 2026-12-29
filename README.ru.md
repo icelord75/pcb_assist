@@ -4,11 +4,11 @@
 
 [English](README.md) · **Русский** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · **[Интерактивное демо](https://icelord75.github.io/pcb_assist/?lang=ru)**
 
-[![Windows EXE](https://img.shields.io/badge/Windows%20EXE-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) [![Windows ZIP](https://img.shields.io/badge/Windows%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) [![Трейлер 1:30](https://img.shields.io/badge/%D0%A2%D1%80%D0%B5%D0%B9%D0%BB%D0%B5%D1%80%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/ru.mp4)
+[![Windows EXE](https://img.shields.io/badge/Windows%20EXE-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Setup.exe) [![Windows ZIP](https://img.shields.io/badge/Windows%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Linux.tar.gz) [![Трейлер 1:30](https://img.shields.io/badge/%D0%A2%D1%80%D0%B5%D0%B9%D0%BB%D0%B5%D1%80%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/ru.mp4)
 
-Пакеты 0.1.1 на RU, EN, DE и ZH · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
+Пакеты 0.2.0 на RU, EN, DE и ZH · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/SHA256SUMS.txt)
 
-[![v0.1.1](https://img.shields.io/badge/release-v0.1.1-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.1) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
+[![v0.2.0](https://img.shields.io/badge/release-v0.2.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.2.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
 
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
@@ -35,7 +35,7 @@
 
 ## Быстрый старт
 
-**v0.1.1** · [Установщик Windows](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) · [Переносимый ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
+**v0.2.0** · [Установщик Windows](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Setup.exe) · [Переносимый ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/SHA256SUMS.txt)
 
 ### Windows 10/11 x64
 
@@ -48,7 +48,7 @@
 
 ### Linux
 
-Распакуйте архив Linux. В папке `PCB-Assist-0.1.1` выполните `python3 -B tools/install.py` без sudo. Запустите `~/.local/bin/pcb-assist`. [Зависимости и плагин](docs/GUI.md#установка-демо-и-запуск-из-kicad). Ниже показан запуск из Git.
+Распакуйте архив Linux. В папке `PCB-Assist-0.2.0` выполните `python3 -B tools/install.py` без sudo. Запустите `~/.local/bin/pcb-assist`. [Зависимости и плагин](docs/GUI.md#установка-демо-и-запуск-из-kicad). Ниже показан запуск из Git.
 
 Нужен Python, в котором доступен модуль KiCad `pcbnew`. Для окна требуется PyQt6 с поддержкой `QProcess.UnixProcessFlag.CreateNewSession`. Проверено на PyQt6 6.10. Встроенные трассировщики используют g++ с C++17. Java нужна только при подключении Freerouting.
 
@@ -98,6 +98,14 @@ python3 -B grid2.py examples/divider/divider.kicad_pcb runs/divider --seed 7
 
 ![Прогноз загрузки каналов с выделенным участком у J3](docs/screenshots/channels-ru.png)
 
+**Каким цепям нужна широкая дорожка?** Нажмите в мастере **Важные цепи…**. Программа перечислит цепи, по которым, вероятно, идёт заметный ток, и спросит, какой именно. Ширину она посчитает по IPC-2221, а слабые места назовёт в отчёте. Grid 2 оставляет место под эту ширину при разводке. На четырёх слоях расширьте дорожки потом, в окне **Питание…**.
+
+![Важные цепи P13Live Pro v0.6 с токами и рассчитанной шириной](docs/screenshots/important-ru.png)
+
+**А если переставить детали?** **Переставить детали…** разводит готовую двухслойную плату с новыми местами деталей и сравнивает результаты. Зелёные числа лучше, чем на вашей плате. Функция опытная.
+
+![Сравнение платы пользователя с прежними местами и двумя новыми вариантами](docs/screenshots/rearrange-ru.png)
+
 **Где сосредоточен ток?** На разведённой плате откройте **Питание → DC**. При тестовой нагрузке 100 мА расчётное падение от L2.2 до U2.8 составляет 9,42 мВ. Цвет показывает плотность тока в заливке +3V3 на In2.Cu. Температура меди задана вручную.
 
 Включите **Ток ▶**. Белые маркеры показывают направление тока в меди. Скорость условная.
@@ -119,6 +127,10 @@ python3 -B grid2.py examples/divider/divider.kicad_pcb runs/divider --seed 7
 - **[Живая трассировка](docs/GUI.md#live-routing)**. Наблюдайте за прокладкой цепей и конфликтами во время расчёта. [Запись прогона iCESIO](docs/screenshots/live-icesio.gif).
 - **Расстановка.** Оставьте на плате разъёмы и другие неподвижные детали. В JSON задайте перемещаемые компоненты, допустимые углы, области и нужные расстояния. Перед установкой можно проверить, смогут ли дорожки выйти с площадок.
 - [Пробная трассировка и корректировка расстановки](docs/GUI.md#adaptive-placement) проверяют взаимные помехи цепей и подбирают сдвиги и повороты подвижных SMD в одиночном запуске и соревновании.
+- **[Расстановка SMD и выводных деталей](docs/THT.md#ru).** Оставьте подвижные детали за контуром и посмотрите предложенные позиции. Сравните варианты Compact, Grid и Balanced и подтвердите один на текущий запуск. Выводные детали (THT) остаются на своей стороне и занимают место с обеих.
+- **[Расстановка DIP с проверкой трассировкой](docs/ROUTE-PLACEMENT.md#локальное-улучшение-готовой-разводки) (эксперимент).** На копии разведённой двух- или четырёхслойной платы помощник сдвигает корпуса DIP, меняет их местами или переносит группой. Ход принимается, только если стало меньше переходных, длины или изгибов и нет новых замечаний KiCad. Попытки можно просмотреть в мастере.
+- **[Переставить детали](docs/GUI.md#rearrange) (опытная функция).** Программа ищет деталям готовой двухслойной платы новые места, разводит до четырёх вариантов и сравнивает их с вашей платой. Вариант рекомендуется, только если дорожки не длиннее, а переходных и ошибок не больше.
+- **[Важные цепи](docs/GUI.md#important-nets).** Укажите до разводки, какой ток идёт по питанию и нагрузкам. Программа посчитает ширину дорожек, на двух слоях оставит под неё место и покажет в отчёте слабое место каждой цепи.
 - **[Переразводка в рамке](docs/GUI.md#area-routing).** Выделите мышью участок двух- или четырёхслойной платы. Пересекающие рамку сегменты сохраняются целиком, а после записи проверяются заливки за рамкой.
 - **[Дифференциальные пары](docs/GUI.md#diff-pair).** Проложите обе линии на одном слое с контролем зазора, разницы длин и доли параллельного пути.
 - **[Возвратный ток и сшивка земли](docs/GUI.md#ground).** Проверьте опору при смене слоя и добавьте переходы между заливками земли на копии платы.
@@ -149,9 +161,7 @@ python3 -B grid2.py examples/divider/divider.kicad_pcb runs/divider --seed 7
 
 ## Отдельный опыт на iCESIO
 
-![Проверка iCESIO V2 в русской версии PCB Assist. 98 переходов и два замечания по кромке](docs/screenshots/icesio-ru.png)
-
-Позже мы исправили проект и защитили окна контактов LCD и клавиатуры. При seed 7 после сглаживания осталась одна новая ошибка зазора у монтажного отверстия. Помощник автоматически провёл SCL по обратной стороне, добавив один переход. Результат — **98 переходов, 0 обрывов и 0 расхождений со схемой**. Сохранились две исходные ошибки по кромке и предупреждение о несовпадении посадочного места с библиотекой. На скриншоте показан этот поздний прогон.
+Позже мы исправили проект и защитили окна контактов LCD и клавиатуры. При seed 7 после сглаживания осталась одна новая ошибка зазора у монтажного отверстия. Помощник автоматически провёл SCL по обратной стороне, добавив один переход. Результат — **98 переходов, 0 обрывов и 0 расхождений со схемой**. Сохранились две исходные ошибки по кромке и предупреждение о несовпадении посадочного места с библиотекой.
 
 В репозитории есть [учебные платы](examples/). Файлы двух плат из сравнения не включены. Дополнительные режимы описаны в [руководстве](docs/GUIDE.ru.md).
 

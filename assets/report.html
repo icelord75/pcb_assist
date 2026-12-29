@@ -104,6 +104,50 @@ const phrases = {
   "Просветы": ["Ground fill gaps", "Lücken in der Massefüllung", "接地铺铜缺口"],
   "Переходы": ["Vias", "Vias", "过孔"],
   "Питание": ["Power", "Versorgung", "电源"],
+  "Ширина по классам цепей": ["Widths by net class", "Breiten nach Netzklassen", "按网络类统计线宽"],
+  "Класс": ["Class", "Klasse", "网络类"],
+  "Во всю ширину": ["At full width", "In voller Breite", "达到全宽"],
+  "Уже": ["Narrower", "Schmaler", "较窄"],
+  "Длина, мм": ["Length, mm", "Länge, mm", "长度，mm"],
+  "Ширина трассировки": ["Routing width", "Routing-Breite", "布线线宽"],
+  "из классов цепей": ["from the net classes", "aus den Netzklassen", "取自网络类"],
+  "из настроек": ["from the settings", "aus den Einstellungen", "取自设置"],
+  "по дорожкам платы": ["from the tracks of the board", "nach den Leiterbahnen der Platine", "取自电路板现有走线"],
+  "минимум платы": ["board minimum", "Mindestbreite der Platine", "电路板最小值"],
+  "по умолчанию": ["default", "Standard", "默认值"],
+  "не подошла": ["did not work", "war nicht möglich", "未成功"],
+  "ошибки DRC на дорожках": ["DRC errors on tracks", "DRC-Fehler an Leiterbahnen", "走线 DRC 错误"],
+  "остались конфликты": ["conflicts left", "Konflikte übrig", "仍有冲突"],
+  "к площадке нет прохода": ["a pad cannot be reached", "ein Pad ist nicht erreichbar", "焊盘无法到达"],
+  "истекло время": ["out of time", "Zeit abgelaufen", "超时"],
+  "конфликты перестали убывать": ["conflicts stopped falling", "Konflikte nehmen nicht mehr ab", "冲突不再减少"],
+  "времени не хватило бы": ["too little time left", "Restzeit zu kurz", "剩余时间不足"],
+  "проходы слишком медленные": ["passes too slow", "Durchläufe zu langsam", "布线轮次太慢"],
+  "ошибка трассировщика": ["router error", "Router-Fehler", "布线器错误"],
+  "Важные цепи": ["Important nets", "Wichtige Netze", "重要网络"],
+  "ответы и ширина": ["answers and widths", "Antworten und Breiten", "回答与线宽"],
+  "Ответ": ["Answer", "Antwort", "回答"],
+  "Нужно": ["Needs", "Nötig", "所需"],
+  "Слабое место": ["Weakest", "Schwächste", "最弱处"],
+  "Выдержит": ["Carries", "Trägt", "可承载"],
+  "не знаю": ["not sure", "weiß nicht", "不确定"],
+  "обычная дорожка": ["usual track", "übliche Leiterbahn", "普通走线"],
+  "нужна заливка": ["copper area", "Kupferfläche", "需要铺铜"],
+  "в заливке": ["in the area", "in der Fläche", "在铺铜内"],
+  "мало меди": ["too little copper", "zu wenig Kupfer", "铜量不足"],
+  "тесно": ["no room", "kein Platz", "空间不足"],
+  "место есть": ["room left", "Platz frei", "尚有空间"],
+  "закреплено": ["locked", "gesperrt", "已锁定"],
+  "Остальные места": ["Other places", "Weitere Stellen", "其他位置"],
+  "Где": ["Where", "Wo", "位置"],
+  "переходное": ["via", "Via", "过孔"],
+  "Щёлкните цепь, чтобы увидеть её узкие места.": ["Click a net to see its narrow places.", "Klicken Sie auf ein Netz, um seine Engstellen zu sehen.", "单击网络可查看其狭窄处。"],
+  "Слабое место — дорожка вне заливки, которая по формуле IPC-2221 выдержит меньше всего.": ["Weakest: the track outside copper areas that carries least by the IPC-2221 formula.", "Schwächste: die Leiterbahn außerhalb von Kupferflächen, die nach IPC-2221 am wenigsten trägt.", "最弱处：铺铜之外，按 IPC-2221 公式承载能力最小的走线。"],
+  "Нагрев": ["Rise", "Erwärmung", "温升"],
+  "медь": ["copper", "Kupfer", "铜厚"],
+  "мкм": ["µm", "µm", "微米"],
+  "Считается вся цепь: по каким ветвям идёт ток, программа не знает.": ["The whole net counts: the program does not know which branches carry the current.", "Das ganze Netz zählt: Welche Zweige den Strom führen, ist nicht bekannt.", "按整个网络统计：程序不知道电流流经哪些分支。"],
+  "«Тесно»: рядом чужая медь или край платы. «Место есть»: расширение могли остановить проверка KiCad или мостики терморазгрузки.": ["“No room”: other copper or the board edge is near. “Room left”: the KiCad check or thermal spokes may have stopped the widening.", "„Kein Platz“: Fremdes Kupfer oder der Platinenrand liegt daneben. „Platz frei“: Die KiCad-Prüfung oder Wärmefallenstege können die Verbreiterung verhindert haben.", "“空间不足”：旁边有其他铜或板边。“尚有空间”：加宽可能因 KiCad 检查或散热连接条而停止。"],
   "Длина уже цели": ["Length below target width", "Länge unter Sollbreite", "低于目标线宽的走线长度"],
   "Неподвижные детали": ["Fixed components", "Fixierte Bauteile", "固定元件"],
   "Развязка · питание": ["Decoupling · power", "Entkopplung · Versorgung", "去耦 · 电源"],
@@ -174,6 +218,8 @@ const $=id=>document.getElementById(id),cv=$('map'),g=cv.getContext('2d');
 const safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const entries=Object.entries,number=x=>x==null?'—':x.toFixed(2);
 let signalHit=null;
+// Whether the power table has something to add: the rows of important nets already show a net with the same width.
+const rail=n=>{const needs=Object.values(b.asked?.nets[n]?.need||{});return !!b.power?.[n]&&(!needs.length||needs.includes(null)||Math.abs(Math.max(...needs)-b.power[n].target)>1e-6)};
 let b=data.active,ref=Object.keys(data.fixed).find(r=>data.fixed[r].cable)||Object.keys(b.pairs)[0]||Object.keys(b.parts)[0],side='F',net='',copper=true,zoom=1,cx=0,cy=0,w,h;
 $('title').textContent=data.title;
 const groups=data.highlights||{};
@@ -225,11 +271,12 @@ function draw(){
  }else g.fillRect(...b.bounds);
  const holes=[];
  if(copper){
+ const narrow=new Set((b.asked?.nets[net]?.places||[]).flatMap(p=>p.lines.map(line=>p.layer+line)));
  for(const [n,l,x,y,a,d,t] of b.traces){
   if($('group').value){
    if(!highlight(n))continue
   }else if(!l.startsWith(side+'.')&&!(n===net&&net))continue;
-  g.strokeStyle=n===net&&t<b.power?.[n]?.target?"#ff647a":highlight(n)?(l==='F.Cu'?'#ffae68':l==='B.Cu'?'#64e1de':'#a796ff'):net?(n===net?'#ffb04b':'#284844'):'#35716b';g.lineWidth=t;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(a,d);g.stroke()
+  g.strokeStyle=n===net&&(narrow.has(l+[x,y,a,d])||rail(n)&&t<b.power[n].target)?"#ff647a":highlight(n)?(l==='F.Cu'?'#ffae68':l==='B.Cu'?'#64e1de':'#a796ff'):net?(n===net?'#ffb04b':'#284844'):'#35716b';g.lineWidth=t;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(a,d);g.stroke()
  }
  for(const [idx,[n,x,y]] of b.vias.entries())if(!$('group').value||highlight(n)){
   const [size,drill]=b.via_sizes?.[idx]||[.45,.20];
@@ -387,15 +434,53 @@ function show(keepSelection=false){
   html+=uiText('<h2>Переходы · ')+prev.vias.length+' → '+data.active.vias.length+'</h2>'+
    table([uiText('Цепь'),uiText('До'),uiText('После'),'Δ'],delta.map(([n,x,y])=>'<tr data-net="'+safe(n)+'" class="'+(net===n?'on':'')+'"><td>'+safe(n)+'</td><td>'+x+'</td><td>'+y+'</td><td>'+(y-x)+'</td></tr>'));
  }
- if(Object.keys(b.power||{}).length){
+ const asked=b.asked?.nets||{};
+ if(Object.keys(asked).length){
+  html+=uiText('<h2>Важные цепи · ответы и ширина</h2>');
+  html+=table([uiText('Цепь'),uiText('Ответ'),uiText('Нужно')+', mm',uiText('Во всю ширину'),uiText('Слабое место')+', mm',uiText('Выдержит')+' ≈',uiText('Переходы')],entries(asked).map(([name,r])=>{
+   const a=r.answer,needs=[...new Set(Object.values(r.need))],was=b===data.active?prev?.asked?.nets[name]?.share:null,vias=b.vias.filter(([n])=>n===name).length;
+   return '<tr data-net="'+safe(name)+'" class="'+(['short','area','none'].includes(r.state)?'bad ':'')+(net===name?'on':'')+'"><td>'+safe(name)+'</td><td>'+
+    (a==='unknown'?uiText('не знаю'):a==='usual'?uiText('обычная дорожка'):a.amps!=null?a.amps+' A':a.width_mm+' mm')+'</td><td>'+
+    (needs.map(x=>x??uiText('нужна заливка')).join(' / ')||'—')+'</td><td>'+
+    (!r.total?uiText(r.zone?'в заливке':'Нет дорожек'):!needs.length?'—':r.state==='area'?uiText('нужна заливка'):(was!=null&&was!==r.share?was+' → ':'')+r.share+'%'+(r.locked?' · 🔒 '+number(r.locked)+' mm':''))+'</td><td>'+
+    (r.weakest??(r.zone?uiText('в заливке'):'—'))+'</td><td>'+(r.amps==null?'—':+r.amps.toPrecision(2)+' A')+'</td><td>'+
+    (vias||'—')+(r.small.length?' · '+uiText('мало меди')+' '+r.small.length:'')+'</td></tr>'}));
+  html+='<p class="muted">'+(Object.values(asked).some(r=>r.places.length||r.small.length)?uiText('Щёлкните цепь, чтобы увидеть её узкие места.')+' '+
+    uiText('«Тесно»: рядом чужая медь или край платы. «Место есть»: расширение могли остановить проверка KiCad или мостики терморазгрузки.')+'<br>':'')+
+   uiText('Слабое место — дорожка вне заливки, которая по формуле IPC-2221 выдержит меньше всего.')+' '+uiText('Нагрев')+' '+b.asked.rise+' °C, '+uiText('медь')+' '+
+   [...new Set(Object.values(b.asked.copper).filter(x=>x))].join(' / ')+' '+uiText('мкм')+'. '+uiText('Считается вся цепь: по каким ветвям идёт ток, программа не знает.')+'</p>';
+  const r=asked[net],spots=r?[
+   ...r.small.map((v,i)=>'<tr data-owner="'+safe(net)+'" data-small="'+i+'"><td>'+uiText('переходное')+'</td><td>'+v.have+'</td><td>'+v.need+'</td><td>—</td><td>'+number(v.xy[0])+' · '+number(v.xy[1])+'</td><td>'+uiText('мало меди')+'</td></tr>'),
+   ...r.places.map((p,i)=>{
+    const xs=p.lines.flatMap(l=>[l[0],l[2]]),ys=p.lines.flatMap(l=>[l[1],l[3]]),mid=v=>number((Math.min(...v)+Math.max(...v))/2);
+    return '<tr data-owner="'+safe(net)+'" data-place="'+i+'"><td>'+safe(p.layer)+'</td><td>'+p.width+'</td><td>'+p.need+'</td><td>'+number(p.mm)+'</td><td>'+
+     (p.pads.map(safe).join(', ')||mid(xs)+' · '+mid(ys))+'</td><td>'+uiText(p.locked?'закреплено':p.tight?'тесно':'место есть')+'</td></tr>'})]:[];
+  const places=some=>table([uiText('Слой'),uiText('Ширина'),uiText('Нужно'),'mm',uiText('Где'),''],some);
+  if(spots.length)html+=places(spots.slice(0,12));
+  if(spots.length>12)html+='<details><summary>'+uiText('Остальные места')+' · '+(spots.length-12)+'</summary>'+places(spots.slice(12))+'</details>';
+ }
+ const rails=entries(b.power||{}).filter(([name])=>rail(name));
+ if(rails.length){
   html+=uiText('<h2>Питание · mm</h2><p>Длина уже цели</p>');
-  html+=table([uiText('Цепь'),'Min',uiText('Цель'),uiText('До'),uiText('Сейчас'),'🔒'],entries(b.power).map(([name,r])=>
+  html+=table([uiText('Цепь'),'Min',uiText('Цель'),uiText('До'),uiText('Сейчас'),'🔒'],rails.map(([name,r])=>
    '<tr data-net="'+safe(name)+'"><td>'+safe(name)+'</td><td>'+(r.minimum??'—')+'</td><td>'+r.target+
    '</td><td>'+number(prev?.power?.[name]?.below)+'</td><td>'+number(r.below)+'</td><td>'+number(r.locked)+'</td></tr>'));
-  const rail=b.power[net];
-  if(rail?.segments?.length)html+=table([uiText('Слой'),'X','Y',uiText('Ширина'),'mm'],rail.segments.map((s,i)=>
-   '<tr data-segment="'+i+'"><td>'+(s.locked?'🔒 ':'')+safe(s.layer)+'</td><td>'+number(s.xy[0])+
+  const chosen=rail(net)&&b.power[net];
+  if(chosen?.segments?.length)html+=table([uiText('Слой'),'X','Y',uiText('Ширина'),'mm'],chosen.segments.map((s,i)=>
+   '<tr data-owner="'+safe(net)+'" data-segment="'+i+'"><td>'+(s.locked?'🔒 ':'')+safe(s.layer)+'</td><td>'+number(s.xy[0])+
    '</td><td>'+number(s.xy[1])+'</td><td>'+s.width+'</td><td>'+number(s.mm)+'</td></tr>'));
+ }
+ if(b.widths?.classes){
+  const w=b.widths.router;
+  html+=uiText('<h2>Ширина по классам цепей</h2>');
+  if(w){
+   const from={'net classes':'из классов цепей',settings:'из настроек','tracks of the board':'по дорожкам платы','board minimum':'минимум платы',default:'по умолчанию'};
+   const why={passes:'остались конфликты',unreachable:'к площадке нет прохода',time:'истекло время',stalled:'конфликты перестали убывать',late:'времени не хватило бы',slow:'проходы слишком медленные',error:'ошибка трассировщика'};
+   html+='<p>'+uiText('Ширина трассировки')+' '+w.width_mm+' · '+uiText(from[w.source]||w.source)+
+    w.tries.filter(t=>t.width_mm!==w.width_mm).map(t=>'<br>'+t.width_mm+' · '+uiText('не подошла')+' · '+uiText(why[t.failed]||'ошибки DRC на дорожках')).join('')+'</p>';
+  }
+  html+=table([uiText('Класс'),uiText('Цель'),uiText('Цепи'),uiText('Длина, мм'),uiText('Во всю ширину'),uiText('Уже'),'Min'],entries(b.widths.classes).map(([name,r])=>
+   '<tr><td>'+safe(name)+'</td><td>'+r.target+'</td><td>'+r.nets+'</td><td>'+number(r.length)+'</td><td>'+number(r.full)+' · '+Math.floor(100*r.full/(r.length||1))+'%</td><td>'+number(r.below)+'</td><td>'+r.minimum+'</td></tr>'));
  }
  if(b.preplaced?.length)html+=uiText('<details><summary>Неподвижные детали · ')+b.preplaced.length+'</summary>'+b.preplaced.map(safe).join(' · ')+'</details>';
  if(Object.keys(b.decoupling||{}).length){
@@ -415,6 +500,17 @@ $('results').onclick=e=>{const rowHit=e.target.closest('[data-hit]');
   net=signalHit.net;side=signalHit.layer==='B.Cu'?'B':'F';copper=true;$('group').value='';$('nets').value=net;
   const pts=signalHit.focus||(signalHit.xy?[signalHit.xy]:signalHit.lines.flat()),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
   for(const tr of $('results').querySelectorAll('[data-hit]'))tr.classList.toggle('on',tr===rowHit);
+  fit({box:[Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)+1,Math.max(...ys)+1]});return
+ }
+ // The list may still show another net than the map.
+ const owner=e.target.closest('[data-owner]')?.dataset.owner;
+ if(owner){net=owner;signalHit=null;$('group').value='';$('nets').value=net}
+ const spot=e.target.closest('[data-place],[data-small]');
+ if(spot){
+  const r=b.asked.nets[net],p=r.places[spot.dataset.place],lines=p?p.lines:[[...r.small[spot.dataset.small].xy,...r.small[spot.dataset.small].xy]];
+  const xs=lines.flatMap(l=>[l[0],l[2]]),ys=lines.flatMap(l=>[l[1],l[3]]);
+  if(p)side=p.layer==='B.Cu'?'B':'F';
+  copper=true;
   fit({box:[Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)+1,Math.max(...ys)+1]});return
  }
  const segment=e.target.closest('[data-segment]');

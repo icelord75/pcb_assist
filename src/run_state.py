@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import time
 
 PAUSED=75
 FILES=('profile','grid','critical','routing')
@@ -44,8 +45,37 @@ def fingerprint(folder):
     return hashes
 
 
-def engine(command,out):
-    env=os.environ.copy()
+class Mismatch(ValueError):
+    """The paused run belongs to another program, board or settings."""
+
+
+class GivenUp(subprocess.SubprocessError):
+    """The watch over a running router has stopped it. The argument says why."""
+
+
+def watched(command,limit,verdict,**options):
+    end=time.monotonic()+limit
+    with subprocess.Popen(command,**options) as process:
+        try:
+            while True:
+                left=end-time.monotonic()
+                if left<=0:
+                    raise subprocess.TimeoutExpired(command,limit)
+                try:
+                    return subprocess.CompletedProcess(command,process.wait(min(left,1)))
+                except subprocess.TimeoutExpired:
+                    why=verdict()
+                    if why:
+                        raise GivenUp(why) from None
+        except BaseException:
+            process.kill()
+            raise
+
+
+def engine(command,out,limit=7200,watch=None,**extra):
+    env=dict(os.environ,PCB_LIMIT=str(limit),**extra)
+    if end:=env.pop('PCB_END',None):  # when place_compare.py stops the whole run
+        env['PCB_LIMIT']=str(max(1,min(limit,float(end)-time.monotonic())))
     state=out/'state.dat'
     for k in ('PCB_LOAD','PCB_SAVE'):
         env.pop(k,None)
@@ -54,13 +84,16 @@ def engine(command,out):
     if old:
         prev=Path(old)
         if read(prev/'state.json')!=dict(binding,sha=digest(prev/'state.dat')):
-            raise ValueError('Routing checkpoint does not match engine, inputs or settings')
+            raise Mismatch('Routing checkpoint does not match engine, inputs or settings')
         env['PCB_LOAD']=str(prev/'state.dat')
         shutil.copyfile(prev/'passes.log',out/'passes.log')
     if env.get('PCB_PAUSE'):
         env['PCB_SAVE']=str(state)
     with (out/'input').open() as data, (out/'passes.log').open('a' if old else 'x') as log:
-        result=subprocess.run(command,stdin=data,stderr=log,timeout=7200,env=env)
+        if watch:
+            result=watched(command,limit,watch(out/'passes.log',limit),stdin=data,stderr=log,env=env)
+        else:
+            result=subprocess.run(command,stdin=data,stderr=log,timeout=limit,env=env)
     if result.returncode==PAUSED:
         publish(out/'state.json',dict(binding,sha=digest(state)))
         raise SystemExit(PAUSED)

@@ -24,7 +24,7 @@ def inspect(source, run):
         board=str(source), copper_layers=board.GetCopperLayerCount(),
         bounds_mm=data['bounds'], footprints=len(data['parts']), nets=len(nets),
         track_segments=len(data['traces']), vias=len(data['vias']),
-        track_length_mm=data['length'], issues=data['issues'][:50],
+        track_length_mm=data['length'], issues=data['issues'][:50], repeated_references=data.get('repeats',[]), lost_gaps=data.get('gaps',[]),
         issue_count=len(data['issues']), report=str(report),
     )
 
@@ -66,8 +66,9 @@ def route(source, run, seed, reroute, smooth):
     return dict(
         source=str(source), board=str(output / source.name), seed=seed,
         audit_passed=status == 0, before_drc=metrics['base']['drc'], drc=active['drc'],
-        track_length_mm=active['length'], vias=len(active['vias']),
+        track_widths=active.get('widths',{}), track_length_mm=active['length'], vias=len(active['vias']),
         issue_count=len(active['issues']), issues=active['issues'][:50],
+        repeated_references=active.get('repeats',[]), lost_gaps=active.get('gaps',[]),
         report=str(metrics_path), html_report=str(html_report),
     )
 

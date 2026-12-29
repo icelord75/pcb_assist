@@ -56,7 +56,7 @@ void init(){
  for(int h=0;h<=S;h++)if(h==S||l==S||h==l)
  for(int j=-span;j<=span;j++)for(int i=-span;i<=span;i++){
   double d=(l==S?viaRadius:radius[a])+(h==S?viaRadius:radius[b])+max({gap[a],gap[b],(l==S&&h!=0&&h!=S-1)||(h==S&&l>0&&l<S-1)?.125:0.});
-  if(hypot(i,j)*.05<d-1e-6)stencil[a][l][b].push_back(i+W*j+N*(h-l));
+  if(hypot(i,j)*.05<d-1e-6||((l<S||h<S)&&between(i,j,(d-1e-6)*20)))stencil[a][l][b].push_back(i+W*j+N*(h-l));
  }
  for(int i=0;i<N;i++){
   double d=min({(X(i)+originX)*.05-leftEdge,rightEdge-(X(i)+originX)*.05,(Y(i)+originY)*.05-topEdge,bottomEdge-(Y(i)+originY)*.05});
@@ -75,12 +75,27 @@ int penalty;
 // In probe mode restrict GND terminations to the nominal In1 plane rings.
 vector<vector<contour::Point>> plane;
 bool onPlane(int p){
+ if(plane.empty())return true;
+ // The nominal outline is fixed, so test every grid column once.
+ static vector<signed char> known;
+ if(known.empty())known.assign(N,-1);
+ auto &answer=known[p%N];
+ if(answer>=0)return answer;
  bool inside=false;
  for(auto &r:plane)for(size_t i=0;i<r.size();i++){
   auto a=r[i],b=r[(i+1)%r.size()];
   if((a.y>Y(p))!=(b.y>Y(p)) && X(p)<a.x+(Y(p)-a.y)*(b.x-a.x)/(b.y-a.y))inside=!inside;
  }
- return plane.empty()||inside;
+ answer=inside;
+ return inside;
+}
+// A plated pad needs one open layer. On the ground plane it needs no track at all.
+template<class Closed>
+bool closedPad(const Net &n,const Pad &a,Closed closed){
+ if(!a.thru)return closed(map0[n.kind][a.p]);
+ if(useGround&&n.name=="GND"&&onPlane(a.p))return false;
+ for(int l=0;l<S;l++)if(!closed(map0[n.kind][a.p%N+l*N]))return false;
+ return true;
 }
 // Multi-source A* grows an ordered tree. Ground terminates at a plane via.
 bool overlapsVia(int a,int b){
@@ -140,7 +155,8 @@ bool route(Net &n,bool strict=true){
    }else push(a.p,-1,0);
   }else{
    if(a.thru)for(int l=0;l<S;l++)goal[a.p%N+l*N]=stamp;else goal[a.p]=stamp;
-   for(int p:n.tree)push(p,-1,0);
+   // A barrel may cross layers where a keepout forbids tracks.
+   for(int p:n.tree)if(ok(grid[p],n.id))push(p,-1,0);
   }
   int end=-1,best=INT_MAX;bool newvia=false;
   while(!q.empty()){
@@ -250,7 +266,8 @@ int run(int argc,char**argv){
             for(int i=max(0,int(x)-margin);i<=min(W-1,int(u)+margin);++i){
                 double d=hypot(i-clamp(double(i),x,u),j-clamp(double(j),y,v))*.05;
                 for(int c=0;c<3;++c){
-                    if(tracks&&d<=radius[c])map0[c][at(i,j,l)].stop=-1;
+                    // The middle of a diagonal step comes closer to a corner than both its ends.
+                    if(tracks&&d<=std::hypot(radius[c],.05/std::sqrt(2.)))map0[c][at(i,j,l)].stop=-1;
                     if(vias&&d<=viaRadius)map0[c][at(i,j,S)].stop=-1;
                 }
             }
@@ -258,8 +275,8 @@ int run(int argc,char**argv){
         }
         if(cmd=="area"){if(!region.read(cin))return 3;continue;}
   if(cmd=="ring"){if(!contour::read(cin))return 3;}
-        else if(cmd=="plane" && (multi||trialMode||string(argv[1])=="--escape")){
-            if(!contour::read(cin,multi))return 3;
+        else if(cmd=="plane"){
+            if(!contour::read(cin,true))return 3;
             plane.push_back(move(contour::rings.back()));
             contour::rings.pop_back();
         }
@@ -287,7 +304,7 @@ int run(int argc,char**argv){
             bool blocked=false;
             if(n.name=="GND")stable_partition(n.pads.begin(),n.pads.end(),
                 [](Pad a){return a.thru && onPlane(a.p);});
-            for(auto &a:n.pads)if(!ok(map0[n.kind][a.p],n.id)){
+            for(auto &a:n.pads)if(closedPad(n,a,[&](const Cell &c){return !ok(c,n.id);})){
                 cout<<n.name<<" "<<a.ref<<" blocked\n";
                 blocked=true;
             }
@@ -300,7 +317,7 @@ int run(int argc,char**argv){
         return 0;
     }
     for(auto &n:nets)for(auto &a:n.pads)
-        if(map0[n.kind][a.p].stop==-1){
+        if(closedPad(n,a,[](const Cell &c){return c.stop==-1;})){
             conflict("blocked",n.name,a.p,1,a.ref);
             cerr<<"Blocked pad anchor "<<a.ref<<" on "<<n.name<<"\n";
             return 2;

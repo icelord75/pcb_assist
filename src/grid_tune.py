@@ -35,14 +35,15 @@ def tune(board,rules,seed,reroute=False):
     layers=board.GetCopperLayerCount()
     tracks=list(board.GetTracks())
     if layers==2:
-        from grid2 import export,settings
+        from grid2 import bare,export,settings
         cfg=settings(deepcopy(rules))
         from board_rules import resolve
         cfg = {**cfg, **resolve(board, cfg, 2)}
         if tracks and (not reroute or any(t.IsLocked() for t in tracks)):
             return dict(changed=False,reason='copper')
-        for t in tracks:
-            board.Delete(t)
+        import sides
+        cfg = sides.settle(board,cfg)
+        bare(board,True)
         args=[str(round(cfg['width_mm']*1000)),*[str(cfg[key]) for key in
               ('gap_mm','via_mm','drill_mm','edge_mm')],'1']
         engine='grid2.cpp'

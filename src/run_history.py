@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 
 KEY='history/runs-v1'
-COMPLETE=('done','review','no_winner')
+COMPLETE=('done','review','no_winner','kept','refused')
 
 
 def entries(settings):
@@ -47,8 +47,10 @@ def candidates(root,state):
     items={}
     for folder in scopes():
         route=folder if folder.name.startswith('failed-') and folder!=root else folder/'route'
-        for p in (folder/'live.paths',folder/'live.paths.heat',route/'router',route/'input',route/'paths',
-                  route/'paths.raw',route/'paths.rejected'):
+        tries=[p for p in route.glob('width-try-*') if p.is_dir() and not p.is_symlink()]
+        for p in (folder/'live.paths',folder/'live.paths.heat',route/'router',*(
+                place/name for place in (route,*tries)
+                for name in ('input','spokes','spokes.map','paths','paths.raw','paths.rejected'))):
             if p.is_symlink() or not p.is_file() or p.resolve()!=p:
                 continue
             st=p.stat()
@@ -89,7 +91,8 @@ def show(window):
     names=dict(paused=t('Пауза','Paused'),running=t('Нет итога','Unfinished'),
                stopped=t('Остановлен','Stopped'),error=t('Ошибка','Error'),
                done=t('Готово','Done'),review=t('Замечания','Review'),
-               no_winner=t('Нет победителя','No winner'))
+               no_winner=t('Нет победителя','No winner'),
+               kept=t('Осталась прежняя','Places kept'),refused=t('Отказ','Refused'))
     for i,r in enumerate(rows):
         table.insertRow(i)
         for j,value in enumerate((r['time'],Path(r['board']).name,r['seeds'],names.get(r['state'],'—'))):
@@ -138,6 +141,13 @@ def show(window):
         except (ValueError,RuntimeError,OSError,subprocess.SubprocessError) as exc:
             QMessageBox.warning(dialog,'PCB Assist',str(exc))
         refresh()
+    def summary():
+        root=Path(current()['folder'])
+        if (root/'replace.json').is_file():
+            dialog.accept()
+            window.show_outcome(root)
+        else:
+            window.dashboard(current())
     def button(ru,en,callback):
         b=QPushButton(t(ru,en))
         b.clicked.connect(callback)
@@ -146,7 +156,7 @@ def show(window):
     cont=button('Продолжить','Resume',resume)
     source=button('Исходник','Source',lambda:open_board(board()))
     result=button('Результат','Result',lambda:open_board(Path(current()['result'])))
-    dashboard=button('Итоги…','Dashboard…',lambda:window.dashboard(current()))
+    dashboard=button('Итоги…','Dashboard…',summary)
     report=button('Отчёт','Report',lambda:window.open_path(Path(current()['report'])/'index.html'))
     folder=button('Папка','Folder',lambda:window.open_path(Path(current()['folder'])))
     cleanup=button('Очистить…','Clean up…',clean)
@@ -157,7 +167,8 @@ def show(window):
         cont.setEnabled(r.get('state')=='paused' and (root/'paused.json').is_file())
         folder.setEnabled(bool(r) and root.is_dir())
         result.setEnabled(Path(r.get('result','')).is_file())
-        dashboard.setEnabled(bool(r.get('report')) and (Path(r['report'])/'metrics.json').is_file())
+        dashboard.setEnabled(bool(r.get('report')) and (Path(r['report'])/'metrics.json').is_file()
+                             or bool(r) and (root/'replace.json').is_file())
         report.setEnabled(bool(r.get('report')) and (Path(r['report'])/'index.html').is_file())
         try:
             items=candidates(root,r.get('state'))

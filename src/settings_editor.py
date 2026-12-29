@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog,
     QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QTabWidget,
     QVBoxLayout, QWidget)
-from grid_rules import priorities, DEFAULTS, settings, escape_rules
+from grid_rules import priorities, DEFAULTS, class_widths, settings, escape_rules
 
 
 def write_bundle(folder, profile, grid, layers):
@@ -160,7 +160,8 @@ class Grid(QWidget):
         form=QFormLayout(self)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self.auto,self.xy=coordinates(form,t,raw)
-        parts=data['parts']
+        # Settings cannot name one of several parts with the same reference.
+        parts={ref:p for ref,p in data['parts'].items() if ref not in data.get('repeated_refs',())}
         pads=sorted({ref+'.'+str(p[0]) for ref,c in parts.items() for p in c['pads'] if p[0]})
         if self.layers==4:
             form.addRow(note(t('Grid 4 · Шаг 0,05 мм. Геометрия дорожек и переходных задана движком. Земля на In1.Cu.',
@@ -185,6 +186,33 @@ class Grid(QWidget):
                 continue
             self.fields[key]=line(raw.get(key,DEFAULTS[key]))
             form.addRow(t(ru,en),self.fields[key])
+            if key=='width_mm' and not probe:
+                self.classes=QCheckBox(t('Ширина из классов цепей KiCad','Widths from KiCad net classes'))
+                self.classes.setToolTip(t(
+                    'Плата разводится наименьшей шириной среди классов, цепи более широких классов расширяются там, где есть место. Если так развести нельзя, программа вернётся к узкой дорожке. Число в поле задаёт начальную ширину вручную.',
+                    'Routing starts with the narrowest class width. Nets of wider classes are widened where there is room. If this fails, the program returns to a narrow track. A number in the field sets the initial width by hand.'))
+                form.addRow(self.classes)
+                self.width=str(raw.get(key,DEFAULTS[key]))
+                self.classes.toggled.connect(self.use_classes)
+                if class_widths(raw):
+                    self.classes.setChecked(True)
+                    self.fields[key].setText(str(raw.get(key,'')))
+        if not probe:
+            self.side=QComboBox()
+            for key,ru,en in [('auto','Как на плате','As on the board'),('both','С двух сторон','Both sides'),
+                              ('top','Только сверху','Top only'),('bottom','Только снизу','Bottom only')]:
+                self.side.addItem(t(ru,en),key)
+            self.side.setCurrentIndex(self.side.findData(raw.get('side','auto')))
+            self.side.setToolTip(t(
+                'Если вся медь платы лежит на одной стороне, программа до 10 минут ищет путь только на ней. Не вышло — разводит на двух и сообщает об этом. «Только сверху» и «Только снизу» запрещают вторую сторону.',
+                'If all copper of the board is on one side, the program looks for a route there for up to 10 minutes. If that fails, it uses both sides and says so. “Top only” and “Bottom only” forbid the other side.'))
+            form.addRow(t('Стороны дорожек','Track sides'),self.side)
+            self.gaps=QCheckBox(t('Сохранять широкие зазоры между цепями','Keep wide gaps between nets'))
+            self.gaps.setChecked(raw.get('wide_gaps',True))
+            self.gaps.setToolTip(t(
+                'Если группы цепей на плате разделены зазором от 2 мм, например сеть 230 В и управление, новые дорожки его сохранят. Это не проверка изоляции.',
+                'If groups of nets on the board are 2 mm or more apart, such as mains and control, new tracks keep that gap. This is no insulation check.'))
+            form.addRow(self.gaps)
         self.offsets=deepcopy(raw.get('offsets',{}))
         self.pad=QComboBox()
         self.pad.addItems(sorted(set(pads)|set(self.offsets)))
@@ -202,6 +230,15 @@ class Grid(QWidget):
         self.retry.setChecked(raw.get('contact_retry',False))
         if not probe:
             form.addRow(self.retry)
+
+    def use_classes(self,on):
+        field=self.fields['width_mm']
+        field.setPlaceholderText(self.t('по классам цепей','from net classes') if on else '')
+        if on:
+            self.width=field.text() or self.width
+            field.clear()
+        elif not field.text().strip():
+            field.setText(self.width)
 
     def read_offset(self):
         delta=self.offsets.get(self.pad.currentText(),['',''])
@@ -233,10 +270,26 @@ class Grid(QWidget):
                 out['start']=[s.strip() for s in self.starts.text().split(',') if s.strip()]
             self.special.copy_to(out)
         else:
+            classes=not self.probe and self.classes.isChecked()
             for key,w in self.fields.items():
-                changed(out,key,number(w,key,key=='passes'),DEFAULTS[key])
+                if classes and key=='width_mm':
+                    out.pop(key,None)
+                    if w.text().strip():
+                        out[key]=number(w,key)  # 0.10 too, it is not the default here
+                else:
+                    changed(out,key,number(w,key,key=='passes'),DEFAULTS[key])
+            if not self.probe and class_widths(out)!=classes:
+                # Without width_mm the classes are used, so a typed 0.10 is written too.
+                out.pop('class_widths',None)
+                if not classes:
+                    out['width_mm']=number(self.fields['width_mm'],'width_mm')
+                if class_widths(out)!=classes:
+                    out['class_widths']=classes
             self.refs.copy_to(out)
             changed(out,'contact_retry',self.retry.isChecked(),False)
+            if not self.probe:
+                changed(out,'side',self.side.currentData(),'auto')
+                changed(out,'wide_gaps',self.gaps.isChecked(),True)
             offsets={}
             for name,values in self.offsets.items():
                 try:
@@ -349,6 +402,8 @@ class Placement(QWidget):
         self.rules=deepcopy(profile.get('place',{}))
         self.pads={}
         for ref,part in data['parts'].items():
+            if ref in data.get('repeated_refs',()):
+                continue
             nums=Counter(str(p[0]) for p in part['pads'])
             self.pads[ref]={str(p[0]):p[1] for p in part['pads'] if p[1] and nums[str(p[0])]==1}
         layout=QVBoxLayout(self)
@@ -375,7 +430,7 @@ class Placement(QWidget):
     def available(self):
         fixed=set(self.profile.get('fixed',{}))|set(self.data.get('protected_refs',[]))
         return sorted(r for r,p in self.data['parts'].items() if r not in fixed and r not in self.rules
-                      and self.pads[r] and not any(pad[7] for pad in p['pads']))
+                      and self.pads.get(r) and not any(pad[7] for pad in p['pads']))
 
     def refresh(self):
         self.list.clear()
@@ -500,8 +555,8 @@ class Settings(QDialog):
         self.nets.layout().insertWidget(0,note(
             t('Классы Grid 4 задают правила трассировки. Частично разведённые цепи должны соответствовать закреплённой меди.',
               'Grid 4 classes control routing. Partial nets must match locked copper.') if self.layers==4 else
-            t('В Grid 2 ширина и зазор общие. Здесь выбираются цепи для отчёта и оценки групп расстановки.',
-              'Grid 2 uses one width and clearance. Select nets for reports and placement group scoring here.')))
+            t('В Grid 2 зазор общий, ширина берётся из классов цепей KiCad или из вкладки «Трассировка». Здесь выбираются цепи для отчёта и оценки групп расстановки.',
+              'Grid 2 uses one clearance. Widths come from the KiCad net classes or from the Routing tab. Select nets for reports and placement group scoring here.')))
         self.nets.layout().insertWidget(1,note(t('Первыми → обычные → последними. Внутри очереди порядок задаёт seed. Выбирайте одну очередь для каждой цепи.',
             'First → normal → last. Seed shuffles within each tier. Assign each net to at most one tier.')))
         self.tabs.addTab(self.nets,t('Классы цепей','Net classes'))

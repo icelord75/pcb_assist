@@ -1,64 +1,125 @@
-"""Propose an ordered placement profile for parked SMDs on a bare board."""
+"""Propose an ordered placement profile for parked SMDs and optional THT parts on a bare board."""
 import argparse
 from collections import Counter, defaultdict
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
+from placement_race import MODES, Preferences, pitch
 from board_outline import Outline, protected
-from place import box, k, position, xy
+from references import display_refs
+from place import through, box, envelope, validate_part, k, position, xy
 
 
-def propose(board, step=.5, gap=.65):
+class NoSpace(ValueError):
+    """No legal placement for a part in this packing attempt."""
+
+
+def propose(board, step=None, gap=.65, tht=False, mode="compact"):
     """Read a loaded working copy, restoring parked footprints on exit."""
-    if not (.1 <= step <= 2 and .1 <= gap <= 5):
+    if mode not in MODES:
+        raise ValueError('Unknown placement mode')
+    if not (.1 <= gap <= 5):
         raise ValueError('Check placement pitch and spacing')
     if len(board.GetTracks()) or any(z.GetIsRuleArea() for z in board.Zones()):
         raise ValueError('Requires an unrouted project without rule areas')
     outline = Outline(board).require()
     x0,y0,x1,y1 = outline.bounds
-    if (x1-x0)*(y1-y0)/step**2 > 1000000:
-        raise ValueError('Increase placement pitch')
     pinned = protected(board, {}, outline)
-    fps = {f.GetReference(): f for f in board.GetFootprints()}
-    if len(fps) != len(list(board.GetFootprints())):
-        raise ValueError('Duplicate references')
+    fps = dict(display_refs(board))
     pending = set(fps)-pinned
-    for ref in pending:
+    # A placed repeat is only an obstacle. A profile cannot address a parked one.
+    shared = sorted(ref for ref in pending if ref!=fps[ref].GetReference())
+    if shared:
+        raise ValueError('Repeated references, place these parts by hand: '+', '.join(shared))
+    for ref in sorted(pending):
         fp = fps[ref]
         if ref.startswith(("J", "SW", "USB")):
             raise ValueError(f"Position ports and switches first: {ref}")
+        if tht:
+            validate_part(fp, True)
+            continue
         if not list(fp.Pads()) or any(p.GetDrillSize().x for p in fp.Pads()):
             raise ValueError(f'Place through-hole and mechanical parts first: {ref}')
     for ref in pinned:
         if not outline.preplaced(fps[ref]):
             raise ValueError(f'Locked outside board: {ref}')
     if not pending:
-        raise ValueError('No parked SMDs')
+        raise ValueError('No parked parts' if tht else 'No parked SMDs')
+    # The wizard enables THT support, but a pure SMD run must match the CLI.
+    tht=tht and any(through(fps[r]) for r in pending)
+    if step is None:
+        step=.5 if mode=='compact' else pitch(fps[r] for r in pending)
+        if mode=='balanced':
+            step=max(.25,step/2)
+    if not .1<=step<=2.54 or (x1-x0)*(y1-y0)/step**2 > 1000000:
+        raise ValueError('Check placement pitch and field size')
     original = {r:(fps[r].GetPosition(),fps[r].GetOrientation()) for r in pending}
+    ink = [box(o) for o in board.GetDrawings()
+           if isinstance(o,k.PCB_TEXT) and o.GetLayer() in (k.F_SilkS,k.B_SilkS)] if tht else []
+
+    def attempt(blocks):
+        try:
+            profile = _generate(fps, pending.copy(), outline, step, gap, tht, blocks, mode)
+            if not ink:
+                return profile, 0
+            from refine import tree
+            nets = defaultdict(list)
+            for fp in fps.values():
+                for pad in fp.Pads():
+                    if pad.GetNetname():
+                        nets[pad.GetNetname()].append(tuple(xy(pad)))
+            return profile, sum(tree(points) for points in nets.values())
+        finally:
+            for ref,(pt,angle) in original.items():
+                fps[ref].SetOrientation(angle)
+                fps[ref].SetPosition(pt)
+
     try:
-        return _generate(fps, pending, outline, step, gap)
-    finally:
-        for ref,(pt,angle) in original.items():
-            fps[ref].SetOrientation(angle)
-            fps[ref].SetPosition(pt)
+        cfg, length = attempt(ink)
+    except NoSpace:
+        if not ink:
+            raise
+        cfg, _ = attempt([])
+        cfg['review_silkscreen'] = True
+    else:
+        if ink:
+            # Prefer legible board text unless avoiding it adds over 5% to
+            # the estimated tree length. Both tries retain every hard obstacle.
+            try:
+                compact, shorter = attempt([])
+            except NoSpace:
+                pass
+            else:
+                if length > 1.05 * shorter:
+                    cfg = dict(compact, review_silkscreen=True)
+    if mode!="compact":
+        cfg["placement_mode"]=mode
+    if tht:
+        cfg['allow_tht'] = True
+    return cfg
 
 
-def _generate(fps, pending, outline, step, gap):
+def _generate(fps, pending, outline, step, gap, tht, blocks, mode):
+    prefs=Preferences(fps,pending,mode) if mode!='compact' else None
+    bounds = envelope if tht else box
     # A pair must be unambiguous when reloaded by the standard placer.
     pins = {}
     degree = Counter()
     for ref, fp in fps.items():
         counts = Counter(p.GetNumber() for p in fp.Pads())
         pins[ref] = {p.GetNumber():p for p in fp.Pads()
-                     if p.GetNetname() and p.GetNumber() and counts[p.GetNumber()]==1}
+                     if ref==fp.GetReference() and p.GetNetname() and p.GetNumber() and counts[p.GetNumber()]==1}
         degree.update(p.GetNetname() for p in fp.Pads() if p.GetNetname())
     anchors = defaultdict(list)
-    obstacles = []
+    obstacles = list(blocks)
 
     def register(ref):
-        obstacles.append(box(fps[ref]))
+        obstacles.append(bounds(fps[ref]))
+        if prefs:
+            prefs.register(ref,fps[ref])
         for n,p in sorted(pins[ref].items()):
             anchors[p.GetNetname()].append((ref,n,*xy(p)))
 
@@ -68,21 +129,27 @@ def _generate(fps, pending, outline, step, gap):
     X = np.arange(math.ceil(l/step), math.floor(r/step)+1)*step
     Y = np.arange(math.ceil(t/step), math.floor(b/step)+1)*step
     rules = {}
+    # Large drilled packages are hard to fit after small parts fragment the free area.
+    area = {}
+    for ref in pending:
+        a,c,d,e = bounds(fps[ref])
+        area[ref] = round((d-a)*(e-c),3) if tht else 0
     while pending:
         candidates = []
         for ref in sorted(pending):
             links = [(n,p.GetNetname()) for n,p in pins[ref].items() if anchors.get(p.GetNetname())]
             if links:
                 score = sum(1/degree[net] for _,net in links)
-                candidates.append((-len(pins[ref]),-score,ref,links))
+                count = len(pins[ref])
+                candidates.append((-count if count>=8 else 0,-area[ref],-count,-score,ref,links))
         if not candidates:
             raise ValueError('No placed net anchor for '+', '.join(sorted(pending)))
-        _,_,ref,links = min(candidates)
+        *_,ref,links = min(candidates)
         fp = fps[ref]
         best = None
         for angle in range(0,360,90):
             position(fp,0,0,angle)
-            a,c,d,e = box(fp)
+            a,c,d,e = bounds(fp)
             # Reserve a fan-out channel around high pin count parts.
             margin = max(gap,1.4) if len(pins[ref]) >= 8 else gap
             free = np.outer((Y+c>=t+margin)&(Y+e<=b-margin),
@@ -101,7 +168,21 @@ def _generate(fps, pending, outline, step, gap):
                 for target,num,tx,ty in anchors[net][:12]:
                     penalty = 2 if len(pins[target]) <= 2 else 0
                     np.minimum(dist, np.hypot(xs+dx-tx,ys+dy-ty)+penalty, out=dist)
-                cost += dist/degree[net]
+                if prefs and ref.startswith('C') and net.upper() not in ('GND','/GND','0'):
+                    # Potential bypass capacitor: keep a supply pin nearby even on a busy rail.
+                    targets=[(tx,ty) for target,num,tx,ty in anchors[net] if len(pins[target])>=8]
+                    if targets:
+                        nearest=np.full(xs.shape,np.inf)
+                        for tx,ty in targets:
+                            np.minimum(nearest,np.hypot(xs+dx-tx,ys+dy-ty),out=nearest)
+                        cost += nearest*(.25 if prefs.grid else .7)
+                cost += dist/degree[net]*(prefs.weight(net,degree[net]) if prefs else 1.)
+            if prefs:
+                cost -= prefs.reward(ref,angle,(a,c,d,e),X,Y,cols,rows,margin)
+                if prefs.grid and prefs.families[ref]=='DIP':
+                    # Pack horizontal DIP banks from the top so the first
+                    # large device cannot split the available span in two.
+                    cost += 6*(ys+c-t) + 1.5*(xs+a-l) + (1500 if angle else 0)
             while cost.size:
                 i = cost.argmin()
                 if not np.isfinite(cost[i]) or best and cost[i]>=best[0]:
@@ -113,7 +194,7 @@ def _generate(fps, pending, outline, step, gap):
                     break
                 cost[i] = np.inf
         if not best:
-            raise ValueError('No free area for '+ref)
+            raise NoSpace('No free area for '+ref)
         _,x,y,angle,rect = best
         position(fp,x,y,angle)
         options = [(degree[net],math.dist(xy(pins[ref][n]),(tx,ty)),n,target,num)
@@ -127,13 +208,48 @@ def _generate(fps, pending, outline, step, gap):
     return dict(step=step,gap=gap,place=rules)
 
 
-if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('board',type=Path)
-    parser.add_argument('output',type=Path)
-    parser.add_argument('--step',type=float,default=.5)
-    parser.add_argument('--gap',type=float,default=.65)
+def main():
+    from tht_text import LANGUAGES, diagnostic, tr
+    base=argparse.ArgumentParser(add_help=False)
+    base.add_argument('--lang',type=str.upper,choices=LANGUAGES,default='EN')
+    lang=base.parse_known_args()[0].lang
+    parser=argparse.ArgumentParser(parents=[base],description=tr(lang,'title'))
+    parser.add_argument('board',type=Path,help=tr(lang,'board'))
+    parser.add_argument('output',type=Path,help=tr(lang,'output'))
+    parser.add_argument('--step',type=float,help=tr(lang,'step'))
+    parser.add_argument('--gap',type=float,default=.65,help=tr(lang,'gap'))
+    parser.add_argument('--tht',action='store_true',help=tr(lang,'tht'))
+    parser.add_argument('--mode',choices=(*MODES,'race'),default='compact',help=tr(lang,'mode'))
+    parser.add_argument('--rules',type=Path,help=tr(lang,'rules'))
     args=parser.parse_args()
-    cfg=propose(k.LoadBoard(str(args.board.resolve())),args.step,args.gap)
-    with args.output.open('x') as stream:
-        json.dump(cfg,stream,indent=2)
+    try:
+        if args.mode=='race':
+            from placement_race import compare
+            rules=json.loads(args.rules.read_text(encoding='utf-8')) if args.rules else {}
+            result=compare(args.board,rules,tht=args.tht,step=args.step,gap=args.gap)
+            args.output.mkdir()
+            for entry in result['entries']:
+                if 'profile' in entry:
+                    path=args.output/('placement-'+entry['mode']+'.json')
+                    path.write_text(json.dumps(entry['profile'],indent=2),encoding='utf-8')
+            (args.output/'comparison.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+            print(tr(lang,'best'),result['winner'] or '—')
+            if not result['winner']:
+                raise SystemExit(2)
+            return
+        if args.rules:
+            parser.error('--rules requires --mode race')
+        board=k.LoadBoard(str(args.board.resolve()))
+        if not board:
+            raise ValueError(str(args.board))
+        cfg=propose(board,args.step,args.gap,args.tht,args.mode)
+        if cfg.get('review_silkscreen'):
+            print(tr(lang,'ink'),file=sys.stderr)
+        with args.output.open('x',encoding='utf-8') as stream:
+            json.dump(cfg,stream,indent=2)
+    except (OSError,ValueError,RuntimeError) as exc:
+        parser.error(diagnostic(lang,str(exc)))
+
+
+if __name__=='__main__':
+    main()

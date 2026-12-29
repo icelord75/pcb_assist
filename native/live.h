@@ -19,6 +19,7 @@ struct LiveFrame {
     // Aggregate all hits, including those beyond the point preview cap.
     map<array<int,3>,int> density;
     int routed=0;
+    bool refined=false;
     explicit LiveFrame(bool trial):dest(trial?nullptr:getenv("PCB_ASSIST_FRAME")){}
     void begin(){ points.clear(); density.clear(); routed=0; }
     void hit(int p){
@@ -49,6 +50,13 @@ struct LiveFrame {
             if(cells)publishFrame(tmp.c_str(),heat.c_str());
         }
         last=chrono::steady_clock::now();
+    }
+    // After the last pass, while grid2_spokes.h moves tracks off the thermal spokes.
+    void refining(int pass,int damaged){
+        const bool first=!refined;
+        refined=true;routed=damaged;
+        if(dest && (first || chrono::steady_clock::now()-last>=chrono::milliseconds(140)))
+            publish(pass,-1,"@spokes");
     }
     void progress(int pass,const string &net){
         ++routed;

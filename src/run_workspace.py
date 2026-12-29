@@ -53,8 +53,10 @@ def publish(work, destination, *, regression=False):
                 skip.update({'adaptive-tmp','detour-tmp'})
             if base.parent.name=='trials' and base.name.isdecimal():
                 skip.update({'tmp','detour-tmp'})
-            if base.name=='route' or base.name.startswith('failed-'):
-                skip.update({'router','input','paths','paths.raw','paths.rejected'})
+            if base!=work and (base.name=='route' or base.name.startswith(('failed-','width-try-'))):  # the run itself is named after the board
+                skip.update({'router','input','spokes','spokes.map','paths','paths.raw','paths.rejected'})
+            if base.parent.name=='routes' and base.name.isdecimal():  # a stopped replace_run.py. A finished one has tidied up
+                skip.update({'router','input','spokes','spokes.map','paths','paths.raw','paths.rejected','unsmoothed','widening'})
             skip.update({'live.paths','live.paths.heat'})
         for name in set(names)-skip:
             if (base/name).is_symlink():

@@ -115,6 +115,11 @@ def read_glb(path,refs):
         return np.ndarray((a['count'],dim),dtype,buffer=binary,
             offset=v.get('byteOffset',0)+a.get('byteOffset',0),
             strides=(v.get('byteStride',dtype.itemsize*dim),dtype.itemsize))
+    # KiCad names a node by the reference, or by the footprint without one. Position tells repeats apart.
+    names={}
+    for key,fp in refs.items():
+        names.setdefault(fp.GetReference() or str(fp.GetFPID().GetLibItemName()),[]).append(
+            (*(v/1e9 for v in fp.GetPosition()),key))
     meshes=[[],[]]
     found={}
     model_offset=0
@@ -122,8 +127,10 @@ def read_glb(path,refs):
         nonlocal model_offset
         node=doc['nodes'][index]
         matrix=parent@transform(node)
-        if node.get('name') in refs:
-            ref=node['name']
+        # A model may contain nodes named like some footprint, so the outermost match owns the mesh.
+        if ref is None and node.get('name') in names:
+            x,_,y=matrix[:3,3]
+            ref=min(names[node['name']],key=lambda p:math.hypot(p[0]-x,p[1]-y))[2]
         for child in node.get('children',[]):
             visit(child,matrix,ref)
         if 'mesh' not in node:

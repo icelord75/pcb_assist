@@ -1,9 +1,14 @@
 """Protect rectangular common mask openings. All geometry here in integer nm."""
+import math
+
 import pcbnew as k
+from board_outline import Outline
 
 MARGIN = 50000
 PREFIX = 'PCB Assist contact '
 LAYERS = {k.F_Mask:k.F_Cu, k.B_Mask:k.B_Cu}
+FINGERS = 5        # contacts on either side make an edge connector. The legs of an SMA socket at the edge are fewer
+EDGE = 2000000     # nm from the contacts to the edge that they belong to
 
 
 def windows(board, refs):
@@ -99,10 +104,57 @@ def protect_fills(board, cfg):
         board.Add(z)
 
 
+def edge_boxes(board, outline=None):
+    """[(x,y,right,bottom)]: where no via may stand, one box for each connector whose contacts are the edge of the board.
+
+    That is a part with FINGERS pads or more on either side, all without solder paste, along an edge. The box holds the contacts
+    and what lies between them and the edge. Of 54 boards with one only 3 have a via there.
+    """
+    result = []
+    for fp in board.GetFootprints():
+        pads = [p for p in fp.Pads() if p.GetAttribute() in (k.PAD_ATTRIB_SMD,k.PAD_ATTRIB_CONN)
+                and not p.IsOnLayer(k.F_Paste) and not p.IsOnLayer(k.B_Paste)]
+        if fp.GetOrientationDegrees()%90 or min(sum(p.IsOnLayer(l) for p in pads) for l in LAYERS.values())<FINGERS:
+            continue
+        boxes = [p.GetBoundingBox() for p in pads]
+        x,y,r,d = (f(values) for f,values in zip((min,min,max,max),zip(*(
+            (b.GetX(),b.GetY(),b.GetRight(),b.GetBottom()) for b in boxes))))
+        outline = outline or Outline(board).require()
+        rings = [outline.poly.COutline(0),*(outline.poly.CHole(0,i) for i in range(outline.poly.HoleCount(0)))]
+        def beside(a, b):
+            """Whether the whole side runs along the edge. Distance() of a closed ring is 0 inside of it, so ask its segments."""
+            points = [k.VECTOR2I(*(u+(v-u)*i//8 for u,v in zip(a,b))) for i in range(9)]
+            return all(any(ring.CSegment(i).Distance(p)<=EDGE for ring in rings for i in range(ring.SegmentCount())) for p in points)
+        left,top,right,bottom = beside((x,y),(x,d)),beside((x,y),(r,y)),beside((r,y),(r,d)),beside((x,d),(r,d))
+        if left or top or right or bottom:
+            result.append((x-EDGE*left,y-EDGE*top,r+EDGE*right,d+EDGE*bottom))
+    return result
+
+
+def in_edge(boxes, at, radius=0):
+    """Whether a via of this radius at this place, both in nm, would reach into one of edge_boxes()."""
+    return any(math.hypot(max(x-at[0],at[0]-r,0),max(y-at[1],at[1]-d,0))<max(radius,1) for x,y,r,d in boxes)
+
+
 def copper(item,layer):
     geom = k.SHAPE_POLY_SET()
     item.TransformShapeToPolygon(geom,layer,0,200,k.ERROR_OUTSIDE)
     return geom
+
+
+def crossing(board,refs,tracks):
+    """Those of the tracks that enter a window and belong to a net of its pads."""
+    found = []
+    for l,x,y,r,d in windows(board,refs).values():
+        area = k.BOX2I(k.VECTOR2I(x,y),k.VECTOR2I(r-x,d-y))
+        nets = {p.GetNetCode() for p in board.GetPads() if p.IsOnLayer(l) and area.Intersects(p.GetBoundingBox())}
+        for t in tracks:
+            if t.IsOnLayer(l) and t.GetNetCode() in nets and area.Intersects(t.GetBoundingBox()):
+                geom = copper(t,l)
+                geom.BooleanIntersection(rectangle(x,y,r,d))
+                if geom.Area():
+                    found.append(t)
+    return found
 
 
 def inspect(board,cfg):

@@ -18,10 +18,11 @@ Push-Location windows
 windres app.rc -O coff -o ..\build\utf8.o
 if ($LASTEXITCODE) {throw 'windres'}
 Pop-Location
-foreach ($target in 'grid','grid2','microstrip','view3d','launcher') {
+foreach ($target in 'grid','grid2','anneal','microstrip','view3d','launcher') {
   $src="native\$target.cpp"
   $dest="$dist\bin\$target.exe"
   $extra=@()
+  if ($target -eq 'grid2') { $extra=@('-DGRID2_FAST','-DGRID2_RELIEF') }
   if ($target -eq 'view3d') { $extra=@('-shared','-Wl,--export-all-symbols'); $dest="$dist\bin\view3d.dll" }
   if ($target -eq 'launcher') { $src='windows\launcher.cpp'; $extra=@('-municode','-mwindows'); $dest="$dist\PCB Assist.exe" }
   g++ -std=c++17 -O3 -static -s $src build\utf8.o @extra -o $dest

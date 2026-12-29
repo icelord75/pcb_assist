@@ -198,6 +198,8 @@ class Standings(QDialog):
                 note=(t('Обход принят','Detour accepted') if r['detour'].startswith('try-')
                       else t('Обход не нужен','No detour needed'))
                 reason=' · '.join(filter(None,[reason,note,t('Окон ','Windows ')+str(r['windows'])]))
+            if r.get('gaps'):
+                reason=' · '.join(filter(None,[reason,t('Широкий зазор уменьшился','A wide gap has shrunk')]))
             if (r['state']=='failed' and r.get('step')==data['limit'] and r.get('conflicts',0)>0):
                 reason=t('Лимит проходов','Pass limit reached')
             cells=[('★ ' if top else '')+str(r['seed']),status[r['state']],

@@ -1,0 +1,228 @@
+"""Why a part stays, why a board cannot be placed anew and why new places lose: English for the console, code and figures for the window."""
+PRESENT, OWN = 'with the present places', 'on your board'
+
+TEXT = {
+    # movable.py: what holds a part or lets it go
+    'locked': 'locked in KiCad',
+    'outline_part': 'draws the board outline',
+    'no_circuit': 'no circuit',
+    'own_zones': 'carries its own zones',
+    'angle': 'turned by {degrees:g} degrees',
+    'joined': 'joined by tracks without a net',
+    'fixed': 'fixed in the project profile',
+    'name_says': 'footprint name says "{word}"',
+    'value_says': 'value says "{word}"',
+    'about_says': 'description says "{word}"',
+    'sensor': 'sensor or light',
+    'isolation': 'bridges an isolation gap',
+    'module': 'a module on two rows of pins',
+    'transformer': 'a transformer or an unusual transistor',
+    'lamp': 'a diode called "{value}", probably a light',
+    'lamp_body': 'a diode on the footprint of another part, often a light',
+    'reference': 'reference {ref}',
+    'unknown': 'not recognised',
+    'library': 'ordinary part, library {library}',
+    'crystal': 'crystal or oscillator',
+    'two_pins': 'two-pin part',
+    'package': 'known package',
+    'single': 'single contact',
+    'over_edge': 'reaches over the board edge',
+    'power_edge': 'power package at the board edge',
+    'island': 'stands on its own copper area',
+    'released': 'released by the user',
+    'held': 'held by the user',
+    'group': 'grouped with {part}',
+    'shared': 'shares its place with {part}',
+    'in_list': 'stays in the list of the board',
+    # answers of the user
+    'no_part': 'No such part: {parts}',
+    'no_profile_part': 'profile.json: no such part: {parts}',
+    'both': 'Both held and released: {parts}',
+    'stuck': 'Cannot be released: {parts}',
+    'none_moves': 'No part may move',
+    # replace_parts.py: the whole board is refused
+    'no_file': 'No such file: {name}',
+    'damaged': 'KiCad cannot open {name}. The file is damaged, is not a board or comes from a newer KiCad',
+    'outline': '{text}',
+    'joined_pins': 'Tracks join pins without a net to a net: {pins}. A new route would lose this connection. Give these pins their net in the schematic first',
+    'file': '{name}: {text}',
+    'unreadable': '{name} cannot be read: {text}',
+    'layers': 'The board has {count} copper layers. Only two-layer boards can be placed anew',
+    'rules': 'The project profile has placement rules. Use the placement of the profile instead',
+    'contacts': '{name} binds contacts to places on the board, so its parts cannot move',
+    'no_vias': 'The project profile forbids vias in some pads. The two-layer router cannot keep that',
+    'locked_tracks': 'The board has locked tracks or vias. New places need new routing',
+    'keepouts': 'The board has areas that forbid tracks or vias. The two-layer router cannot keep them',
+    'beside': '{count} parts lie beside the board: {parts}. Place them first',
+    'late': 'No new places within the time limit. Give more --minutes',
+    'hung': 'KiCad has not answered in time. Start again',
+    'changed': 'The board was changed during the run. Start again',
+    'reopen': 'The board was changed since it was opened. Open it again',
+    'edits': 'Save or undo the changes of the parts first',
+    'protected': 'A file with protected tracks is chosen. New places need new routing',
+    'unsaved': 'KiCad cannot save this board without a change: {what}',
+    'all_wrong': 'No new placement is free of new errors. The board stays as it is',
+    # one variant is refused
+    'cut': 'KiCad lists only a part of the errors ({types}), so the boards cannot be compared',
+    'overlap': 'the parts do not fit without touching',
+    'still': 'no part has moved',
+    'same': 'the same places as {number}',
+    'access': 'parts would stand in an area that is kept free: {parts}',
+    'new_errors': 'new errors: {errors}',
+    'poor': 'not worth routing: about {share:.0%} of the present length',
+    'gap': '{one} and {other} are only {mm:.1f} mm apart, their circuits have {own:.1f} mm on your board. It may be there for safety',
+    'gap_far': '{one} and {other} are only {mm:.1f} mm apart, their circuits have at least {own:.1f} mm on your board. It may be there for safety',
+    'time': 'no route within the time limit',
+    'router': '{text}',
+    'no_result': 'no result: {text}',
+    'no_present': 'nothing to compare with, the present places were not routed: {cause}',
+    'no_base': 'nothing to compare with, the present places cannot be routed and KiCad has not checked your own tracks',
+    'opens': '{count} connections are missing',
+    'errors': 'more errors: {errors}',
+    'parity': '{new} differences from the schematic, {old} '+PRESENT,
+    'issues': '{new} remarks of the check, {old} '+PRESENT,
+    'width': 'thinner tracks: the router used {new:g} mm, {old:g} mm '+PRESENT,
+    'more': 'the routing has changed more than the tracks: {what}',
+    # nobody can tell which gaps were left on purpose
+    'gaps_open': '{count} connections of your board are missing',
+    'gaps_unfilled': 'the copper areas of your board are not filled',
+    'gaps_unknown': 'Gaps between nets cannot be compared: {cause}. Check the insulation of high voltage yourself',
+    # better than the present places routed by the program, yet not better than the board of the user
+    'own_errors': 'more errors than on your board: {errors}',
+    'own_unknown': 'KiCad has not checked your own tracks, so nobody can tell whether the new ones are better',
+    'other': '{text}',
+}
+# The same comparison with the present places routed by the program, and with the tracks of the user.
+for key, words in (('', PRESENT), ('own_', OWN)):
+    TEXT |= {
+        key+'longer': 'longer tracks: {new:.1f} mm, {old:.1f} mm '+words,
+        key+'vias': 'more vias: {new}, {old} '+words,
+        key+'loose': '{new:.1f} mm2 of the copper areas are connected to nothing, {old:.1f} mm2 '+words,
+        key+'thin': 'thinner tracks: {new:.1f} mm of {name} are below its width, {old:.1f} mm '+words,
+        key+'thin_net': 'thinner tracks: {new:.1f} mm of the net {name} are below its {target:g} mm, {old:.1f} mm '+words,
+        key+'thin_half': 'thinner tracks: {new:.1f} mm of the net {name} are below half of its {target:g} mm, {old:.1f} mm '+words,
+    }
+
+
+# The same in Russian for the window. German and Chinese are in assets/ui-locales.json under the English sentence.
+RU = {
+    'locked': 'зафиксирована в KiCad',
+    'outline_part': 'рисует контур платы',
+    'no_circuit': 'не подключена к схеме',
+    'own_zones': 'несёт собственные заливки',
+    'angle': 'повёрнута на {degrees:g} градусов',
+    'joined': 'соединена дорожками без цепи',
+    'fixed': 'закреплена в профиле проекта',
+    'name_says': 'в названии корпуса есть «{word}»',
+    'value_says': 'в номинале есть «{word}»',
+    'about_says': 'в описании есть «{word}»',
+    'sensor': 'датчик или светодиод',
+    'isolation': 'стоит на границе изоляции',
+    'module': 'модуль на двух рядах выводов',
+    'transformer': 'трансформатор или необычный транзистор',
+    'lamp': 'диод с номиналом «{value}», скорее всего светодиод',
+    'lamp_body': 'диод в чужом корпусе, часто светодиод',
+    'reference': 'обозначение {ref}',
+    'unknown': 'не распознана',
+    'library': 'обычная деталь, библиотека {library}',
+    'crystal': 'кварц или генератор',
+    'two_pins': 'деталь с двумя выводами',
+    'package': 'известный корпус',
+    'single': 'подключён один вывод',
+    'over_edge': 'выступает за край платы',
+    'power_edge': 'силовой корпус у края платы',
+    'island': 'стоит на своём участке меди',
+    'released': 'вы разрешили двигать',
+    'held': 'вы оставили на месте',
+    'group': 'в одной группе с {part}',
+    'shared': 'занимает общее место с {part}',
+    'in_list': 'стоит в списке платы',
+    'no_part': 'Нет таких деталей: {parts}',
+    'no_profile_part': 'profile.json: нет таких деталей: {parts}',
+    'both': 'И оставлены, и отпущены: {parts}',
+    'stuck': 'Эти детали двигать нельзя: {parts}',
+    'none_moves': 'Двигать нечего: все детали стоят на месте',
+    'no_file': 'Нет файла {name}',
+    'damaged': 'KiCad не открывает {name}. Файл повреждён, это не плата или она из более новой версии KiCad',
+    'outline': 'Контур платы: {text}',
+    'joined_pins': 'Дорожки соединяют выводы без цепи с цепью: {pins}. Новая разводка потеряла бы это соединение. Сначала задайте этим выводам цепь в схеме',
+    'file': '{name}: {text}',
+    'unreadable': 'Не удалось прочитать {name}: {text}',
+    'layers': 'Медных слоёв на плате: {count}. Переставлять детали можно только на двухслойных платах',
+    'rules': 'В профиле проекта есть правила расстановки. Используйте расстановку по профилю',
+    'contacts': '{name} привязывает контакты к точкам платы, поэтому детали двигать нельзя',
+    'no_vias': 'Профиль проекта запрещает переходные в некоторых площадках. Двухслойный трассировщик не умеет это соблюдать',
+    'locked_tracks': 'На плате есть закреплённые дорожки или переходные. Новым местам нужна новая разводка',
+    'keepouts': 'На плате есть зоны, где дорожки или переходные запрещены. Двухслойный трассировщик не умеет их соблюдать',
+    'beside': 'Деталей рядом с платой: {count} ({parts}). Сначала поставьте их на плату',
+    'late': 'Не хватило времени на поиск новых мест. Увеличьте предел времени',
+    'hung': 'KiCad не ответил вовремя. Запустите ещё раз',
+    'changed': 'Файл платы изменился во время расчёта. Запустите ещё раз',
+    'reopen': 'Файл платы изменился после открытия. Откройте плату ещё раз',
+    'edits': 'Сначала сохраните или отмените правку деталей',
+    'protected': 'Выбран файл с защищёнными дорожками. Новым местам нужна новая разводка',
+    'unsaved': 'KiCad не может сохранить эту плату без изменений: {what}',
+    'all_wrong': 'Все новые расстановки дают новые ошибки. Плата остаётся как есть',
+    'cut': 'KiCad показывает только часть ошибок ({types}), поэтому платы нельзя сравнить',
+    'overlap': 'детали не помещаются без касания',
+    'still': 'ни одна деталь не сдвинулась',
+    'same': 'те же места, что в варианте {number}',
+    'access': 'детали попали в зону, которая должна быть свободной: {parts}',
+    'new_errors': 'новые ошибки: {errors}',
+    'poor': 'разводить не стоит: ожидается {share:.0%} нынешней длины',
+    'gap': 'между {one} и {other} только {mm:.1f} мм, а между их цепями на вашей плате {own:.1f} мм. Возможно, этот зазор нужен для безопасности',
+    'gap_far': 'между {one} и {other} только {mm:.1f} мм, а между их цепями на вашей плате не меньше {own:.1f} мм. Возможно, этот зазор нужен для безопасности',
+    'time': 'не успели развести за отведённое время',
+    'router': 'трассировщик: {text}',
+    'no_result': 'результата нет: {text}',
+    'no_present': 'сравнить не с чем, прежние места не разведены: {cause}',
+    'no_base': 'сравнить не с чем: прежние места не разводятся, а ваши дорожки KiCad не проверил',
+    'opens': 'не хватает соединений: {count}',
+    'errors': 'больше ошибок: {errors}',
+    'parity': 'расхождений со схемой {new}, на прежних местах {old}',
+    'issues': 'замечаний проверки {new}, на прежних местах {old}',
+    'width': 'дорожки тоньше: {new:g} мм, на прежних местах {old:g} мм',
+    'more': 'разводка изменила не только дорожки: {what}',
+    'gaps_open': 'на вашей плате не хватает соединений: {count}',
+    'gaps_unfilled': 'заливки вашей платы не залиты',
+    'gaps_unknown': 'Зазоры между цепями сравнить не удалось: {cause}. Изоляцию высокого напряжения проверьте сами',
+    'own_errors': 'ошибок больше, чем на вашей плате: {errors}',
+    'own_unknown': 'KiCad не проверил ваши дорожки, поэтому неизвестно, лучше ли новые',
+    'other': '{text}',
+    'longer': 'дорожки длиннее: {new:.1f} мм, на прежних местах {old:.1f} мм',
+    'vias': 'переходных больше: {new}, на прежних местах {old}',
+    'loose': 'ни к чему не подключено {new:.1f} мм² заливок, на прежних местах {old:.1f} мм²',
+    'thin': 'дорожки тоньше: у «{name}» уже нормы {new:.1f} мм, на прежних местах {old:.1f} мм',
+    'thin_net': 'дорожки тоньше: у цепи {name} уже {target:g} мм участок {new:.1f} мм, на прежних местах {old:.1f} мм',
+    'thin_half': 'дорожки тоньше: у цепи {name} уже половины от {target:g} мм участок {new:.1f} мм, на прежних местах {old:.1f} мм',
+    'own_longer': 'дорожки длиннее: {new:.1f} мм, на вашей плате {old:.1f} мм',
+    'own_vias': 'переходных больше: {new}, на вашей плате {old}',
+    'own_loose': 'ни к чему не подключено {new:.1f} мм² заливок, на вашей плате {old:.1f} мм²',
+    'own_thin': 'дорожки тоньше: у «{name}» уже нормы {new:.1f} мм, на вашей плате {old:.1f} мм',
+    'own_thin_net': 'дорожки тоньше: у цепи {name} уже {target:g} мм участок {new:.1f} мм, на вашей плате {old:.1f} мм',
+    'own_thin_half': 'дорожки тоньше: у цепи {name} уже половины от {target:g} мм участок {new:.1f} мм, на вашей плате {old:.1f} мм',
+}
+
+
+class Why(str):
+    """An English sentence that remembers its code and figures, also in another process."""
+    def __new__(cls, text, code='other', data=None):
+        self = super().__new__(cls, text)
+        self.code, self.data = code, dict(text=str(text)) if data is None else data
+        return self
+
+    def __getnewargs__(self):
+        return str(self), self.code, self.data
+
+
+def say(code, **data):
+    return Why(TEXT[code].format(**data), code, data)
+
+
+def why(reason):
+    """{code, ...figures} for JSON of a sentence or an exception. One that nobody has foreseen keeps its text."""
+    if isinstance(reason, BaseException):
+        reason = reason.args[0] if len(reason.args) == 1 and isinstance(reason.args[0], Why) else str(reason)
+    if not isinstance(reason, Why):
+        reason = Why(reason)
+    return dict(code=reason.code) | {key: why(value) if isinstance(value, Why) else value for key, value in reason.data.items()}

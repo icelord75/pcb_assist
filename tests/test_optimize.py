@@ -121,7 +121,7 @@ def test_hidden_clearance_conflict(monkeypatch,tmp_path):
     monkeypatch.setattr(opt,'drc',check)
     monkeypatch.setattr(opt,'violations',lambda r:r)
     widths,obstacles=opt.probe_widths(tmp_path,tmp_path,{cls:{'track_width':.25}},
-                                     {cls},set(),Counter(),lambda row:row['type'])
+                                     {cls},set(),lambda r:Counter(v['type'] for v in r),lambda row:row['type'])
     assert calls[2]==[150000,150000,200000]
     assert [widths[opt.uid(t)] for t in tracks]==[150000,150000,250000]
     assert len(obstacles)==2

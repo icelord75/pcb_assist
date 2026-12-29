@@ -12,9 +12,14 @@ import sys
 import shutil
 
 import pcbnew as k
+import class_widths
 import contacts
+import drc_key
 import grid2
-from assist import snapshot,view
+import sides
+from multilayer import via_width
+import barriers
+from assist import changed,snapshot,view
 from freeze import geometry,verify
 from optimize import chains,copy_project,ends,mask_copper,uid,violations,metrics,bad_masks
 from reroute4 import locked_signature,verify_locks
@@ -50,8 +55,12 @@ def candidates(board,report,cfg):
         t=group[0]
         name=t.GetNetname()
         side=LAYERS[t.GetLayer()]
+        own={}
         if t.GetWidth()!=round(cfg['width_mm']*1e6):
-            continue
+            # A track widened to its net class is routed anew at the width it has.
+            if not cfg.get('class_widths') or not class_widths.rules_for(board,cfg,t.GetWidth()):
+                continue
+            own=dict(width_mm=t.GetWidth()/1e6)
         edges={frozenset(ends(u)):u for u in group}
         for index,(a,b) in enumerate(zip(path,path[1:])):
             fault=edges[frozenset((a,b))]
@@ -87,7 +96,7 @@ def candidates(board,report,cfg):
                     pins.insert(1,(x,y,side))
                 else:
                     yield dict(net=name,remove=[uid(u) for u in cut],pins=pins,
-                               fault=uid(fault),span=[lo,hi])
+                               fault=uid(fault),span=[lo,hi],**own)
 
 
 def obstacles(board,cfg,plan):
@@ -107,7 +116,7 @@ def obstacles(board,cfg,plan):
                 emit_drill(board,t,lambda *args: print(*args,file=lines),
                            lambda xy: ticks(cfg,tuple(k.FromMM(v) for v in xy)))
             layer=3 if via else LAYERS[t.GetLayer()]
-            width=t.GetWidth(k.F_Cu) if via else t.GetWidth()
+            width=via_width(board,t) if via else t.GetWidth()
             a,b=ends(t)
             print('s',t.GetNetCode() or -1,0,layer,*ticks(cfg,a),*ticks(cfg,b),
                   width/2e6,int(via),0,file=lines)
@@ -120,6 +129,8 @@ def obstacles(board,cfg,plan):
 def probe(src,cfg,plan,exe,folder,planar):
     b=k.LoadBoard(str(src))
     code=b.FindNet(plan['net']).GetNetCode()
+    if 'width_mm' in plan:
+        cfg=class_widths.rules_for(b,cfg,round(plan['width_mm']*1e6))
     data=obstacles(b,cfg,plan)
     if planar:
         data+='planar\n'
@@ -135,7 +146,8 @@ def probe(src,cfg,plan,exe,folder,planar):
     if run.returncode==2:
         return []
     run.check_returncode()
-    return dest.read_text().splitlines()
+    paths=dest.read_text().splitlines()
+    return class_widths.exact(paths,round(plan['width_mm']*1e6)) if 'width_mm' in plan else paths
 
 
 def via_count(paths):
@@ -144,10 +156,10 @@ def via_count(paths):
 
 def drc(src):
     dst=src.parent/'exhaustive.json'
-    subprocess.run(['kicad-cli','pcb','drc','--refill-zones','--all-track-errors',
-                    '--schematic-parity','--severity-all','--format','json','-o',dst,src],
-                   check=True,stdout=subprocess.DEVNULL)
-    return json.loads(dst.read_text())
+    drc_key.run(['kicad-cli','pcb','drc','--refill-zones','--all-track-errors',
+                 '--schematic-parity','--severity-all','--format','json','-o',dst,src],
+                stdout=subprocess.DEVNULL)
+    return drc_key.load(dst)
 
 
 def signature(report):
@@ -191,8 +203,8 @@ def overlap(a,b):
 def valid(report,old,allowed):
     if report['unconnected_items'] or report.get('schematic_parity'):
         return False
-    sig=signature(report)
-    return sig<old and not (sig-allowed)
+    return (bool(drc_key.new(old,report,signature)) and not drc_key.extra(report,old,signature)
+            and not drc_key.extra(report,allowed,signature))
 
 
 def repair(src,out,base,cfg,profile,frozen,limit):
@@ -206,7 +218,7 @@ def repair(src,out,base,cfg,profile,frozen,limit):
         raise ValueError('Repair requires full connectivity and schematic parity')
     ref=out/'baseline'
     ref.mkdir()
-    allowed=signature(drc(snapshot(base,ref)))
+    allowed=drc(snapshot(base,ref))
     b=k.LoadBoard(str(pcb))
     if b.GetCopperLayerCount()!=2:
         raise ValueError('Only Grid 2 boards are supported')
@@ -226,8 +238,10 @@ def repair(src,out,base,cfg,profile,frozen,limit):
         verify(board,frozen)
         verify_locks(board,locks)
         data=view(board,profile)
-        if data['issues'] or any(initial[i]!=data[i] for i in ('parts','pad_shapes','contours')):
+        if data['issues'] or changed(initial,data,'parts','pad_shapes','contours'):
             raise ValueError('Layout or project constraint violated')
+        if barriers.worse(initial,data) or barriers.intruders(pcb,board):
+            raise ValueError('A wide gap between nets would shrink')
         if window_state(board,cfg)!=original:
             raise ValueError('Protected copper changed')
         stat=metrics(board,set())
@@ -235,7 +249,7 @@ def repair(src,out,base,cfg,profile,frozen,limit):
             raise ValueError('Via budget exceeded')
         return stat
     winner=None
-    if not (signature(old)-allowed):
+    if not drc_key.new(old,allowed,signature):
         verify_board(b)
         winner=pcb
     else:
@@ -271,7 +285,7 @@ def repair(src,out,base,cfg,profile,frozen,limit):
                 k.ZONE_FILLER(trial).Fill(trial.Zones())
                 k.SaveBoard(str(dest),trial,True)
                 report=drc(dest)
-                if not valid(report,signature(old),allowed):
+                if not valid(report,old,allowed):
                     row['status']='drc'
                     continue
                 try:
@@ -295,7 +309,7 @@ def repair(src,out,base,cfg,profile,frozen,limit):
         raise RuntimeError('Final audit failed')
     final=result/pcb.name
     report=drc(final)
-    if signature(report)-allowed or report['unconnected_items'] or report.get('schematic_parity'):
+    if (drc_key.new if winner==pcb else drc_key.extra)(report,allowed,signature) or report['unconnected_items'] or report.get('schematic_parity'):
         raise ValueError('Final DRC regression')
     saved=k.LoadBoard(str(final))
     log['after']=verify_board(saved)
@@ -311,7 +325,7 @@ def pipeline(board,root,seed,config,profile,frozen):
     route=root/'route'
     smooth=root/'smooth'
     for name,dest,args in [
-        ('grid2.py',route,[board,route,'--config',config,'--seed',str(seed),'--reroute','--profile',profile]),
+        ('grid2.py',route,[board,route,'--config',config,'--seed',str(seed),'--reroute','--profile',profile,'--keep-width']),
         ('optimize.py',smooth,[route/board.name,smooth,'--grid2',route/'grid2.json',
                                '--frozen',frozen,'--profile',profile])]:
         run=subprocess.run([sys.executable,'-B',Path(__file__).with_name(name),*args])
@@ -347,11 +361,20 @@ def main():
     cfg=grid2.settings(json.loads(a.grid2.read_text()))
     if 'origin' not in cfg:
         raise ValueError('Use the resolved grid2.json from the routing run')
+    cfg=sides.settle(k.LoadBoard(str(board)),cfg)
     files={'grid2.json':a.grid2,'profile.json':a.profile,'protected.json':a.frozen}
     for name,path in files.items():
         (out/name).write_bytes(path.read_bytes())
     repair(board,out,base,cfg,json.loads(a.profile.read_text()),
            json.loads(a.frozen.read_text()),a.via_limit)
+    if a.reroute and cfg.get('class_widths'):
+        report=class_widths.finish(out/'report'/a.board.name,out/'widths',out/'grid2.json',out/'profile.json',out/'protected.json',most=a.via_limit,
+                                   routed=out/'route'/a.board.name)
+        if report:
+            (out/'report').rename(out/'report-before-widths')
+            shutil.copytree(report,out/'report')
+            for name in ('contacts.json','profile.json','protected.json','grid2.json'):
+                shutil.copy2(out/'report-before-widths'/name,out/'report'/name)
 
 
 if __name__=='__main__':

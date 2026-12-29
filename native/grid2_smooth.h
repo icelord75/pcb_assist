@@ -25,7 +25,7 @@ void run(vector<int>& path,int id){
                 for(int i=0;i<diagonal+straight;i++){
                     int step=(order?i>=straight:i<diagonal)?d:s;
                     int dir=find(dirs.begin(),dirs.end(),step)-dirs.begin();
-                    if(dir==8||!contour::permitted(0,cur,dir))break;
+                    if(dir==8||!passable(cur,dir,id))break;
                     cur+=step;
                     if(!ok(grid[cur],id)||grid[cur].used)break;
                     trial.push_back(cur);
@@ -36,6 +36,21 @@ void run(vector<int>& path,int id){
                 };
                 if(result.size()>1&&sharp(result[result.size()-2],p,trial.front()))continue;
                 if(corners[b]+1<int(path.size())&&sharp(trial.size()>1?trial[trial.size()-2]:p,q,path[corners[b]+1]))continue;
+                if(room::on||barrier::on){
+                    int now=0,then=0;
+                    for(int z:trial)now+=room::extra(z,id);
+                    for(int k=corners[a]+1;k<=corners[b];k++)then+=room::extra(path[k],id);
+                    if(now>then)continue;
+                }
+#ifdef GRID2_RELIEF_POST
+                // A shortcut must not enter a new protected cell.
+                bool unsafe=false;
+                for(int z:trial)if(relief::extra(z,id)){
+                    auto first=path.begin()+corners[a]+1,last=path.begin()+corners[b]+1;
+                    if(find(first,last,z)==last){unsafe=true;break;}
+                }
+                if(unsafe)continue;
+#endif
                 best=move(trial);
                 next=b;
                 break;
@@ -58,7 +73,11 @@ void finish(){
             anchors.insert(v.back()%N);
             for(int p:v)if(p/N==3)anchors.insert(p%N);
         }
+        std::unordered_map<int,int> remaining;
+        for(int p:n.painted)++remaining[p];
+        for(auto &v:n.paths)for(int p:v)--remaining[p];
         n.painted.clear();
+        for(auto kv:remaining)for(int i=0;i<kv.second;i++)n.painted.push_back(kv.first);
         for(auto &v:n.paths){
             vector<int> result;
             for(size_t i=0;i<v.size();){

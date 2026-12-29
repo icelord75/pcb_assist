@@ -65,3 +65,12 @@ def test_read_only_home(monkeypatch,tmp_path):
     monkeypatch.setattr(workspace.tempfile,'mkdtemp',scratch)
     with pytest.warns(UserWarning,match='Cannot write'):
         assert workspace.start(tmp_path/'test')==tmp_path/'scratch'/'test'
+
+
+def test_a_run_named_after_a_board_called_failed(tmp_path):
+    work = tmp_path/'failed-spi-20261228'
+    for name in ('input', 'route', 'route/input'):
+        (work/name).mkdir(parents=True)
+        (work/name/'b.kicad_pcb').write_text('board')
+    workspace.publish(work, tmp_path/'out')
+    assert sorted(path.relative_to(tmp_path/'out').as_posix() for path in (tmp_path/'out').rglob('*')) == ['input', 'input/b.kicad_pcb', 'route', 'route/b.kicad_pcb']

@@ -29,6 +29,11 @@ def edge_state(board):
             for uid,e in edges(board).items()}
 
 
+def places(fixes):
+    """The repairs without the IDs of their lines. A board of KiCad 5 holds none, so KiCad makes up new ones each time it loads it."""
+    return [{key:value for key,value in f.items() if key!='uuid'} for f in fixes]
+
+
 def _move(items,fixes,undo=False):
     for f in fixes:
         e=items[f['uuid']]

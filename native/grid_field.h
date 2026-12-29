@@ -16,6 +16,8 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#undef near
+#undef far
 #else
 #include <sys/resource.h>
 #endif
@@ -23,6 +25,15 @@
 namespace field {
 inline int W, H, N, M, originX, originY;
 inline std::array<int, 8> dirs;
+
+// Unit steps in the order of dirs.
+constexpr int sx[]={1,1,0,-1,-1,-1,0,1}, sy[]={0,1,1,1,0,-1,-1,-1};
+// Whether a diagonal step from (i,j) comes closer to (0,0) than reach halfway, however far its ends are.
+inline bool between(int i,int j,double reach) {
+    for (int k=1;k<8;k+=2)
+        if (i*sx[k]+j*sy[k]==-1 && std::abs(i*sy[k]-j*sx[k])/std::sqrt(2.)<reach) return true;
+    return false;
+}
 
 inline std::uint64_t available_bytes() {
     using Size = std::uint64_t;

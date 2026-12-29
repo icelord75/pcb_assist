@@ -51,14 +51,14 @@ def discover(board,pins):
     from place import xy
     from board_outline import Outline
     from paths import path_between
+    from references import display_refs
     outline=Outline(board).require()
     targets=defaultdict(list)
     caps=[]
     cache={}
-    for fp in board.GetFootprints():
-        if fp.IsDNP():
-            continue
-        ref=fp.GetReference()
+    for ref,fp in display_refs(board):
+        if fp.IsDNP() or ref!=fp.GetReference():
+            continue  # The schematic cannot tell which of several C1 this is.
         pads=list(fp.Pads())
         nums=Counter(p.GetNumber() for p in pads)
         def match(p):

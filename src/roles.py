@@ -75,6 +75,7 @@ def rail(net):
 def scan(pcb):
     from assist import k
     from decouple import schematic
+    from references import display_refs
     pins=schematic(pcb)
     symbols={}
     for item in ET.parse(pcb.parent/'decoupling.xml').findall('./components/comp'):
@@ -84,9 +85,9 @@ def scan(pcb):
             dnp=any(p.get('name')=='dnp' for p in item.findall('property')))
     board=k.LoadBoard(str(pcb))
     parts={}
-    for fp in board.GetFootprints():
+    for ref,fp in display_refs(board):
         pads=list(fp.Pads())
-        parts[fp.GetReference()]=dict(value=fp.GetValue(),dnp=fp.IsDNP(),
+        parts[ref]=dict(value=fp.GetValue(),dnp=fp.IsDNP(),
             points={p.GetNumber():list(k.ToMM(p.GetPosition())) for p in pads},
             smd=all(p.GetAttribute()==k.PAD_ATTRIB_SMD for p in pads),
             pads=[(p.GetNumber(),p.GetNetname(),p.GetPinFunction()) for p in pads])

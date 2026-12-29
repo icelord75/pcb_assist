@@ -4,11 +4,11 @@
 
 [English](README.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · **简体中文** · **[在线互动演示](https://icelord75.github.io/pcb_assist/?lang=zh)**
 
-[![Windows 安装版](https://img.shields.io/badge/Windows%20%E5%AE%89%E8%A3%85%E7%89%88-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) [![便携 ZIP](https://img.shields.io/badge/%E4%BE%BF%E6%90%BA%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) [![预告片 1:30](https://img.shields.io/badge/%E9%A2%84%E5%91%8A%E7%89%87%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/zh-Hans.mp4)
+[![Windows 安装版](https://img.shields.io/badge/Windows%20%E5%AE%89%E8%A3%85%E7%89%88-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Setup.exe) [![便携 ZIP](https://img.shields.io/badge/%E4%BE%BF%E6%90%BA%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Linux.tar.gz) [![预告片 1:30](https://img.shields.io/badge/%E9%A2%84%E5%91%8A%E7%89%87%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/zh-Hans.mp4)
 
-0.1.1 安装包支持俄语、英语、德语和简体中文 · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
+0.2.0 安装包支持俄语、英语、德语和简体中文 · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/SHA256SUMS.txt)
 
-[![v0.1.1](https://img.shields.io/badge/release-v0.1.1-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.1) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
+[![v0.2.0](https://img.shields.io/badge/release-v0.2.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.2.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
 
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
@@ -35,7 +35,7 @@
 
 ## 快速上手
 
-**v0.1.1** · [Windows 安装程序](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) · [便携版 ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
+**v0.2.0** · [Windows 安装程序](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Setup.exe) · [便携版 ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/SHA256SUMS.txt)
 
 ### Windows 10/11 x64
 
@@ -48,7 +48,7 @@
 
 ### Linux
 
-解压 Linux 压缩包，在 `PCB-Assist-0.1.1` 中运行 `python3 -B tools/install.py`，无需 sudo。用 `~/.local/bin/pcb-assist` 启动。[依赖与插件设置](docs/GUI.md#english)。从源码运行请参考下方命令。
+解压 Linux 压缩包，在 `PCB-Assist-0.2.0` 中运行 `python3 -B tools/install.py`，无需 sudo。用 `~/.local/bin/pcb-assist` 启动。[依赖与插件设置](docs/GUI.md#english)。从源码运行请参考下方命令。
 
 Python 必须能导入 KiCad 的 `pcbnew` 模块。桌面界面需要支持 `QProcess.UnixProcessFlag.CreateNewSession` 的 PyQt6（已在 6.10 上测试）。内置布线器需要支持 C++17 的 g++。只有选用 Freerouting 时才需要 Java。
 
@@ -98,6 +98,14 @@ Linux 下可通过本地 stdio 检查保存的电路板，运行 DRC 和 DFM，�
 
 ![J3 附近的拥堵区域](docs/screenshots/channels-en.png)
 
+**哪些网络需要宽走线？** 在向导中点击 **重要网络…**。程序列出可能承载较大电流的网络并询问电流，按 IPC-2221 计算宽度，在报告中指出最薄弱的走线。Grid 2 布线时为该宽度预留空间。四层板请在布线后用 **电源…** 窗口加宽。
+
+![P13Live Pro v0.6 的重要网络、电流与计算宽度](docs/screenshots/important-en.png)
+
+**换个位置会更好吗？** **重新排列元件…** 为已完成的双层板元件寻找新位置，重新布线并对比结果。绿色数字优于原板。此功能为实验性。
+
+![原板与两个新方案的对比](docs/screenshots/rearrange-en.png)
+
 **电流集中在哪里？** 布线后打开 **电源 → DC**。测试负载为 100 mA 时，L2.2 到 U2.8 的估算压降为 9.42 mV。颜色表示 In2.Cu 上 +3V3 铺铜的电流密度。铜温由用户指定。
 
 启用 **流动 ▶**。白点沿计算出的电流方向移动，速度仅作示意。
@@ -119,6 +127,10 @@ Linux 下可通过本地 stdio 检查保存的电路板，运行 DRC 和 DFM，�
 - [实时布线](docs/GUI.md#live-routing)显示走线生成过程。[iCESIO 录像](docs/screenshots/live-icesio.gif)
 - **布局。** 固定连接器等元件，通过 JSON 配置指定可移动元件、旋转角度、允许区域和目标距离。确定位置前先检查焊盘能否出线。
 - [试布线与重新布局](docs/GUI.md#adaptive-placement)检测路径冲突，尝试移动或旋转允许调整的贴片元件，再重复单次布线或多种子竞赛。
+- **[贴片与通孔元件布局](docs/THT.md#zh)。** 将可移动元件放在板框外，预览建议位置，对比 Compact、Grid 和 Balanced 三种布局，再确认本次运行采用的方案。通孔元件（THT）保留原安装面，并在电路板两面预留空间。
+- **[经布线验证的 DIP 布局](docs/ROUTE-PLACEMENT.md#local-improvement-of-a-routed-board)（实验功能，说明为英文）。** 在已布线的双层或四层板副本上移动、互换 DIP 元件或整组平移。只有过孔数、长度或拐角减少且 KiCad 未报告新问题时才保留改动。可在向导中回放各次尝试。
+- **[重新排列元件](docs/GUI.md#rearrange)（实验功能）。** 程序为已完成的双层板元件寻找新位置，最多布线四个方案，并与原板对比。只有走线不变长、过孔和错误不增加时才会推荐新方案。
+- **[重要网络](docs/GUI.md#important-nets)。** 布线前填写电源和负载的电流，程序会计算走线宽度，在双层板上预留空间，并在报告中指出每个网络最薄弱的走线。
 - [区域重新布线](docs/GUI.md#area-routing)适用于双层和四层板。框选区域后，跨边界线段整段保留，保存后检查框外铺铜。
 - [差分对布线](docs/GUI.md#diff-pair)在同层连接两个未布通的网络，限制间距、长度差和耦合比例。
 - [回流路径与缝合过孔](docs/GUI.md#ground)检查换层处的接地过孔，在经过检查的副本上连接重叠的地平面。
@@ -148,8 +160,6 @@ Linux 下可通过本地 stdio 检查保存的电路板，运行 DRC 和 DFM，�
 iCESIO 原有 226 个 DRC 错误和 236 项原理图差异，Pro 的初始 DRC 错误为零。PCB Assist 使用了项目专用布线提示。各程序的时间限制不同，Freerouting 在 Pro 上只有一轮生成了可用结果。**全部布通仍需进行生产前检查。** [测试条件与布局对比](docs/BENCHMARKS.md) · [布线数据](docs/routing.csv)
 
 ## iCESIO 补充实验
-
-![iCESIO 的 98 个过孔与两处板边间距问题](docs/screenshots/icesio-en.png)
 
 后续测试修正了项目并保护 LCD 和键盘的接触窗口。种子 7 布线并平滑后，安装孔附近新增一处间距错误。实验性命令行工具将 SCL 绕到另一面，增加一个过孔。最终有 **98 个过孔、0 条未连接项、0 项原理图差异**。原有两处板边错误和一个封装库警告仍然存在。
 

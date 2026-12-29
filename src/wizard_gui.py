@@ -15,7 +15,9 @@ import fabrication
 import crash_report
 import wizard
 import grid_rules
+import net_answers
 import roles
+from tht_text import diagnostic, tr
 from manual import pose, draft
 
 PRESETS=[
@@ -52,6 +54,23 @@ def button(layout,text,callback):
     return obj
 
 
+def typed_widths(text,names):
+    """{net: mm} of "Net=width, …". The name of a net may hold commas and equal signs itself."""
+    result={}
+    text=text.strip()
+    while text:
+        for name in sorted((n for n in names if text.startswith(n)),key=len,reverse=True):
+            if found:=re.match(r'\s*=\s*(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:,\s*|$)',text[len(name):]):
+                result[name]=float(found[1].replace(',','.'))
+                text=text[len(name)+found.end():]
+                break
+        else:
+            if text[0]!=',':
+                raise KeyError(text.split(',')[0])
+            text=text[1:].lstrip()  # an entry that has been deleted
+    return result
+
+
 def read(path):
     return json.loads(Path(path).read_text()) if path else {}
 
@@ -74,6 +93,11 @@ class Wizard(QDialog):
         self.baseline=None
         self.roles=None
         self.approved={}
+        self.proposal=None
+        self.widths,self.readable={},False
+        self.planner=QProcess(self)
+        self.planner.finished.connect(self.preview_ready)
+        self.planner.errorOccurred.connect(self.preview_error)
         self.radius=4.0
         self.hashes=wizard.verify_inputs(wizard.inputs(w))
         self.schematic=w.src.with_suffix('.kicad_sch').is_file()
@@ -111,9 +135,23 @@ class Wizard(QDialog):
             if self.outside and key!='place':
                 continue
             self.action.addItem(t(*ACTIONS[key]),key)
-        if self.outside and not self.action.count() and self.schematic and not total and w.layers in (2,4,6,8):
+        if self.outside and not self.action.count() and not total and w.layers in (2,4,6,8):
             self.action.addItem(t(*ACTIONS['place']),'place')
         form.addRow(t('1  Задача','1  Task'),self.action)
+        controls=QHBoxLayout()
+        left.addLayout(controls)
+        self.strategy=QComboBox()
+        for name in ('Balanced','Grid','Compact'):
+            self.strategy.addItem(name,name.lower())
+        self.strategy.addItem(tr(w.lang,'race'),'race')
+        self.strategy.setToolTip(tr(w.lang,'mode'))
+        controls.addWidget(self.strategy)
+        self.tht=button(controls,tr(self.w.lang,'preview'),self.preview)
+        self.tht.setVisible(bool(self.outside and not total and self.action.count()))
+        self.strategy.setVisible(not self.tht.isHidden())
+        if total and w.layers in (2,4) and not self.outside:
+            from local_wizard import LocalDialog, strings
+            self.improve=button(left,strings(w.lang)['title']+'…',lambda:LocalDialog(self).exec())
         self.fixed=QLineEdit()
         form.addRow(t('2  Фиксация','2  Fix in place'),self.fixed)
         self.fab=QComboBox()
@@ -145,6 +183,9 @@ class Wizard(QDialog):
         self.ports=button(tools,t('Механика…','Mechanics…'),lambda:self.edit(w.mechanics))
         self.caps=button(tools,t('Развязка…','Decoupling…'),lambda:self.edit(w.decouple))
         self.net_roles=button(tools,t('Роли цепей…','Net roles…'),self.edit_signals)
+        self.currents=button(tools,t('Важные цепи…','Important nets…'),self.edit_currents)
+        self.currents.setToolTip(t('Ток и ширина важных цепей до разводки','Current and width of important nets before routing'))
+        self.currents.setVisible(w.layers in (2,4))
         self.help=label(left)
         self.help.setStyleSheet('background:#193448;padding:10px;border-radius:7px;color:#bce4fa')
         self.summary=label(left)
@@ -200,6 +241,127 @@ class Wizard(QDialog):
         self.check.errorOccurred.connect(self.check_error)
         self.check.start(sys.executable,['-B',wizard.__file__,str(w.src)])
         self.refresh()
+
+    def local(self,ru,en,de,zh):
+        return dict(RU=ru,EN=en,DE=de,ZH=zh).get(self.w.lang,en)
+
+    def preview(self):
+        if self.proposal:
+            self.proposal=None
+            self.refresh()
+            return
+        self.tht.setEnabled(False)
+        self.error.setText(self.local('Подбираю позиции…','Finding positions…',
+                                      'Positionen werden gesucht…','正在计算位置…'))
+        self.strategy.setEnabled(False)
+        self.preview_grid=copy.deepcopy(self.grid)
+        request=dict(mode=self.strategy.currentData(),grid=self.preview_grid)
+        self.planner.start(sys.executable,['-B',wizard.__file__,'--tht',str(self.w.src),'--stdin'])
+        self.planner.write(json.dumps(request).encode())
+        self.planner.closeWriteChannel()
+
+    def preview_error(self,error):
+        if error==QProcess.ProcessError.FailedToStart:
+            self.tht.setEnabled(True)
+            self.strategy.setEnabled(True)
+            self.error.setText(self.planner.errorString())
+
+    def preview_ready(self,code,*args):
+        if self.cancelled:
+            return
+        self.tht.setEnabled(True)
+        self.strategy.setEnabled(True)
+        output=bytes(self.planner.readAllStandardOutput())
+        log=bytes(self.planner.readAllStandardError()).decode(errors='replace')
+        try:
+            wizard.verify_inputs(wizard.inputs(self.w),self.hashes)
+            if code:
+                raise ValueError(log.strip().split('\n')[-1].removeprefix('ValueError: ')[:240])
+            data=json.loads(output)
+            dialog=QDialog(self)
+            dialog.setWindowTitle(self.tht.text())
+            layout=QVBoxLayout(dialog)
+            label(layout,self.local('Проверьте список. Под THT резервируются обе стороны.',
+                'Review the list. Both sides are reserved under THT parts.',
+                'Liste prüfen. Unter THT-Bauteilen bleiben beide Seiten reserviert.',
+                '请核对列表。通孔元件下方的两面均预留空间。'))
+            entries=data.get('entries',[data])
+            choice=QComboBox()
+            panels=QHBoxLayout()
+            layout.addLayout(panels)
+            for item in entries:
+                col=QVBoxLayout()
+                panels.addLayout(col)
+                name=item['mode'].capitalize()
+                if item['mode']==data.get('winner'):
+                    name+='  ★ '+tr(self.w.lang,'best')
+                label(col,name)
+                if 'error' in item:
+                    label(col,diagnostic(self.w.lang,item['error']))
+                    continue
+                scene=QGraphicsScene(dialog)
+                view=QGraphicsView(scene)
+                view.setFixedSize(302,204)
+                view.setRenderHint(QPainter.RenderHint.Antialiasing)
+                view.setBackgroundBrush(QColor('#0c202a'))
+                col.addWidget(view)
+                for ring in self.base['contours']:
+                    scene.addPolygon(QPolygonF([QPointF(*p) for p in ring]),QPen(QColor('#54d3bd'),.1))
+                for ref,part in self.base['parts'].items():
+                    x,y,r,b=item['boxes'].get(ref,part['box'])
+                    fill='#e8b55b' if ref not in item['boxes'] else '#afa3ff' if ref.startswith('U') else '#4bc2ac'
+                    obj=scene.addRect(x,y,r-x,b-y,QPen(QColor('#0c202a'),.08),QBrush(QColor(fill)))
+                    obj.setToolTip(ref)
+                view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                view.fitInView(scene.itemsBoundingRect().adjusted(-1,-1,1,1),Qt.AspectRatioMode.KeepAspectRatio)
+                label(col,self.local('Связи, оценка','Estimated tree','Geschätzte Länge','估算连线')+
+                      f" · {item['mm']:.1f} mm")
+                label(col,self.local('Ровность','Regularity','Regelmäßigkeit','规整度')+
+                      (f" · {item['order']} %" if item['comparable'] else ' · —'))
+                label(col,self.local('Шаг','Pitch','Raster','间距')+f" · {item['profile']['step']} mm")
+                if 'blocked' in item:
+                    note=label(col,self.local('Без выхода','Blocked nets','Blockierte Netze','受阻网络')+
+                               f" · {len(item['blocked'])}")
+                    note.setToolTip(', '.join(item['blocked']))
+                if not item.get('blocked'):
+                    choice.addItem(name,item['mode'])
+            layout.addWidget(choice)
+            note=label(layout)
+            table=QPlainTextEdit()
+            table.setReadOnly(True)
+            layout.addWidget(table)
+            def update_list():
+                entry=next((e for e in entries if e['mode']==choice.currentData()),None)
+                if not entry:
+                    note.setText(self.local('Нет допустимых вариантов','No eligible layouts',
+                                            'Keine zulässige Platzierung','没有可用布局'))
+                    return
+                rows=entry['rows']
+                note.setText(f"{len(rows)} / {len(self.base['parts'])} · "+
+                    self.local('Остальные закреплены','Others stay fixed','Übrige bleiben fixiert','其他元件保持固定')+
+                    ('  ·  '+tr(self.w.lang,'ink') if entry['profile'].get('review_silkscreen') else ''))
+                table.setPlainText('Ref   ·   SMD/THT   ·   F/B   ·   X / Y (mm)   ·   °\n'+
+                    '\n'.join(f'{ref}   ·   {kind}   ·   {side}   ·   {x:g} / {y:g}   ·   {angle:g}°'
+                              for ref,kind,side,x,y,angle in rows))
+            choice.currentIndexChanged.connect(update_list)
+            for i in range(choice.count()):
+                if choice.itemData(i)==data.get('winner'):
+                    choice.setCurrentIndex(i)
+            update_list()
+            bar=QHBoxLayout()
+            layout.addLayout(bar)
+            button(bar,self.t('Отмена','Cancel'),dialog.reject)
+            apply=button(bar,self.local('На этот запуск','Use for this run','Für diesen Lauf','仅用于本次运行'),dialog.accept)
+            apply.setEnabled(bool(choice.count()))
+            dialog.resize(990 if len(entries)>1 else 550,660)
+            if dialog.exec() and choice.count():
+                mode=choice.currentData()
+                self.proposal=next(e['profile'] for e in entries if e['mode']==mode)
+            dialog.deleteLater()
+            self.refresh()
+        except (ValueError,KeyError,OSError) as exc:
+            self.error.setText(diagnostic(self.w.lang,str(exc)))
 
     def check_error(self,error):
         if error==QProcess.ProcessError.FailedToStart:
@@ -269,6 +431,26 @@ class Wizard(QDialog):
     def edit(self,fn):
         fn()
         self.refresh()
+
+    def typed(self):
+        """The power_widths in the field, ValueError when it cannot be read."""
+        import power
+        names={pad[1] for p in self.base['parts'].values() for pad in p['pads'] if pad[1]}
+        try:
+            return power.validate(typed_widths(self.power.text(),names))
+        except KeyError as exc:
+            raise ValueError(self.t('Проверьте имя цепи','Check net name')+' · '+exc.args[0]) from None
+
+    def edit_currents(self):
+        try:
+            typed=self.typed()
+        except ValueError as exc:  # The window would write over what stands there.
+            self.error.setText(self.t('Сначала исправьте поле с шириной','Correct the width field first')+' · '+str(exc))
+            self.power.setFocus()
+            return
+        if self.w.important(self,typed) is not None:
+            self.power.setText(', '.join(f'{n}={v}' for n,v in self.w.power_widths.items()))
+            self.refresh()
 
     def edit_signals(self):
         from signal_dialog import SignalDialog
@@ -359,8 +541,23 @@ class Wizard(QDialog):
             self.blocks.setEnabled(False)
             self.extra=set()
             self.contacts=set()
-            self.cfg=w.rule_set['profile'] if w.rule_set else read(w.files['profile'])
+            self.cfg=self.saved=w.rule_set['profile'] if w.rule_set else read(w.files['profile'])
+            # A generated profile must never silently replace manual constraints.
+            can_plan=not (self.cfg.keys()-{'important_nets','power_widths'} or self.approved or w.edits or w.access.get('ports') or
+                          w.access.get('zones') or w.decoupling.get('pairs'))
+            if not can_plan:
+                self.proposal=None
+            self.tht.setEnabled(can_plan and self.planner.state()==QProcess.ProcessState.NotRunning)
+            self.strategy.setEnabled(self.tht.isEnabled() and not self.proposal)
+            self.tht.setToolTip('' if can_plan else self.local('Нужна плата без ручных правил и правок',
+                'Requires a board without manual rules or edits','Nur ohne manuelle Regeln oder Änderungen',
+                '请使用没有手动规则或编辑的电路板'))
+            self.tht.setText(self.local('Сбросить SMD + THT','Reset SMD + THT','SMD + THT zurücksetzen','重置 SMD + THT')
+                if self.proposal else tr(self.w.lang,'preview'))
+            if self.proposal:
+                self.cfg=self.proposal
             grid=w.rule_set['grid'] if w.rule_set else read(w.files['grid']) or self.cfg.get('escape',{})
+            raw=grid
             if w.layers==2:
                 grid=grid_rules.settings(grid)
             elif w.base['locked'] and not w.files.get('critical') and not grid.get('partial'):
@@ -368,29 +565,30 @@ class Wizard(QDialog):
             if self.hashes[str(w.src)]!=w.base['sha256']:
                 raise ValueError(t('Переоткройте плату','Reopen board'))
             self.grid=grid
+            self.raw_grid=raw  # For the run: a default written as a width would switch the net classes off.
+            if self.proposal and self.preview_grid!=grid:
+                raise ValueError(self.local('Сетка изменена. Сбросьте предпросмотр.','Grid changed. Reset preview.',
+                                            'Raster geändert. Vorschau zurücksetzen.','网格已更改，请重置预览。'))
             self.channels.setEnabled(bool(self.base.get("contours")) and w.layers in (2,4,6,8))
             grid_rules.priorities(grid)
             from settings_editor import check_classes
             check_classes(grid)
             import signal_check
-            import power
             kind=self.preset.currentIndex()
             self.net_roles.setVisible(kind in (2,3,4,5))
             self.net_roles.setEnabled(False)
             self.caps.setEnabled(w.decouple_btn.isEnabled())
             self.ports.setEnabled(w.mechanics_btn.isEnabled())
-            self.power.setVisible(kind in (1,4,5))
+            # Widths from the questions or the profile reach the router, so they are in sight whatever the kind of board.
+            asks=kind in (1,4,5) or bool(self.power.text().strip()) or self.power.hasFocus()
+            self.power.setVisible(asks)
             self.signal.setVisible(kind in (2,3,4,5))
             names={pad[1] for p in self.base['parts'].values() for pad in p['pads'] if pad[1]}
             self.widths={}
-            if kind in (1,4,5):
-                for entry in self.power.text().split(','):
-                    if entry.strip():
-                        net,sep,value=entry.strip().rpartition('=')
-                        if not sep or net not in names:
-                            raise ValueError(t('Проверьте имя цепи','Check net name')+' · '+entry)
-                        self.widths[net]=float(value)
-                power.validate(self.widths)
+            self.readable=False
+            if asks:
+                self.widths=self.typed()
+            self.readable=True
             classes={n:self.base.get('net_classes',{}).get(n,'') for n in names}
             self.classes=classes
             self.signals=w.signal_settings or signal_check.suggest(classes,grid)
@@ -444,7 +642,10 @@ class Wizard(QDialog):
                 missing=set(self.outside)-set(self.effective.get('place',{}))
                 if missing or refs.intersection(self.outside) or not placing:
                     raise ValueError(self.error.text()+' · '+t('Проверьте правила и фиксацию','Check placement rules and locks'))
-            if not task or w.zone.isChecked() or (placing and not w.place.isEnabled() and not self.approved):
+                if self.proposal:
+                    self.error.clear()
+                    self.summary.setText(self.proposal.get('placement_mode','compact').capitalize()+' · '+str(len(self.proposal['place']))+'\n'+self.summary.text())
+            if not task or w.zone.isChecked() or (placing and not w.place.isEnabled() and not self.approved and not self.proposal):
                 raise ValueError(t('Проверьте слои, локальный режим и блокировки','Review layers, local mode and locks'))
             if w.base['edges']['status']!='ok' and not (w.repair.isEnabled() and w.repair.isChecked()):
                 raise ValueError('Edge.Cuts')
@@ -465,13 +666,22 @@ class Wizard(QDialog):
                 raise ValueError(self.t('Переоткройте плату','Reopen board'))
             task=self.action.currentData()
             original=w.rule_set
-            if self.approved:
-                w.rule_set=dict(profile=self.effective,grid=self.grid,link=bool(original and original.get('link')))
+            sides,adaptive=w.auto_sides.isChecked(),w.adaptive.isChecked()
+            saved,answers=self.saved.get('power_widths',{}),self.saved.get('important_nets')
+            if answers and self.widths!=saved:
+                answers=net_answers.follow(answers,saved,self.widths)
+            answers={key:value for key,value in [('important_nets',answers),('power_widths',self.widths)] if value}
+            if self.approved or self.proposal or self.widths!=saved:
+                profile={key:value for key,value in self.effective.items() if key not in ('important_nets','power_widths')}
+                w.rule_set=dict(profile={**profile,**answers},grid=self.raw_grid,link=bool(original and original.get('link')))
                 w.enable()
             try:
                 self.launch(task)
             finally:
                 w.rule_set=original
+                if self.proposal:
+                    w.auto_sides.setChecked(sides)
+                    w.adaptive.setChecked(adaptive)
                 w.enable()
         except (ValueError,OSError) as exc:
             self.error.setText(str(exc))
@@ -480,7 +690,10 @@ class Wizard(QDialog):
         w=self.w
         w.place.setChecked(task=='place')
         w.rotate.setChecked(True)
-        if task=='place' and self.contacts and w.adaptive.isEnabled():
+        if self.proposal:
+            w.auto_sides.setChecked(False)
+            w.adaptive.setChecked(False)
+        elif task=='place' and self.contacts and w.adaptive.isEnabled():
             w.adaptive.setChecked(True)
         w.route.setChecked(True)
         w.reroute.setChecked(task=='reroute')
@@ -517,6 +730,9 @@ class Wizard(QDialog):
 
     def reject(self):
         self.cancelled=True
+        if self.planner.state()!=QProcess.ProcessState.NotRunning:
+            self.planner.kill()
+            self.planner.waitForFinished(2000)
         if self.check.state()!=QProcess.ProcessState.NotRunning:
             self.check.kill()
             self.check.waitForFinished(2000)
@@ -646,11 +862,18 @@ class Result(QDialog):
                 w.read_findings({**w.active,**info})
             add(t('Защита проверена · медь / окна','Protection verified · copper / windows')+
                 f"   {info['locked']} / {info['contacts']}")
+            asked=w.active.get('asked') or {}
+            for line in w.asked_lines(w.active):
+                add(line)
+            wanted=[row['state'] for row in asked.get('nets',{}).values() if row['need']]
+            review |= any(state!='full' for state in wanted)
             if 'power' in info:
-                if not info['power']:
+                if not info['power'] and not wanted:
                     review=True
                     add(t('Нет целевых ширин. Токи и нагрев не проверены.','No target widths. Current and heating unchecked.'))
                 for name,row in info['power'].items():
+                    if net_answers.told(asked,name,row['target']):
+                        continue
                     add(name+' · '+t('уже цели, мм','below target, mm')+f" {row['below']}")
                     review |= bool(row['below'] or not row['total'])
             if self.ctx['preset'] in (2,3,4,5) and 'signals' not in info:

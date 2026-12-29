@@ -81,7 +81,7 @@ $('#lang').onchange=e=>{
 };
 localize(pickLanguage());
 for(const n of document.querySelectorAll('[data-file]'))
-  n.href=repo+'/releases/download/v0.1.1/PCB-Assist-0.1.1-'+n.dataset.file;
+  n.href=repo+'/releases/download/v0.2.0/PCB-Assist-0.2.0-'+n.dataset.file;
 $('#play').onclick=()=>{modal.showModal();player.play().catch(()=>{});};
 modal.onclose=()=>player.pause();
 modal.onclick=e=>{if(e.target===modal)modal.close()};

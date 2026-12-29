@@ -9,14 +9,19 @@ import sys
 
 import pcbnew as k
 import area
+import class_widths
 import contacts
-from assist import view,snapshot
+import drc_key
+import barriers
+from assist import changed,view,snapshot
 from decouple import supply
 from detour import drc as full_drc
 from freeze import verify
+import net_classes
+import spoke_guard
 from optimize import (Space,alternatives,bends,teeth,length,shorts,chains,ends,uid,
                       mask_copper,bad_masks,same_fills,protected_items,check_key,
-                      violations,metrics,copy_project,read,cells)
+                      violations,metrics,copy_project,cells)
 
 
 def score(path):
@@ -169,9 +174,9 @@ def drc(src):
     if src.with_suffix('.kicad_sch').exists():
         return full_drc(src)
     dst=src.parent/'exhaustive.json'
-    subprocess.run(['kicad-cli','pcb','drc','--refill-zones','--all-track-errors',
-                    '--severity-all','--format','json','-o',dst,src],check=True,stdout=subprocess.DEVNULL)
-    return read(dst)
+    drc_key.run(['kicad-cli','pcb','drc','--refill-zones','--all-track-errors',
+                 '--severity-all','--format','json','-o',dst,src],stdout=subprocess.DEVNULL)
+    return drc_key.load(dst)
 
 
 def fingerprint(report):
@@ -202,13 +207,15 @@ def run(src,out,selection,rules,profile,frozen,notify,board):
             (not isinstance(net,str) or not net or not board.FindNet(net))):
         raise ValueError('Invalid smoothing selection')
     cfg=settings(rules) if board.GetCopperLayerCount()==2 else dict(rules)
+    if board.GetCopperLayerCount()==2:
+        cfg=class_widths.on_board(board,rules,cfg)
     cfg.setdefault('origin',[math.floor(x*20)/20 for x in Outline(board).require().bounds[:2]])
     notify('optimize',stages=['baseline','smooth','final'])
     notify('optimization',stage='baseline')
     if frozen:
         verify(board,frozen)
     project=src.with_suffix('.kicad_pro')
-    classes={c['name']:c for c in read(project)['net_settings']['classes']} if project.exists() else {}
+    classes=net_classes.table(board,project)
     original=view(board,profile)
     baseline=drc(src)
     if original['issues'] or baseline['unconnected_items'] or baseline.get('schematic_parity'):
@@ -241,7 +248,7 @@ def run(src,out,selection,rules,profile,frozen,notify,board):
     for t in board.GetTracks():
         n=t.GetNetname()
         leaf=n.upper().split('/')[-1]
-        if (t.GetNetClassName()=='Power' or supply(leaf) or leaf.startswith('+')
+        if (net_classes.member(t.GetNetClassName(),{'Power'}) or supply(leaf) or leaf.startswith('+')
                 or leaf in ('GND','VSS','VBUS','VOUT')):
             skip.add(n)
     space=Space(board,classes)
@@ -252,6 +259,10 @@ def run(src,out,selection,rules,profile,frozen,notify,board):
         a,b=(x-350000,y-350000),(r+350000,z+350000)
         for cell in cells(a,b,0):
             space.index[l,cell].append((None,a,b,0,0,True))
+    # The same spokes as in optimize.py. KiCad does not report a pad that has lost all of them.
+    spokes=spoke_guard.Guard(src,board)
+    for ray in spokes.rays:
+        space.spoke(*ray)
     notify('optimization',stage='smooth')
     plans=list(patches(board,space,held,skip,inner,net))
     log=dict(selection=selection,before=previous,candidates=len(plans),rejected=[])
@@ -273,8 +284,10 @@ def run(src,out,selection,rules,profile,frozen,notify,board):
             if ids!=mask_ids or not same_fills(fill,fills):
                 raise ValueError('Contact window changed')
         data=view(b,profile)
-        if data['issues'] or any(data[k]!=original[k] for k in ('parts','pad_shapes','contours')):
+        if data['issues'] or changed(original,data,'parts','pad_shapes','contours'):
             raise ValueError('Profile or geometry changed')
+        if barriers.worse(original,data) or barriers.intruders(src,b):
+            raise ValueError('A wide gap between nets would shrink')
         current=metrics(b,{'Power'})
         if (current['vias']!=previous['vias'] or
                 any(current[key]>previous[key] for key in ('length','short','teeth','tracks'))):
@@ -291,10 +304,28 @@ def run(src,out,selection,rules,profile,frozen,notify,board):
         deleted,created=apply(b,plans)
         records=area.records(b)
         k.ZONE_FILLER(b).Fill(b.Zones())
+        cut=spokes.worse(b)
+        if cut:
+            fresh=[t for t in b.GetTracks() if uid(t) in created]
+            bad=set().union(*(spoke_guard.near(b,p,l,fresh) for p,l in cut))
+            log['rejected'].append(dict(reason='thermal spokes',nets=sorted(bad)))
+            keep=[p for p in plans if p['net'] not in bad]
+            if len(keep)==len(plans):
+                break
+            plans=keep
+            continue
+        bad=set(barriers.intruders(src,b).values())
+        if bad:
+            log['rejected'].append(dict(reason='wide gap',nets=sorted(bad)))
+            keep=[p for p in plans if p['net'] not in bad]
+            if len(keep)==len(plans):
+                break
+            plans=keep
+            continue
         k.SaveBoard(str(candidate),b,True)
         b=k.LoadBoard(str(candidate))
         audit=drc(candidate)
-        extra=fingerprint(audit)-fingerprint(baseline)
+        extra=drc_key.extra(audit,baseline,fingerprint)
         if extra:
             ids={item['uuid'] for v in violations(audit) if check_key(v) in extra for item in v['items']}
             bad={created[i] for i in ids if i in created}
@@ -321,7 +352,7 @@ def run(src,out,selection,rules,profile,frozen,notify,board):
     cmd=[sys.executable,'-B',Path(__file__).with_name('assist.py'),winner,report,'--base',src,'--profile',config]
     build_report(cmd,report)
     final=report/src.name
-    if fingerprint(drc(final))-fingerprint(baseline):
+    if (drc_key.extra if accepted else drc_key.new)(drc(final),baseline,fingerprint):
         raise ValueError('New final DRC issues')
     saved=k.LoadBoard(str(final))
     if accepted:

@@ -3,6 +3,8 @@ from collections import defaultdict
 import math
 import re
 
+import net_classes
+
 
 def suggest(classes,grid):
     sensitive=set(grid.get('sensitive',[]))
@@ -12,9 +14,9 @@ def suggest(classes,grid):
         leaf=n.split('/')[-1].upper()
         if leaf in ('GND','AGND','DGND'):
             result['ground'].append(n)
-        elif n in sensitive or cls.lower() in ('analog','analogue') or leaf.endswith('_ADC'):
+        elif n in sensitive or net_classes.member(cls.lower(),('analog','analogue')) or leaf.endswith('_ADC'):
             result['analog'].append(n)
-        elif (n in digital or cls.lower() in ('digital','bus') or
+        elif (n in digital or net_classes.member(cls.lower(),('digital','bus')) or
               re.fullmatch(r'(?:(?:QSPI|SPI|SD|I2C|UART|USB|RP|ECU)_)?(?:SCLK|CLK|SCK|SCL|SDA|MISO|MOSI|TX|RX|DM|DP|SWCLK|SWDIO|SD[0-3]|DAT[0-3]|CS|SS)',leaf)):
             result['digital'].append(n)
     return result

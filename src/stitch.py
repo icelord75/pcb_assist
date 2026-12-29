@@ -1,14 +1,20 @@
 """Opt-in GND stitching on an isolated source snapshot."""
 import json
+import math
 from pathlib import Path
 import sys
 
 import pcbnew as k
 import area
 import contacts
+import drc_key
 import ground
-from assist import view,snapshot
+import barriers
+from assist import changed,view,snapshot
+from board_outline import Outline
+from class_widths import on_board
 from freeze import verify
+from grid_rules import DEFAULTS
 from optimize import copy_project,mask_copper,same_fills,uid,bad_masks
 from signal_check import validate
 from straighten import drc,fingerprint,build_report
@@ -34,10 +40,22 @@ def insert(board,net,cfg,points):
     return ids
 
 
+def window_rules(board,rules):
+    """What contacts.audit needs, for a board that these rules did not route just now."""
+    cfg=on_board(board,rules,{**DEFAULTS,**rules})
+    cfg.setdefault('origin',[math.floor(x*20)/20 for x in Outline(board).require().bounds[:2]])
+    return cfg
+
+
 def verify_bridges(board,net,ids):
     board.BuildConnectivity()
     conn=board.GetConnectivity()
-    zones=ground.planes(board,[net])
+    zones=[]
+    for n,l,z,p in ground.planes(board,[net]):
+        # KiCad joins a hole to the outline by a cut without width. Its two edges are no border of the pour.
+        whole=k.SHAPE_POLY_SET(p)
+        whole.Simplify()
+        zones.append((n,l,z,whole))
     found=set()
     for t in board.GetTracks():
         if uid(t) not in ids:
@@ -114,8 +132,10 @@ def run(src,out,raw,rules,profile,frozen,notify,board):
             raise ValueError('Contact window changed')
         verify_bridges(b,net,added)
         data=view(b,profile)
-        if data['issues'] or any(data[key]!=original[key] for key in ('parts','pad_shapes','contours')):
+        if data['issues'] or changed(original,data,'parts','pad_shapes','contours'):
             raise ValueError('Profile or footprint changed')
+        if barriers.worse(original,data) or barriers.intruders(src,b):
+            raise ValueError('A wide gap between nets would shrink')
 
     for trial in range(6):
         if not points:
@@ -126,10 +146,19 @@ def run(src,out,raw,rules,profile,frozen,notify,board):
         added=insert(b,net,cfg,points)
         records=area.records(b)
         k.ZONE_FILLER(b).Fill(b.Zones())
+        near=barriers.intruders(src,b)
+        if near:  # one via beside another circuit must not take the others with it
+            spots=[k.ToMM(t.GetPosition()) for t in b.GetTracks() if t.m_Uuid.AsString() in near]
+            fit=[p for p in points if not any(math.dist(s,p)<1e-4 for s in spots)]
+            if len(fit)<len(points):
+                log['rejected'].append(dict(count=len(points),error='A wide gap between nets would shrink'))
+                points=fit
+                reason='guard'
+                continue
         dest=copy_project(src,out/f'trial-{trial}')
         k.SaveBoard(str(dest),b,True)
         try:
-            if fingerprint(drc(dest))-fingerprint(baseline):
+            if drc_key.extra(drc(dest),baseline,fingerprint):
                 raise ValueError('New DRC findings')
             b=k.LoadBoard(str(dest))
             guard(b,added,records)
@@ -149,7 +178,7 @@ def run(src,out,raw,rules,profile,frozen,notify,board):
     build_report([sys.executable,'-B',Path(__file__).with_name('assist.py'),source,report,
                   '--base',src,'--profile',config],report)
     final=report/src.name
-    if fingerprint(drc(final))-fingerprint(baseline):
+    if (drc_key.extra if accepted else drc_key.new)(drc(final),baseline,fingerprint):
         raise ValueError('New DRC findings in final board')
     b=k.LoadBoard(str(final))
     if ids:
@@ -157,7 +186,7 @@ def run(src,out,raw,rules,profile,frozen,notify,board):
     k.ZONE_FILLER(b).Fill(b.Zones())
     guard(b,ids,expected)
     if rules.get('contact_refs'):
-        contacts.audit(b,rules,out/'contacts.json')
+        contacts.audit(b,window_rules(board,rules),out/'contacts.json')
     log.update(added=accepted,reason=reason,after=ground.examine(b,signals))
     (out/'summary.json').write_text(json.dumps(log,indent=2,ensure_ascii=False))
     notify('stitched',reason=reason,count=len(accepted),net=net)

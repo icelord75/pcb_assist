@@ -5,7 +5,7 @@ import subprocess
 import pytest
 import pcbnew as k
 
-from detour import (candidates, pin, via_count, signature, valid, overlap,
+from detour import (candidates, pin, via_count, valid, overlap,
                     window_state, uid)
 import grid2
 
@@ -25,8 +25,8 @@ def test_gate():
     def report(*ids):
         return dict(unconnected_items=[],schematic_parity=[],violations=[
             dict(type='clearance',severity='error',items=[{'uuid':i}]) for i in ids])
-    before=signature(report('edge','hole'))
-    baseline=signature(report('edge'))
+    before=report('edge','hole')
+    baseline=report('edge')
     assert valid(report('edge'),before,baseline)
     for result in (report('hole'),report('other'),report('edge','hole'),
                    dict(report(),unconnected_items=[{}]),dict(report(),schematic_parity=[{}])):
@@ -80,3 +80,27 @@ def test_locked_and_mandatory_pads():
     z.SetDoNotAllowVias(False)
     with pytest.raises(ValueError):
         window_state(board,cfg)
+
+
+def test_nothing_to_repair_behind_a_full_list(tmp_path, monkeypatch):
+    """The list of KiCad may hide errors of tracks. That alone is no error, and nothing has been changed yet."""
+    import detour
+    from freeze import capture
+    report = dict(unconnected_items=[],schematic_parity=[],violations=[
+        dict(type='solder_mask_bridge',severity='error',description=str(i),items=[],fixed=True) for i in range(199)])
+    assert detour.drc_key.hidden(report)==['solder_mask_bridge']
+    board = tmp_path/'a.kicad_pcb'
+    k.SaveBoard(str(board),k.CreateEmptyBoard())
+    board.with_suffix('.kicad_sch').write_text('')
+    monkeypatch.setattr(detour,'drc',lambda path:report)
+    monkeypatch.setattr(detour,'candidates',lambda *a:pytest.fail('a repair has begun'))
+    class Final(Exception):
+        pass
+    def run(command, **options):
+        assert command[2].name=='assist.py'
+        raise Final
+    monkeypatch.setattr(detour.subprocess,'run',run)
+    out = tmp_path/'out'
+    out.mkdir()
+    with pytest.raises(Final):
+        detour.repair(board,out,board,dict(contact_refs=[]),{},capture(k.LoadBoard(str(board)),[]),9)

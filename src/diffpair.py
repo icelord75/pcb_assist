@@ -4,13 +4,17 @@ import math
 from pathlib import Path
 import sys
 import pcbnew as k
+import drc_key
 from optimize import Space,ends,uid,copy_project,mask_copper,same_fills
 from pair_route import settings,solve
-from assist import view,snapshot
+import barriers
+from assist import changed,view,snapshot
 from freeze import verify,capture
+from stitch import window_rules
 from straighten import drc,fingerprint,build_report,apply
 from area import records
 import contacts
+import net_classes
 
 
 def terminals(board,n,layer):
@@ -95,7 +99,7 @@ def run(src,out,raw,rules,profile,frozen,notify,board):
     k.ZONE_FILLER(board).Fill(board.Zones())
     old,fill=mask_copper(board,masks)
     pro=src.with_suffix('.kicad_pro')
-    classes={c['name']:c for c in json.loads(pro.read_text())['net_settings']['classes']} if pro.exists() else {}
+    classes=net_classes.table(board,pro)
     rows=search(board,cfg,classes)
     layer=board.GetLayerID(cfg['layer'])
     width=k.FromMM(cfg['width_mm'])
@@ -113,11 +117,13 @@ def run(src,out,raw,rules,profile,frozen,notify,board):
         if actual!=old or not same_fills(fill,polys):
             raise ValueError('Contact window changed')
         data=view(b,profile)
-        if data['issues'] or any(data[key]!=original[key] for key in ('parts','pad_shapes','contours')):
+        if data['issues'] or changed(original,data,'parts','pad_shapes','contours'):
             raise ValueError('Profile or footprint changed: '+str(data['issues'][:2]))
+        if barriers.worse(original,data) or barriers.intruders(src,b):
+            raise ValueError('A wide gap between nets would shrink')
 
     def check(b,data):
-        if fingerprint(data)-fingerprint(base) or any(openings(b,data,nets).values()):
+        if drc_key.extra(data,base,fingerprint) or any(openings(b,data,nets).values()):
             raise ValueError('New DRC findings or open pair')
         if len(data['unconnected_items'])!=len(base['unconnected_items'])-2:
             raise ValueError('Unexpected change in connectivity')
@@ -163,7 +169,7 @@ def run(src,out,raw,rules,profile,frozen,notify,board):
     k.ZONE_FILLER(result).Fill(result.Zones())
     guard(result,expected)
     if rules.get('contact_refs'):
-        contacts.audit(result,rules,out/'contacts.json')
+        contacts.audit(result,window_rules(board,rules),out/'contacts.json')
     locked=set(frozen.get('copper',{}))
     for net in nets:
         if all(t.IsLocked() for t in result.GetTracks() if t.GetNetname()==net):

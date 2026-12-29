@@ -4,11 +4,11 @@
 
 **English** · [Русский](README.ru.md) · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) · **[Interactive demo](https://icelord75.github.io/pcb_assist/?lang=en)**
 
-[![Windows installer](https://img.shields.io/badge/Windows%20installer-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) [![Portable ZIP](https://img.shields.io/badge/Portable%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) [![Trailer 1:30](https://img.shields.io/badge/Trailer%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/en.mp4)
+[![Windows installer](https://img.shields.io/badge/Windows%20installer-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Setup.exe) [![Portable ZIP](https://img.shields.io/badge/Portable%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Linux.tar.gz) [![Trailer 1:30](https://img.shields.io/badge/Trailer%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/en.mp4)
 
-Packages 0.1.1: RU, EN, DE and ZH · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
+Packages 0.2.0: RU, EN, DE and ZH · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/SHA256SUMS.txt)
 
-[![v0.1.1](https://img.shields.io/badge/release-v0.1.1-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.1) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
+[![v0.2.0](https://img.shields.io/badge/release-v0.2.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.2.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
 
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
@@ -35,7 +35,7 @@ Packages 0.1.1: RU, EN, DE and ZH · [SHA-256](https://github.com/icelord75/pcb_
 
 ## Quick start
 
-**v0.1.1** · [Windows installer](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
+**v0.2.0** · [Windows installer](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/SHA256SUMS.txt)
 
 ### Windows 10/11 x64
 
@@ -48,7 +48,7 @@ Install KiCad 10 x64 and choose one package. Both builds are unsigned.
 
 ### Linux
 
-Extract the Linux archive and run `python3 -B tools/install.py` inside `PCB-Assist-0.1.1` without sudo. Launch `~/.local/bin/pcb-assist`. See [dependencies and plugin setup](docs/GUI.md#english). To run from Git instead, follow the steps below.
+Extract the Linux archive and run `python3 -B tools/install.py` inside `PCB-Assist-0.2.0` without sudo. Launch `~/.local/bin/pcb-assist`. See [dependencies and plugin setup](docs/GUI.md#english). To run from Git instead, follow the steps below.
 
 Use a Python interpreter that can import KiCad’s `pcbnew` bindings. The desktop uses PyQt6 with `QProcess.UnixProcessFlag.CreateNewSession` (tested with PyQt6 6.10). The built-in routers need g++ with C++17. Java is only needed for the optional Freerouting workflow.
 
@@ -98,6 +98,14 @@ Enable **Functional blocks** to distinguish power, USB, analog and digital parts
 
 ![Channel demand forecast with the busiest cell near J3 selected](docs/screenshots/channels-en.png)
 
+**Which nets need wide tracks?** Click **Important nets…** in the wizard. The program lists the nets that probably carry much current and asks how much. It computes the width by IPC-2221 and names the weakest tracks in the report. Grid 2 keeps room for the widths while routing. On four layers, widen the tracks afterwards in the **Power…** window.
+
+![Important nets of P13Live Pro v0.6 with currents and computed widths](docs/screenshots/important-en.png)
+
+**Would other places be better?** **Rearrange parts…** routes a finished two-layer board with new places for its parts and compares the results. Green numbers are better than on your board. This feature is experimental.
+
+![Comparison of the user's board with the present places and two new variants](docs/screenshots/rearrange-en.png)
+
 **Where does current concentrate?** On the routed board, open **Power → DC**. A 100 mA test load gives an estimated 9.42 mV drop from L2.2 to U2.8. Color shows current density in the +3V3 pour on In2.Cu. Copper temperature is a user input.
 
 Enable **Flow ▶**. White markers follow the calculated current direction in copper. Their speed is illustrative.
@@ -119,6 +127,10 @@ Rotate the assembly, check clearances around enclosure posts and inspect vias in
 - **[Live routing](docs/GUI.md#live-routing)**. Watch nets take shape and see conflicts as the router works. [iCESIO run recording](docs/screenshots/live-icesio.gif).
 - **Placement.** Keep connectors and other fixed parts in place. Specify movable parts, candidate angles, admissible areas and proximity targets in a JSON profile. Probe pad escape paths before committing to a position.
 - [Trial routing and placement retries](docs/GUI.md#adaptive-placement) test competing paths, then try moving eligible SMD parts before repeating a single run or a whole seed race.
+- **[SMD and through-hole placement](docs/THT.md#en).** Park movable parts outside the outline and preview the proposed positions. Compare Compact, Grid and Balanced layouts, then approve one for the run. Through-hole parts keep their side and reserve space on both.
+- **[DIP placement checked by routing](docs/ROUTE-PLACEMENT.md#local-improvement-of-a-routed-board) (experimental).** On a copy of a routed two- or four-layer board, shift or swap DIPs, or move them as rigid groups. A move is kept only if it lowers the via count, length or bends without new KiCad findings. Replay the attempts in the wizard.
+- **[Rearrange parts](docs/GUI.md#rearrange) (experimental).** Let the program look for new places for the parts of a finished two-layer board. It routes up to four variants and compares them with your board. A variant is recommended only when its tracks are not longer and it has no more vias and errors.
+- **[Important nets](docs/GUI.md#important-nets).** Tell the program the currents of supplies and loads before routing. It computes the track widths, keeps room for them on two layers and reports the weakest track of each net.
 - **[Reroute a selection](docs/GUI.md#area-routing).** Drag a rectangle on a routed two- or four-layer board. Crossing segments stay whole and exterior fills are verified after saving.
 - **[Differential pair routing](docs/GUI.md#diff-pair).** Connect two open nets together on one layer with gap, length difference and coupled coverage limits.
 - **[Return paths and stitching](docs/GUI.md#ground).** Inspect ground vias at layer changes and stitch overlapping ground fills on a checked copy.
@@ -149,9 +161,7 @@ iCESIO already had 226 DRC errors and 236 schematic discrepancies. Pro started w
 
 ## A separate experiment on iCESIO
 
-![English desktop auditing the iCESIO V2 board with 98 vias and two edge clearance findings](docs/screenshots/icesio-en.png)
-
-A later run used a corrected project and protected the LCD and keypad contact windows. With seed 7, smoothing left one new clearance error near a mounting hole. The experimental CLI rerouted SCL through the opposite side, used one extra via and finished with **98 vias, 0 opens and 0 schematic discrepancies**. Both original edge clearance errors and one footprint library warning remain. The screenshot shows this later audit.
+A later run used a corrected project and protected the LCD and keypad contact windows. With seed 7, smoothing left one new clearance error near a mounting hole. The experimental CLI rerouted SCL through the opposite side, used one extra via and finished with **98 vias, 0 opens and 0 schematic discrepancies**. Both original edge clearance errors and one footprint library warning remain.
 
 The repository includes [small teaching boards](examples/). The two benchmark designs are shown in screenshots only. The [Russian reference](docs/REFERENCE.md) covers the JSON fields and the [walkthrough](docs/GETTING_STARTED.md) covers a complete KiCad project.
 

@@ -4,11 +4,11 @@
 
 [English](README.md) · [Русский](README.ru.md) · **Deutsch** · [简体中文](README.zh-CN.md) · **[Interaktive Demo](https://icelord75.github.io/pcb_assist/?lang=de)**
 
-[![Windows Setup](https://img.shields.io/badge/Windows%20Setup-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) [![Portable ZIP](https://img.shields.io/badge/Portable%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) [![Trailer 1:30](https://img.shields.io/badge/Trailer%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/de.mp4)
+[![Windows Setup](https://img.shields.io/badge/Windows%20Setup-1261a0?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Setup.exe) [![Portable ZIP](https://img.shields.io/badge/Portable%20ZIP-325577?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Portable.zip) [![Linux](https://img.shields.io/badge/Linux-087e68?style=for-the-badge)](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Linux.tar.gz) [![Trailer 1:30](https://img.shields.io/badge/Trailer%201%3A30-b73736?style=for-the-badge)](video-guide/trailers/de.mp4)
 
-Pakete 0.1.1 mit RU, EN, DE und ZH · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
+Pakete 0.2.0 mit RU, EN, DE und ZH · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/SHA256SUMS.txt)
 
-[![v0.1.1](https://img.shields.io/badge/release-v0.1.1-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.1.1) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
+[![v0.2.0](https://img.shields.io/badge/release-v0.2.0-16836f)](https://github.com/icelord75/pcb_assist/releases/tag/v0.2.0) [![Downloads](https://img.shields.io/github/downloads/icelord75/pcb_assist/total)](https://github.com/icelord75/pcb_assist/releases)
 
 [![GPL-3.0-only](https://img.shields.io/badge/Code-GPLv3-blue)](LICENSE)
 [![CC BY 4.0](https://img.shields.io/badge/Docs-CC_BY_4.0-00897b)](LICENSE-CC-BY-4.0.txt)
@@ -35,7 +35,7 @@ Pakete 0.1.1 mit RU, EN, DE und ZH · [SHA-256](https://github.com/icelord75/pcb
 
 ## Schnellstart
 
-**v0.1.1** · [Windows-Installer](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Setup.exe) · [Portables ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/PCB-Assist-0.1.1-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.1.1/SHA256SUMS.txt)
+**v0.2.0** · [Windows-Installer](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Setup.exe) · [Portables ZIP](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Windows-x64-Portable.zip) · [Linux](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/PCB-Assist-0.2.0-Linux.tar.gz) · [SHA-256](https://github.com/icelord75/pcb_assist/releases/download/v0.2.0/SHA256SUMS.txt)
 
 ### Windows 10/11 x64
 
@@ -48,7 +48,7 @@ Installiere KiCad 10 x64 und wähle ein Paket. Beide Pakete sind unsigniert.
 
 ### Linux
 
-Entpacke das Linux-Archiv. Führe in `PCB-Assist-0.1.1` ohne sudo `python3 -B tools/install.py` aus. Starte `~/.local/bin/pcb-assist`. [Abhängigkeiten und Plugin](docs/GUI.md#english). Für den Start aus Git siehe unten.
+Entpacke das Linux-Archiv. Führe in `PCB-Assist-0.2.0` ohne sudo `python3 -B tools/install.py` aus. Starte `~/.local/bin/pcb-assist`. [Abhängigkeiten und Plugin](docs/GUI.md#english). Für den Start aus Git siehe unten.
 
 Python muss KiCads `pcbnew` importieren können. Die Oberfläche braucht PyQt6 mit `QProcess.UnixProcessFlag.CreateNewSession` (getestet mit 6.10). Die Router benötigen g++ mit C++17. Java ist nur für Freerouting nötig.
 
@@ -98,6 +98,14 @@ Blende die Funktionsblöcke für Versorgung, USB, Analog- und Digitaltechnik ein
 
 ![Engstelle bei J3](docs/screenshots/channels-en.png)
 
+**Welche Netze brauchen breite Leiterbahnen?** Klicke im Assistenten auf **Wichtige Netze…**. Das Programm listet Netze auf, die vermutlich viel Strom führen, und fragt nach dem Strom. Es berechnet die Breite nach IPC-2221 und nennt die schwächsten Stellen im Bericht. Grid 2 hält beim Routing Platz dafür frei. Auf vier Lagen verbreiterst du die Leiterbahnen danach unter **Versorgung…**.
+
+![Wichtige Netze der P13Live Pro v0.6 mit Strömen und Breiten](docs/screenshots/important-en.png)
+
+**Wären andere Plätze besser?** **Bauteile neu anordnen…** routet eine fertige zweilagige Platine mit neuen Plätzen und vergleicht die Ergebnisse. Grüne Zahlen sind besser als auf deiner Platine. Die Funktion ist experimentell.
+
+![Vergleich der eigenen Platine mit zwei neuen Varianten](docs/screenshots/rearrange-en.png)
+
 **Wo konzentriert sich der Strom?** Öffne nach dem Routing **Versorgung → DC**. Bei 100 mA Prüflast beträgt der geschätzte Spannungsabfall von L2.2 bis U2.8 etwa 9,42 mV. Die Farbe zeigt die Stromdichte in der +3V3-Fläche auf In2.Cu. Die Kupfertemperatur gibst du vor.
 
 Aktiviere **Fluss ▶**. Die weißen Punkte folgen der berechneten Stromrichtung. Ihre Geschwindigkeit dient der Veranschaulichung.
@@ -119,6 +127,10 @@ Drehe die Baugruppe, prüfe Abstände zu Gehäusestützen und untersuche Durchko
 - [Live-Routing](docs/GUI.md#live-routing) zeigt Leiterbahnen während der Berechnung. [iCESIO-Aufnahme](docs/screenshots/live-icesio.gif)
 - **Platzierung.** Fixiere Steckverbinder. Lege bewegliche Teile, Winkel, Bereiche und Zielabstände im JSON-Profil fest. Prüfe mögliche Ausgänge der Pads vor der Platzierung.
 - [Probelauf und erneute Platzierung](docs/GUI.md#adaptive-placement) erkennen Engstellen und testen andere Positionen oder Winkel für bewegliche SMD-Teile vor einem neuen Einzel- oder Parallelversuch.
+- **[Platzierung von SMD- und THT-Bauteilen](docs/THT.md#de).** Lege bewegliche Bauteile außerhalb der Kontur ab und prüfe die vorgeschlagenen Positionen. Vergleiche Compact, Grid und Balanced und bestätige eine Variante für den Lauf. THT-Bauteile bleiben auf ihrer Seite und belegen auf beiden Seiten Platz.
+- **[DIP-Platzierung mit Routing-Prüfung](docs/ROUTE-PLACEMENT.md#local-improvement-of-a-routed-board) (experimentell, Anleitung auf Englisch).** Auf der Kopie einer gerouteten zwei- oder vierlagigen Platine werden DIP-Gehäuse verschoben, getauscht oder als Gruppe bewegt. Eine Änderung bleibt nur, wenn sie Vias, Länge oder Knicke verringert und KiCad nichts Neues meldet. Die Versuche lassen sich im Assistenten abspielen.
+- **[Bauteile neu anordnen](docs/GUI.md#rearrange) (experimentell).** Das Programm sucht neue Plätze für die Bauteile einer fertigen zweilagigen Platine, routet bis zu vier Varianten und vergleicht sie mit deiner Platine. Empfohlen wird eine Variante nur, wenn die Leiterbahnen nicht länger werden und weder Vias noch Fehler hinzukommen.
+- **[Wichtige Netze](docs/GUI.md#important-nets).** Gib vor dem Routing an, welcher Strom durch Versorgung und Lasten fließt. Das Programm berechnet die Leiterbahnbreite, hält auf zwei Lagen Platz dafür frei und nennt im Bericht die schwächste Stelle jedes Netzes.
 - [Bereich neu routen](docs/GUI.md#area-routing) auf zwei oder vier Lagen. Zeichne ein Rechteck. Grenzüberschreitende Segmente bleiben ganz. Außenliegende Flächen werden nach dem Speichern geprüft.
 - [Differenzpaare](docs/GUI.md#diff-pair) auf einer Lage mit Grenzen für Abstand, Längendifferenz und gekoppelten Anteil verlegen.
 - [Rückstrompfade und Massevias](docs/GUI.md#ground) bei Lagenwechseln prüfen und überlappende Masseflächen auf einer geprüften Kopie verbinden.
@@ -148,8 +160,6 @@ Einzelne Läufe mit fester Platzierung. Die Tabelle zeigt **offene Verbindungen 
 iCESIO hatte bereits 226 DRC-Fehler und 236 Schaltplanabweichungen. Pro startete ohne DRC-Fehler. PCB Assist nutzte projektspezifische Vorgaben. Die Zeitlimits unterschieden sich. Für Pro lieferte nur ein Freerouting-Durchlauf ein nutzbares Ergebnis. **Vollständige Verbindungen allein reichen für die Fertigung nicht aus.** [Bedingungen und Platzierungsvergleich](docs/BENCHMARKS.md) · [Messdaten](docs/routing.csv)
 
 ## Weiterer Versuch mit iCESIO
-
-![iCESIO mit 98 Vias und zwei Abstandsfehlern am Rand](docs/screenshots/icesio-en.png)
 
 Ein späterer Lauf schützte am korrigierten Projekt die Kontaktfenster für LCD und Tastatur. Nach dem Glätten mit Seed 7 blieb ein neuer Abstandsfehler am Befestigungsloch. Das experimentelle CLI führte SCL mit einem zusätzlichen Via über die Gegenseite. Ergebnis **98 Vias, 0 offene Verbindungen, 0 Schaltplanabweichungen**. Die beiden ursprünglichen Randfehler und eine Bibliothekswarnung blieben bestehen.
 

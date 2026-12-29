@@ -63,6 +63,9 @@ def payload(local):
                 if hashlib.sha256(file.read_bytes()).hexdigest()!=digest:
                     raise SystemExit('Board differs from manifest: '+name)
                 paths[Path(name).parts[0]]=str(file)
+        start=ROOT/'tests/fixtures/demos/p13live-start/p13live-pro.kicad_pcb'
+        if start.is_file():
+            paths['pro_start']=str(start)
         result[Path('local-demos.json')]=json.dumps(paths,indent=2).encode()
     return result
 

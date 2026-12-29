@@ -10,9 +10,12 @@ from tempfile import TemporaryDirectory
 import sys
 
 import pcbnew as k
-from assist import snapshot, view, display_refs
+import desktop_runtime
+import net_classes
+from assist import changed, snapshot, view, with_ids
+from references import check_refs, display_refs
 from grid_rules import escape_rules
-from outline_repair import inspect_edges, corrected_copy
+from outline_repair import inspect_edges, corrected_copy, places
 
 HERE = Path(__file__).resolve().parent
 
@@ -24,6 +27,16 @@ def read(path):
 def save(path,data):
     with path.open('x') as f:
         json.dump(data,f,ensure_ascii=False,indent=2)
+
+
+ANSWERS='power_widths','important_nets'
+
+
+def keep_answers(pcb, cfg):
+    """The answers about important nets beside a result. Whoever opens it later to widen or reroute it need not give them again."""
+    path=pcb.with_name('profile.json')
+    if cfg.get('important_nets') and not path.exists():
+        save(path,{key:cfg[key] for key in ANSWERS if key in cfg})
 
 
 def event(name, **data):
@@ -77,12 +90,11 @@ def preview_data(src):
             data['via_layers']=spans
         data['zone_nets']=sorted({z.GetNetname() for z in b.Zones()
                                   if not z.GetIsRuleArea() and z.GetNetname()})
-        data['net_classes']={t.GetNetname():t.GetNetClassName() for t in b.GetTracks()
+        data['net_classes']={t.GetNetname():str(t.GetNetClassName()) for t in b.GetTracks()
                              if t.GetClass()=='PCB_TRACK' and t.GetNetname()}
         project=copy.with_suffix('.kicad_pro')
         if project.exists():
-            data['class_widths']={c['name']:c.get('track_width',0)
-                for c in read(project).get('net_settings',{}).get('classes',[])}
+            data['class_widths']={name:c['track_width'] for name,c in net_classes.table(b,project).items()}
         data['area_locks']=locked
         data['via_locks']=[i for i,t in enumerate(
             t for t in b.GetTracks() if t.GetClass()=='PCB_VIA') if t.IsLocked()]
@@ -101,6 +113,7 @@ def preview_data(src):
         from board_outline import owns_edges
         data['protected_refs']=[ref for ref,f in display_refs(b)
                                 if ref!=f.GetReference() or f.IsLocked() or owns_edges(f)]
+        data['repeated_refs']=[ref for ref,f in display_refs(b) if ref!=f.GetReference()]
         data['ground_planes']=sum(not z.GetIsRuleArea() and z.IsOnLayer(k.In1_Cu)
                                    and z.GetNetname()=='GND' for z in b.Zones())
         data['sha256']=hashlib.sha256(copy.read_bytes()).hexdigest()
@@ -140,8 +153,6 @@ def apply_manual(root, pcb, board, cfg, edits):
     from place import box, overlap, position, xy
     from reroute4 import locked_signature, verify_locks
     fps = dict(display_refs(board))
-    if len(fps) != len(board.GetFootprints()):
-        raise ValueError('Duplicate footprint references')
     locks = locked_signature(board)
     fixed = cfg.setdefault('fixed', {})
     moved = set()
@@ -219,6 +230,13 @@ def verify_manual(board, cfg, edits):
 
 def execute(root):
     spec=read(root/'job.json')
+    if 'replace' in spec:
+        import replace_run
+        if any(spec.get(key) for key in ('place','route','reroute','repair','adaptive','race','area','optimize','detour','power_mode',
+                                         'signal_check','stitch','diff_pair')) or 'straighten' in spec:
+            raise ValueError('New places require a separate run')
+        replace_run.run(root,spec)
+        return
     resumable=spec.get('route') and 'area' not in spec
     resume_root=run_state.prepare(root,spec) if resumable else None
     saved_round=read(resume_root/'round.json') if resume_root else {}
@@ -234,11 +252,13 @@ def execute(root):
         for f in source.parent.glob(pattern):
             if not (inputs/f.name).exists():
                 shutil.copy2(f,inputs/f.name)
+    if 'area' in spec or not spec.get('route') and (optimize or any(key in spec for key in ('straighten','stitch','diff_pair'))):
+        pcb=with_ids(pcb,root/'converted')  # These steps look for the same copper again. A new route starts from the file itself.
     b=load(pcb)
     scan=inspect_edges(b)
     scan['applied']=False
     if spec.get('repair') and scan['status']=='ready':
-        if spec.get('fixes')!=scan['fixes']:
+        if places(spec.get('fixes') or [])!=places(scan['fixes']):
             raise ValueError('Edge.Cuts changed. Reopen the board.')
         previous=view(b,{})
         folder=root/'corrected'
@@ -246,9 +266,8 @@ def execute(root):
         pcb=folder/pcb.name
         b=corrected_copy(b,scan,pcb)
         after=view(b,{})
-        for key in ('parts','traces','vias','via_sizes','pad_shapes'):
-            if previous[key]!=after[key]:
-                raise ValueError('KiCad round trip changed '+key)
+        if wrong:=changed(previous,after,'parts','traces','vias','via_sizes','pad_shapes'):
+            raise ValueError('KiCad round trip changed '+', '.join(wrong))
         scan['applied']=True
         event('corrected',rings=after['contours'],count=len(scan['fixes']))
     save(root/'outline.json',scan)
@@ -269,6 +288,7 @@ def execute(root):
         if any(spec.get(k) for k in ('repair','edits','place','route','adaptive','race','area','optimize','power_mode')):
             raise ValueError('Signal audit requires an unchanged source copy')
         cfg['signal_check']=spec['signal_check']
+    answers={key:cfg[key] for key in ANSWERS if key in cfg}
     power_mode=spec.get('power_mode')
     if power_mode:
         from power import validate
@@ -276,9 +296,10 @@ def execute(root):
                 or any(spec.get(key) for key in ('edits','place','route','adaptive','race','area','detour'))
                 or not validate(spec['power_widths'])):
             raise ValueError('Power analysis requires a separate run with selected nets')
-        cfg['power_widths']=spec['power_widths']
+        cfg['power_widths']=spec['power_widths']  # targets of this run, not for the next one
     if 'decoupling' in spec:
         cfg['decoupling']=spec['decoupling']
+    check_refs(b,cfg,rules,dict(access=spec.get('access') or {}))
     if cfg.get('decoupling',{}).get('pairs'):
         from decouple import prepare, discover, schematic
         prepare(b,cfg,spec['place'])
@@ -317,6 +338,7 @@ def execute(root):
             raise ValueError('Stitching requires an independent signal check on a routed copy')
         save(root/('grid2.json' if layers==2 else 'grid.json'),rules)
         report,final=stitch.run(pcb,root/'stitch',spec['stitch'],rules,cfg,read(spec.get('critical')),event,b)
+        keep_answers(final,answers)
         event('done',folder=str(report.relative_to(root)),pcb=str(final.relative_to(root)))
         return
     if 'straighten' in spec:
@@ -329,6 +351,7 @@ def execute(root):
         save(root/('grid2.json' if layers==2 else 'grid.json'),rules)
         report,final=straighten.run(pcb,root/'smoothed',spec['straighten'],rules,cfg,
                                     read(spec.get('critical')),event,b)
+        keep_answers(final,answers)
         event('done',folder=str(report.relative_to(root)),pcb=str(final.relative_to(root)))
         return
     if 'area' in spec:
@@ -435,7 +458,7 @@ def execute(root):
             verify(b,frozen)
             verify_locks(b,locks)
             after=view(b,{})
-            if before['parts']!=after['parts'] or before['pad_shapes']!=after['pad_shapes']:
+            if changed(before,after,'parts','pad_shapes'):
                 raise ValueError('Footprints changed on stage copy')
             save(root/'locked.json',locks)
             event('retained',count=len(locks),reuse=reuse,
@@ -508,6 +531,20 @@ def execute(root):
         if spec['route'] and data['issues']:
             raise ValueError('Placement: '+str(data['issues'][:4]))
         report=out
+    def widened(report,data):
+        """The last step that moves tracks is over: give nets the width of their classes, and their vias enough copper."""
+        rules2=root/'route'/'grid2.json'
+        if layers!=2 or not spec['route'] or not read(rules2).get('class_widths'):
+            return report,data
+        from class_widths import finish
+        from freeze import capture
+        protected=root/'protected.json'
+        if not protected.exists():
+            save(protected,read(spec['critical']) if spec['critical'] else capture(b,[]))
+        event('optimize',stages=['baseline','width','necks','final'],folder=str(report.relative_to(root)))
+        wider=finish(report/pcb.name,root/'widths',rules2,profile,protected,env,routed=root/'route'/pcb.name)
+        return (wider,read(wider/'metrics.json')['active']) if wider else (report,data)
+
     def route_once(pcb):
         nonlocal attempt_seed
         out=root/'route'
@@ -518,6 +555,8 @@ def execute(root):
             if optimize:
                 args+=['--smooth']
             args+=['--profile',profile,'--config',grid]
+            if optimize:
+                args+=['--keep-width']  # After the last step that moves tracks.
             if spec['reroute']:
                 args+=['--reroute']
         elif layers in (4,6,8):
@@ -555,6 +594,8 @@ def execute(root):
                 raise ValueError(f'Pass limit reached for seeds {seeds}. See route/passes.log')
             failed=root/f'failed-{attempt}-seed-{seed}'
             out.rename(failed)
+            if layers==2 and '--after' not in args:
+                args+=['--after',failed]  # One side has had its chance.
             for live in (root/'live.paths',root/'live.paths.heat'):
                 if live.exists():
                     live.rename(failed/live.name)
@@ -623,8 +664,11 @@ def execute(root):
             return
     if optimize and spec['route'] and (data['issues'] or data['drc']['opens'] or
             (layers in (4,6,8) and (data['drc']['errors'] or data['drc']['parity']))):
+        report,data=widened(report,data)
+        pcb=report/pcb.name
         if edits:
             verify_manual(load(pcb),cfg,edits)
+        keep_answers(pcb,answers)
         event('done',folder=str(report.relative_to(root)),pcb=str(pcb.relative_to(root)))
         return
     if optimize:
@@ -654,21 +698,20 @@ def execute(root):
             event('detour')
             report,data=repair_result(root,base,data,profile,protected,cfg.get('via_limit'),env)
             event('verified',selected=read(root/'detour'/'attempts.json')['selected'])
+        report,data=widened(report,data)
         pcb=report/pcb.name
     if layers==2 and rules.get('contact_refs'):
-        import contacts, math
-        from grid2 import settings
-        from board_outline import Outline
+        import contacts
+        from stitch import window_rules
         saved=load(pcb)
-        resolved=settings(read(root/'route'/'grid2.json') if spec['route'] else rules)
-        if 'origin' not in resolved:
-            resolved['origin']=[math.floor(x*20)/20 for x in Outline(saved).require().bounds[:2]]
+        resolved=window_rules(b,read(root/'route'/'grid2.json') if spec['route'] else rules)
         if not (spec['route'] or optimize):
             k.ZONE_FILLER(saved).Fill(saved.Zones())
         contacts.audit(saved,resolved,root/'contacts.json')
         event('windows',count=len(read(root/'contacts.json')))
     if edits:
         verify_manual(load(pcb),cfg,edits)
+    keep_answers(pcb,answers)
     event('done',folder=str(report.relative_to(root)),pcb=str(pcb.relative_to(root)))
 
 
@@ -676,4 +719,5 @@ if __name__=='__main__':
     if sys.argv[1]=='preview':
         preview(Path(sys.argv[2]))
     elif sys.argv[1]=='run':
+        desktop_runtime.end_with_parent()
         execute(Path(sys.argv[2]))

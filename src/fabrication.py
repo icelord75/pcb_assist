@@ -194,11 +194,13 @@ def export(src, root, pid, *, dfm_only=False):
         report['source_sha256'] = hashlib.sha256(pcb.read_bytes()).hexdigest()
         require(pcb.with_suffix('.kicad_pro').exists(),'.kicad_pro')
         parity = pcb.with_suffix('.kicad_sch').is_file()
-        if not parity:
+        if parity:
+            parity = dfm.schematic(pcb,report)
+        else:
             dfm.add(report,'DRC','schematic','Нет проверки схемы / No schematic check',warning=True)
         path = root/'drc.json'
         subprocess.run(['kicad-cli','pcb','drc','--refill-zones','--save-board',
-                        '--severity-error','--severity-warning','--format','json',
+                        '--severity-all','--format','json',
                         *(['--schematic-parity'] if parity else []),'-o',str(path),str(pcb)],check=True)
         drc = json.loads(path.read_text())
         dfm.drc_findings(report,drc)
@@ -206,7 +208,10 @@ def export(src, root, pid, *, dfm_only=False):
         drills = geometry(board,profile,report)
         dfm.coverage(report)
         dfm.inspect(board,report,pcb)
-        dfm.process_drc(pcb,root,report)
+        report['custom_rules'] = dfm.custom_rules(board,pcb,root)
+        if report['custom_rules']=='dropped':
+            dfm.add(report,'DRC','custom_rules',dfm.DROPPED)
+        dfm.process_drc(pcb,root,report,drc)
         report['complete'] = True
         if not dfm_only and not report['errors']:
             plots = work/'plots'

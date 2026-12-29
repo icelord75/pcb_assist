@@ -13,7 +13,7 @@ import traceback
 from urllib.parse import urlencode
 from project_paths import ROOT
 
-STAGES={'preview','start','place','route','race','area','audit','optimize','detour','wizard-check',
+STAGES={'preview','start','place','route','race','area','audit','optimize','detour','replace','wizard-check',
         'wizard-review','interface','unknown'}
 OPTIONS=('place','rotate','escape','adaptive','route','reroute','repair','auto_grid','optimize','detour')
 HINTS={
